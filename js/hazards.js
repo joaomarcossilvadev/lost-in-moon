@@ -108,7 +108,7 @@ function stepFault(dt) {
 }
 function faultHud() {
   const f = G.S.fault && FAULTS[G.S.fault]; if (!f) return ''; const how = freeFix() ? 'Segure R para consertar.' : have('sucata') > 0 ? 'Pare e segure R (usa 1 sucata).' : 'Pare e segure R. Sem sucata, demora mais.';
-  return `<b>${f.n}</b><span>${f.d} ${how}</span><i style="width:${Math.round(clamp(G.fix || 0, 0, 1) * 100)}%"></i>`;
+  return `<b>${f.n}</b><span><em>${f.d}</em> ${how}</span><i style="width:${Math.round(clamp(G.fix || 0, 0, 1) * 100)}%"></i>`;
 }
 
 // ---------- desenho ----------

@@ -24,7 +24,7 @@ const UI = {
   html(id, v) { if (this.cache[id] !== v) { this.cache[id] = v; $(id).innerHTML = Pad.txt(v); } },
 
   init() {
-    $('vitals').innerHTML = '<div id="fault" hidden></div>' + VITALS.map(([k, n]) => `<div class="vital ${k}" id="v-${k}"><span>${n}</span><div class="bar"><i id="b-${k}"></i></div><b id="n-${k}"></b></div>`).join('') + '<div class="vital rv" id="v-rv" hidden><span>Carro</span><div class="bar"><i id="b-rv"></i></div><b id="n-rv"></b></div>';
+    $('vitals').innerHTML = '<div id="fault" hidden></div>' + VITALS.map(([k, n], i) => `<div class="vital ${k}" id="v-${k}"><img src="${ART.icon[QUICK[i]]}" alt="${n}"><span>${n}</span><div class="bar"><i id="b-${k}"></i></div><b id="n-${k}"></b></div>`).join('') + `<div class="vital rv" id="v-rv" hidden><img src="${ART.icon.rover}" alt="Carro"><span>Carro</span><div class="bar"><i id="b-rv"></i></div><b id="n-rv"></b></div>`;
     $('quick').innerHTML = QUICK.map((k, i) => `<button data-act="use" data-id="${k}" title="${ITEMS[k].n}" aria-label="Usar ${ITEMS[k].n}"><kbd>${i + 1}</kbd><img src="${ART.icon[k]}" alt=""><b id="q-${k}">0</b></button>`).join('');
     // segurar uma seta do depósito repete a transferência; o painel é refeito a cada passo, então guarda só a ação
     let hold = 0; const stop = () => { clearTimeout(hold); hold = 0; };
