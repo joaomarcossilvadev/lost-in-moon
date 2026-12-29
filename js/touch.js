@@ -80,13 +80,25 @@ async function layDown() {
   try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape'); } catch { /* sem suporte */ }
 }
 
-// Qualidade automática: se os quadros demoram demais por alguns segundos, desenha com menos pixels.
+// Qualidade automática: mede os quadros a cada segundo e, se estiver lento, desce um nível. Cada nível é [pixels por ponto da tela, realce de luz].
+// Serve para celular fraco e para navegador sem aceleração da placa de vídeo, em que cada pixel custa caro.
 const Quality = {
-  max: 2, sum: 0, n: 0, from: null, done: false,
-  frame(ms) {
-    if (this.done || G.mode !== 'play' || G.panel || document.hidden || ms > 250) { this.sum = this.n = 0; return; } this.sum += ms; if (++this.n < 120) return;
-    const avg = this.sum / this.n; this.sum = this.n = 0; if (avg <= 22) return;
-    if (View.dpr > 1) { this.from = this.from || { dpr: View.dpr, avg }; this.max = Math.max(1, View.dpr - 0.25); View.resize(); }
-    else if (this.from) { this.done = true; if (avg > this.from.avg * 0.92) { this.max = this.from.dpr; View.resize(); } } // não adiantou (aparelho travado em 30 quadros): volta a nitidez
+  LEVELS: [[2, 1], [1.5, 1], [1, 1], [1, 0], [0.75, 0], [0.5, 0]], lv: 0, max: 2, bloom: 1, sum: 0, n: 0, last: 0, from: 0, done: false,
+  init() { // começa um nível acima do que serviu da última vez, para a lentidão passageira não virar permanente
+    const v = +localStorage.getItem('lim-qual') || 0; this.set(clamp(v - 1, 0, this.LEVELS.length - 1)); this.from = this.lv;
   },
+  set(lv) { this.lv = lv; [this.max, this.bloom] = this.LEVELS[lv]; if (View.cv) View.resize(); },
+  next() { const d = devicePixelRatio || 1, eq = (a, b) => Math.min(a[0], d) === Math.min(b[0], d) && a[1] === b[1]; let i = this.lv + 1; while (i < this.LEVELS.length && eq(this.LEVELS[i], this.LEVELS[this.lv])) i++; return i; }, // pula níveis iguais nesta tela
+  frame(ms) {
+    if (this.done || G.mode !== 'play' || G.panel || document.hidden || ms > 1000) { this.sum = this.n = 0; return; }
+    this.sum += ms; if (++this.n < 6 || this.sum < 1000) return; const avg = this.sum / this.n, was = this.last; this.sum = this.n = 0; this.last = 0;
+    // aparelho travado em 30 quadros: baixar a qualidade não adianta, então volta a nitidez
+    if (was && avg > was * 0.96 && avg < 36) { this.done = true; this.set(this.from); this.save(0); return; }
+    if (avg <= 22) { if (!this.good) { this.good = true; this.save(this.lv); } return; } // este nível serviu: na próxima vez tenta um acima
+    const i = this.next(); if (i >= this.LEVELS.length) return;
+    this.last = avg; this.set(i); this.save(i);
+    if (i >= 4 && !this.told && this.software()) { this.told = true; UI.toast('Seu navegador está sem aceleração gráfica. Ligue-a nas configurações dele para o jogo ficar nítido e fluido.'); }
+  },
+  save(v) { try { localStorage.setItem('lim-qual', v); } catch { /* sem armazenamento */ } },
+  software() { const g = document.createElement('canvas').getContext('webgl'), x = g && g.getExtension('WEBGL_debug_renderer_info'); return !g || !!x && /basic render|swiftshader|llvmpipe|software/i.test(g.getParameter(x.UNMASKED_RENDERER_WEBGL)); },
 };

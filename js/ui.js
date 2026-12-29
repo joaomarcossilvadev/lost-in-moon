@@ -208,15 +208,16 @@ addEventListener('input', (e) => { const k = e.target.dataset && e.target.datase
 addEventListener('change', (e) => { if (e.target.dataset && e.target.dataset.vol === 's') SFX.play('get'); });
 
 function frame(now) {
-  const ms = now - (frame.last || now), dt = Math.min(0.05, ms / 1000); frame.last = now;
+  const ms = now - (frame.last || now), dt = Math.min(0.25, ms / 1000); frame.last = now;
   if (innerWidth !== View.w || innerHeight !== View.h) { View.resize(); Touch.check(); } // alguns celulares avisam tarde que a tela virou
   if (Touch.turn) { requestAnimationFrame(frame); return; } Quality.frame(ms);
-  step(dt); View.draw(dt); if (G.S && G.mode !== 'title') UI.hud(); requestAnimationFrame(frame);
+  for (let r = dt; r > 0.0005; r -= 0.05) step(Math.min(0.05, r)); // quadro demorado vira vários passos: o jogo não entra em câmera lenta
+  View.draw(dt); if (G.S && G.mode !== 'title') UI.hud(); requestAnimationFrame(frame);
 }
 
 addEventListener('DOMContentLoaded', () => {
   const s = Save.read(); G.SW = G.W = makeWorld(s ? s.seed : (Math.random() * 1e9) | 0);
-  ART.init(); FX.init(); ART.initRover(); ART.initSites(); ART.initCaves(); ART.initMystery(); View.init(); UI.init();
+  ART.init(); FX.init(); ART.initRover(); ART.initSites(); ART.initCaves(); ART.initMystery(); View.init(); Quality.init(); UI.init();
   View.cv.addEventListener('mousedown', (e) => { if (e.button === 0 && !Touch.on) { SFX.start(); G.mouse = true; if (!(G.S && G.S.riding)) pressInteract(); } });
   View.cv.addEventListener('wheel', (e) => { View.zoomUser = clamp(View.zoomUser * (e.deltaY > 0 ? 0.92 : 1.08), 0.7, 1.5); }, { passive: true });
   Touch.init(); requestAnimationFrame(frame);
