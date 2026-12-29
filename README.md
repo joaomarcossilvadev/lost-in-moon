@@ -48,7 +48,7 @@ Depois, abra <http://localhost:8123>.
 
 ## Como o projeto é feito
 
-HTML5 Canvas e JavaScript puro, sem bibliotecas. Os desenhos, os efeitos sonoros e a música são gerados por código, sem arquivos de imagem ou áudio.
+HTML5 Canvas e JavaScript puro, sem bibliotecas. Os desenhos, a música e a maior parte dos efeitos são gerados por código. Os passos, a furadeira e os alarmes são sons gravados.
 
 | Arquivos em `js/` | Conteúdo |
 |---|---|
@@ -58,7 +58,7 @@ HTML5 Canvas e JavaScript puro, sem bibliotecas. Os desenhos, os efeitos sonoros
 | `lite.js` | Modo leve, para navegador sem placa de vídeo |
 | `rover.js`, `base.js`, `caves.js`, `sites.js` | Carro, base, cavernas e missão Aurora |
 | `hazards.js`, `mystery.js`, `endings.js` | Perigos, sinal estranho, finais e conquistas |
-| `audio.js`, `music.js` | Efeitos sonoros e música |
+| `audio.js`, `sounds.js`, `music.js` | Efeitos sonoros, sons gravados e música |
 | `ui.js`, `guide.js`, `enter.js` | Painéis, tutorial e entrada na nave |
 | `pad.js`, `touch.js` | Controle de videogame e toque |
 
