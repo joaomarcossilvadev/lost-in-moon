@@ -7,7 +7,7 @@ const View = {
   resize() {
     this.w = innerWidth; this.h = innerHeight; this.dpr = Math.min(Quality.max, devicePixelRatio || 1);
     this.cv.width = Math.round(this.w * this.dpr); this.cv.height = Math.round(this.h * this.dpr);
-    this.dark.width = Math.ceil(this.w / 4); this.dark.height = Math.ceil(this.h / 4); // sempre 1/4 da tela
+    this.dark.width = Math.ceil(this.w / 4) + 1; this.dark.height = Math.ceil(this.h / 4) + 1; // sempre 1/4 da tela, com um ponto de sobra para o modo leve deslocar
     FX.resize(this.w, this.h);
   },
 
@@ -36,9 +36,9 @@ const View = {
     ctx.save(); ctx.translate(ox, oy); ctx.scale(Z, Z); ctx.lineJoin = ctx.lineCap = 'round';
     T.draw(ctx, x0, y0, x1, y1);
 
-    // hora do dia: sol baixo deixa a luz dourada e as sombras longas
+    // hora do dia: sol baixo deixa a luz dourada e as sombras longas (no modo leve elas somem à noite, quando quase não se veem)
     const c = S.time % CYCLE, cave = inCave(), night = cave ? CAVE.dark : nightAt(S.time), gold = cave ? 0 : Math.max(smooth(100, 138, c) * (1 - smooth(146, 162, c)), smooth(CYCLE - 14, CYCLE - 2, c), 1 - smooth(0, 26, c));
-    const sun = 0.84 * (1 - night * 0.92), len = 1 + gold * 0.7;
+    const sun = 0.84 * (1 - night * (Lite.on ? 1 : 0.92)), len = 1 + gold * 0.7;
     const at = (o) => [isoX(o.x, o.y), isoY(o.x, o.y, T.h(o.x, o.y))];
     const seen = (q, m) => q[0] > x0 - m && q[0] < x1 + m && q[1] > y0 - m && q[1] < y1 + m;
 
@@ -204,17 +204,19 @@ const View = {
     if (!this.soft) { const s = this.soft = makeCanvas(128, 128), q = s.getContext('2d'), l = q.createRadialGradient(64, 64, 0, 64, 64, 64); for (const [a, b] of [[0, 1], [0.35, 0.78], [0.65, 0.32], [0.85, 0.08], [1, 0]]) l.addColorStop(a, `rgba(0,0,0,${b})`); q.fillStyle = l; q.fillRect(0, 0, 128, 128); }
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, c.width, c.height); g.fillStyle = `rgba(5,9,25,${0.87 * n})`; g.fillRect(0, 0, c.width, c.height);
     g.globalCompositeOperation = 'destination-out';
-    const hole = (wx, wy, r, a, sq) => { const x = (wx * Z + ox) * k, y = (wy * Z + oy) * k, R = r * Z * k, Q = R * (sq || 0.6); if (x < -R || y < -Q || x > c.width + R || y > c.height + Q) return; g.globalAlpha = Math.min(1, a); g.drawImage(this.soft, x - R, y - Q, R * 2, Q * 2); g.globalAlpha = 1; };
-    if (G.mode !== 'launch') { const q = this.pq; hole(q[0], q[1] - 24, lampOn ? 100 : 70, lampOn ? 0.8 : 0.45, 0.85); if (lampOn) { const a = Math.atan2(p.fy, p.fx), x = (q[0] * Z + ox) * k, y = ((q[1] - 8) * Z + oy) * k; FX.beam(g, x, y, a, (S.riding ? 720 : 440 * (this.reach || 1)) * Z * k, 0.95); } }
-    const s = at(SHIP_AT), e = S.sys.energia; hole(s[0], s[1] - 60 - lift, e ? 350 : 170, e ? 0.92 : 0.5, 0.75); if (lift) hole(s[0], s[1] - lift * 0.6, 520, 0.95);
-    for (const o of S.structs) { const q = at(o), L = { baliza: [270, 0.85], abrigo: [240, 0.68], estufa: [170, 0.75], gerador: [100, 0.5], solar: [60, 0.3] }[o.id] || modLight(o); hole(q[0], q[1] - 18, L[0], L[1]); if (o.id === 'baliza') for (const a of [0, Math.PI]) FX.beam(g, (q[0] * Z + ox) * k, ((q[1] - 30) * Z + oy) * k, G.t * 0.9 + a, 260 * Z * k, 0.6, 0.32); }
-    if (inCave()) { const day = 1 - nightAt(S.time); for (const l of G.W.lights) { const q = at(l); hole(q[0], q[1] - 20, l.r * 125, l.exit ? 0.5 + day * 0.3 : day * 0.75, 0.75); } }
-    for (const nd of G.W.nodes) { if (!isUp(nd) || dist(nd.x, nd.y, p.x, p.y) > 26) continue; if (nd.site != null) { const q = at(nd); hole(q[0], q[1] - 40, 190, 0.6, 0.8); continue; } const d = NODES[nd.type], cr = nd.type === 'cristal' || nd.type === 'gelo' || nd.type === 'silicio' || nd.type === 'titanio'; if (!cr && !(d && d.part)) continue; const q = at(nd); if (cr) hole(q[0], q[1] - 10, 62, 0.42); else hole(q[0], q[1] - 20, 130, 0.65); }
+    // no modo leve o chão cai sempre no mesmo ponto desta camada: as luzes paradas viram cópias prontas, sem tremer quando a câmera anda
+    const lite = Lite.on, sx = lite ? Math.ceil(ox * k) - ox * k : 0, sy = lite ? Math.ceil(oy * k) - oy * k : 0, X = ox * k + sx, Y = oy * k + sy;
+    const hole = (wx, wy, r, a, sq, still) => { const x = wx * Z * k + X, y = wy * Z * k + Y, R = r * Z * k, Q = R * (sq || 0.6); if (x < -R || y < -Q || x > c.width + R || y > c.height + Q) return; g.globalAlpha = Math.min(1, a); if (still && lite) Lite.hole(g, this.soft, x, y, R, Q); else g.drawImage(this.soft, x - R, y - Q, R * 2, Q * 2); g.globalAlpha = 1; };
+    if (G.mode !== 'launch') { const q = this.pq; hole(q[0], q[1] - 24, lampOn ? 100 : 70, lampOn ? 0.8 : 0.45, 0.85); if (lampOn) { const a = Math.atan2(p.fy, p.fx), x = q[0] * Z * k + X, y = (q[1] - 8) * Z * k + Y; FX.beam(g, x, y, a, (S.riding ? 720 : 440 * (this.reach || 1)) * Z * k, 0.95); } }
+    const s = at(SHIP_AT), e = S.sys.energia; hole(s[0], s[1] - 60 - lift, e ? 350 : 170, e ? 0.92 : 0.5, 0.75, !lift); if (lift) hole(s[0], s[1] - lift * 0.6, 520, 0.95);
+    for (const o of S.structs) { const q = at(o), L = { baliza: [270, 0.85], abrigo: [240, 0.68], estufa: [170, 0.75], gerador: [100, 0.5], solar: [60, 0.3] }[o.id] || modLight(o); hole(q[0], q[1] - 18, L[0], L[1], 0, true); if (o.id === 'baliza') for (const a of [0, Math.PI]) FX.beam(g, q[0] * Z * k + X, (q[1] - 30) * Z * k + Y, G.t * 0.9 + a, 260 * Z * k, 0.6, 0.32); }
+    if (inCave()) { const day = 1 - nightAt(S.time); for (const l of G.W.lights) { const q = at(l); hole(q[0], q[1] - 20, l.r * 125, l.exit ? 0.5 + day * 0.3 : day * 0.75, 0.75, true); } }
+    for (const nd of G.W.nodes) { if (!isUp(nd) || dist(nd.x, nd.y, p.x, p.y) > 26) continue; if (nd.site != null) { const q = at(nd); hole(q[0], q[1] - 40, 190, 0.6, 0.8, true); continue; } const d = NODES[nd.type], cr = nd.type === 'cristal' || nd.type === 'gelo' || nd.type === 'silicio' || nd.type === 'titanio'; if (!cr && !(d && d.part)) continue; const q = at(nd); if (cr) hole(q[0], q[1] - 10, 62, 0.42, 0, true); else hole(q[0], q[1] - 20, 130, 0.65, 0, true); }
     mysteryHoles(hole, at);
     for (const m of G.meteors) { const q = at(m); hole(q[0], q[1], 170, 0.8 * (1 - m.t / 1.7)); }
     for (const f of G.flashes) { const q = at(f); hole(q[0], q[1], f.r * 1.5, 1 - f.t / f.life); }
     for (const f of G.scars) if (f.t < 7) { const q = at(f); hole(q[0], q[1], 90, 0.6 * (1 - f.t / 7)); }
-    if (Lite.on) { g.globalCompositeOperation = 'source-over'; g.drawImage(FX.vig, 0, 0, c.width, c.height); } // modo leve: a borda escura vai junto, sem outra passada pela tela
+    if (lite) { g.globalCompositeOperation = 'source-over'; g.drawImage(FX.vig, sx - 1, sy - 1, this.w * k + 2, this.h * k + 2); Lite.spread(this.ctx, c, sx * 4, sy * 4); return; } // modo leve: a borda escura vai junto, sem outra passada pela tela
     this.ctx.drawImage(c, 0, 0, c.width * 4, c.height * 4);
   },
 
