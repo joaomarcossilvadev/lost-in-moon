@@ -79,12 +79,5 @@ function newState(seed, diff = 'normal') {
   };
 }
 
-const SAVE_KEY = 'lost-in-moon-save';
-const Save = {
-  read() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); return s && s.v === 1 ? s : null; } catch { return null; } },
-  write(s) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); return true; } catch { return false; } },
-  clear() { try { localStorage.removeItem(SAVE_KEY); } catch { /* armazenamento indisponível */ } },
-};
-
 // 0 = dia pleno, 1 = noite plena
 function nightAt(time) { const c = time % CYCLE; return smooth(140, 156, c) * (1 - smooth(CYCLE - 12, CYCLE, c)); }
