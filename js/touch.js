@@ -12,7 +12,7 @@ const Touch = {
     if (!s) return s;
     return s.replace('Ande com <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>', 'Arraste o dedo no lado esquerdo da tela').replace('sem descer: segure Espaço', 'sem descer: segure Broca')
       .replace(/<kbd>(E|R|C|T|M|Espaço|Esc|[1-4])<\/kbd>/g, (_, k) => `<kbd>${this.key(k)}</kbd>`).replace(/(^|[^A-Za-zÀ-ú])(Aperte|aperte|Segure|segure|com) (E|R|C|T|M|Espaço)(?![A-Za-zÀ-ú])/g, (_, a, b, k) => `${a}${b} ${this.key(k)}`)
-      .replace('WASD dirige', 'O dedo esquerdo dirige').replace(' (Esc cancela)', '');
+      .replace('Aponte com WASD', 'Aponte com o dedo esquerdo').replace(' (Esc cancela)', '');
   },
   help: () => `<dl class="keys"><dt>Lado esquerdo</dt><dd>Arraste para andar e dirigir</dd><dt>Ação</dt><dd>Interagir (segure para minerar)</dd><dt>Saltar</dt><dd>Passar por cima de pedras e fendas</dd><dt>Radar</dt><dd>Toque nele para abrir o mapa</dd><dt>Dois dedos</dt><dd>Aproximar e afastar</dd></dl>`,
 

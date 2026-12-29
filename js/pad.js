@@ -24,7 +24,7 @@ const Pad = {
   txt(s) {
     if (Touch.on) return Touch.txt(s); if (!this.on || !s) return s;
     return s.replace('<kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>', 'a alavanca esquerda').replace(/<kbd>(E|R|C|T|M|Espaço|Esc|[1-4])<\/kbd>/g, (_, k) => `<kbd>${this.key(k)}</kbd>`)
-      .replace(/(^|[^A-Za-zÀ-ú])(Aperte|aperte|Segure|segure|com) (E|R|C|T|M|Espaço)(?![A-Za-zÀ-ú])/g, (_, a, b, k) => `${a}${b} ${this.key(k)}`).replace('WASD dirige', 'A alavanca dirige').replace('Esc cancela', `${PAD_NAMES[this.kind].B} cancela`);
+      .replace(/(^|[^A-Za-zÀ-ú])(Aperte|aperte|Segure|segure|com) (E|R|C|T|M|Espaço)(?![A-Za-zÀ-ú])/g, (_, a, b, k) => `${a}${b} ${this.key(k)}`).replace('Aponte com WASD', 'Aponte com a alavanca').replace('Esc cancela', `${PAD_NAMES[this.kind].B} cancela`);
   },
   help() {
     const n = PAD_NAMES[this.kind], row = (a, b) => `<dt>${a}</dt><dd>${b}</dd>`;
