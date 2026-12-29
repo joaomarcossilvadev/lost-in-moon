@@ -56,6 +56,7 @@ const SFX = {
       case 'zap': this.hiss(5200, 0.22, 0.4); this.tone(1700, 60, 0.24, 0.2, 'sawtooth'); break;
       case 'off': this.tone(620, 70, 0.6, 0.13, 'triangle'); this.hiss(1100, 0.2, 0.12); break;
       case 'feat': [523, 659, 784, 1047].forEach((f, i) => this.tone(f, f, 0.32, 0.08, 'triangle', i * 0.09)); break;
+      case 'radio': this.hiss(3200, 0.5, 0.16); [988, 1245, 988, 1480].forEach((f, i) => this.tone(f, f, 0.11, 0.1, 'triangle', 0.18 + i * 0.13)); break;
       case 'wipe': this.hiss(1300, 0.35, 0.16); break;
       case 'rung': this.tone(420, 300, 0.06, 0.05, 'triangle'); this.hiss(700, 0.05, 0.07); break;
       case 'door': this.hiss(1500, 0.45, 0.16); this.tone(120, 70, 0.3, 0.12); break;

@@ -13,6 +13,7 @@ Jogo de sobrevivência isométrico em 2D. Você é um astronauta preso na Lua: j
 - **Base:** ligue painéis solares, gerador de ar, estufa e abrigo a uma central.
 - **Carro lunar:** construa o carro e melhore bateria, baú, broca, cabine e motor.
 - **Exploração:** três cavernas, os cinco locais da missão Aurora e um sinal estranho para decifrar.
+- **Rádio:** pedidos com prazo e recompensa, como mandar amostras, medir pontos do mapa e passar a noite fora.
 - **Perigos:** tempestades solares, meteoros, tremores, fendas, poeira e defeitos no traje.
 - **Rejogar:** três dificuldades, cinco finais e 18 conquistas.
 
@@ -30,6 +31,7 @@ Jogo de sobrevivência isométrico em 2D. Você é um astronauta preso na Lua: j
 | Consertar o traje | R (segure) | LB | Consertar |
 | Fabricar e construir | C | Y | Fabricar |
 | Usar suprimentos | 1 a 4 | Direcional | Tocar no item |
+| Rádio | T | RB | Rádio |
 | Pausar | Esc | Start | Pausar |
 
 Controles de PlayStation e Nintendo também são reconhecidos, com os nomes dos próprios botões. No celular, o jogo roda só com a tela deitada.
@@ -60,6 +62,7 @@ HTML5 Canvas e JavaScript puro, sem bibliotecas. Os desenhos, a música e a maio
 | `hazards.js`, `mystery.js`, `endings.js` | Perigos, sinal estranho, finais e conquistas |
 | `audio.js`, `sounds.js`, `music.js` | Efeitos sonoros, sons gravados e música |
 | `ui.js`, `guide.js`, `enter.js` | Painéis, tutorial e entrada na nave |
+| `radio.js` | Pedidos pelo rádio, com prazo e recompensa |
 | `saves.js` | Partidas salvas e cópia em arquivo |
 | `pad.js`, `touch.js` | Controle de videogame e toque |
 

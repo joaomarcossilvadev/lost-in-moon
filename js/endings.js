@@ -22,6 +22,7 @@ const FEATS = [
   { id: 'aurora', n: 'Cinco diários', d: 'Encontre todos os locais da Aurora', ic: 'abrigo', ok: () => sitesFound() === SITES.length },
   { id: 'fundo', n: 'Fundo da Lua', d: 'Desça às três cavernas', ic: 'cristal', ok: (S) => Object.keys(S.caves).length >= CAVES.length },
   { id: 'sinal', n: 'Três, cinco, oito', d: 'Responda ao sinal estranho', ic: 'farol', ok: () => allMarks() },
+  { id: 'radio', n: 'Câmbio, desligo', d: 'Cumpra 5 pedidos do rádio', ic: 'modnav', ok: (S) => S.radio.n >= 5 },
   { id: 'drones', n: 'Sucata voadora', d: 'Desligue 5 drones', ic: 'sucata', ok: (S) => S.stats.drones >= 5 },
   { id: 'sombra', n: 'Passos leves', d: 'Desligue um drone sem ele ver você', ic: 'baliza', ok: (S) => S.stats.quiet },
   { id: 'base', n: 'Vida própria', d: 'Ligue 10 construções à mesma base', ic: 'central', ok: () => net().roots.some((r) => r.list.length >= 10) },
