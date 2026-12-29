@@ -5,7 +5,7 @@
 
 const FOG = { cell: 4, n: MAP / 4, r: 10, far: 14, start: 14 }; // far = alcance com a navegação consertada
 const FLAG = { reach: 2.6, col: '#ff4a5e' };
-const MAP_TXT = { ship: 'Nave', flag: 'Sua marca', rover: 'Carro lunar', struct: 'Construções', part: 'Peças da nave', site: 'Missão Aurora', cave: 'Cavernas', sig: 'Sinal estranho', read: 'Medição do rádio' };
+const MAP_TXT = { ship: 'Nave', flag: 'Sua marca', rover: 'Carro lunar', struct: 'Construções', part: 'Peças da nave', site: 'Missão Aurora', cave: 'Cavernas', sig: 'Sinal estranho', read: 'Medição' };
 
 // ---------- área vista ----------
 const seenOk = (a) => Array.isArray(a) && a.length === FOG.n && a.every((v) => Number.isInteger(v) && v >= 0 && v < 2 ** FOG.n);
