@@ -6,15 +6,15 @@ const TOUCH_KEY = { E: 'Ação', Espaço: 'Saltar', C: 'Fabricar', R: 'Consertar
 const TOUCH_R = 52; // distância do dedo até a velocidade máxima, em pixels
 
 const Touch = {
-  on: false, phone: false, turn: false, id: null, ox: 0, oy: 0, pinch: null, pts: new Map(),
+  goal: '', till: 0, on: false, phone: false, turn: false, id: null, ox: 0, oy: 0, pinch: null, pts: new Map(),
   key(k) { return k === 'Espaço' && G.S && G.S.riding ? 'Broca' : TOUCH_KEY[k] || k; },
   txt(s) {
     if (!s) return s;
-    return s.replace('Ande com <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>', 'Arraste o dedo no lado esquerdo da tela').replace('sem descer: segure Espaço', 'sem descer: segure Broca')
+    return s.replace('Aperte M para', 'Toque no radar para').replace('Ande com <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>', 'Arraste o dedo no lado esquerdo da tela').replace('sem descer: segure Espaço', 'sem descer: segure Broca')
       .replace(/<kbd>(E|R|C|T|M|Espaço|Esc|[1-4])<\/kbd>/g, (_, k) => `<kbd>${this.key(k)}</kbd>`).replace(/(^|[^A-Za-zÀ-ú])(Aperte|aperte|Segure|segure|com) (E|R|C|T|M|Espaço)(?![A-Za-zÀ-ú])/g, (_, a, b, k) => `${a}${b} ${this.key(k)}`)
       .replace('Aponte com WASD', 'Aponte com o dedo esquerdo').replace(' (Esc cancela)', '');
   },
-  help: () => `<dl class="keys"><dt>Lado esquerdo</dt><dd>Arraste para andar e dirigir</dd><dt>Ação</dt><dd>Interagir (segure para minerar)</dd><dt>Saltar</dt><dd>Passar por cima de pedras e fendas</dd><dt>Radar</dt><dd>Toque nele para abrir o mapa</dd><dt>Dois dedos</dt><dd>Aproximar e afastar</dd></dl>`,
+  help: () => `<dl class="keys"><dt>Lado esquerdo</dt><dd>Arraste para andar e dirigir</dd><dt>Ação</dt><dd>Interagir (segure para minerar)</dd><dt>Saltar</dt><dd>Passar por cima de pedras e fendas</dd><dt>Radar</dt><dd>Toque nele para abrir o mapa</dd><dt>Objetivo e mochila</dt><dd>Toque para ver os detalhes</dd><dt>Dois dedos</dt><dd>Aproximar e afastar</dd></dl>`,
 
   init() {
     const H = document.createElement('div'); H.id = 'touch';
@@ -27,6 +27,8 @@ const Touch = {
       });
       for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, up);
     }
+    // objetivo e mochila ficam recolhidos; um toque abre e fecha
+    for (const id of ['goal', 'bag']) $(id).addEventListener('click', () => { if (!this.on) return; $(id).classList.toggle('open'); if (id === 'goal') this.till = 0; });
     const N = document.createElement('div'); N.id = 'turn'; N.setAttribute('role', 'alert'); N.innerHTML = '<i></i><h2>Vire o celular</h2><p>Lost in Moon é jogado com a tela deitada.</p><button class="go" hidden>Virar a tela</button><small>Se a tela não virar, desligue o bloqueio de rotação do aparelho.</small>'; document.body.append(N);
     const nb = N.querySelector('button'); nb.hidden = !(document.fullscreenEnabled && screen.orientation && screen.orientation.lock); nb.addEventListener('click', layDown); addEventListener('resize', () => this.check());
     const cv = View.cv, end = (e) => { this.pts.delete(e.pointerId); if (this.pts.size < 2) this.pinch = null; if (e.pointerId === this.id) this.drop(); };
@@ -65,6 +67,7 @@ const Touch = {
   hud() {
     if (!this.on) return; const S = G.S, r = S.riding, set = (id, v) => { const e = $(id); if (e.hidden === v) e.hidden = !v; };
     set('t-fix', !!S.fault && !G.place); set('t-cancel', !!G.place); set('t-jump', !r || roverUp('r_broca')); const j = $('t-jump'), n = r ? 'Broca' : 'Saltar'; if (j.textContent !== n) j.textContent = n;
+    const g = $('goal'), b = g.querySelector('b'), q = b ? b.textContent : ''; if (q !== this.goal) { this.goal = q; this.till = G.t + 7; g.classList.add('open'); } else if (this.till && G.t > this.till) { this.till = 0; g.classList.remove('open'); } // objetivo novo: abre sozinho por uns segundos
     const live = !!(G.target || G.place || r || (G.cut && inside())); $('t-act').classList.toggle('idle', !live); if (this.id !== null && (G.panel || G.mode !== 'play')) this.drop();
   },
 };

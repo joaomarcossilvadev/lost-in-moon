@@ -24,7 +24,7 @@ const View = {
     const { ctx, w, h } = this, S = G.S, T = G.W.terrain, p = S.p, cam = G.cam, launch = G.mode === 'launch', t = G.t, an = G.anim;
     const ride = S.riding && !launch ? S.rover : null, fast = ride ? clamp((ride.v || 0) / CFG.rover.speed, 0, 1) : 0;
     this.pull = lerp(this.pull || 0, fast, 1 - Math.exp(-dt * 1.8)); // em velocidade a câmera se afasta e olha adiante
-    cam.z = clamp(h / 680, Touch.on ? 0.78 : 1, 2) * this.zoomUser * (Lite.on ? 1 : 1 - this.pull * 0.14); const Z = cam.z;
+    cam.z = clamp(h / 680, Touch.on ? 0.68 : 1, 2) * this.zoomUser * (Lite.on ? 1 : 1 - this.pull * 0.14); const Z = cam.z;
     const lift = launch ? Math.max(0, G.lt - 1.4) ** 2 * 26 : 0;
     const cp = launch ? null : cutPose(), hid = !!cp && cp.a <= 0.01;
     const lk = ride ? [((ride.vx || 0) - (ride.vy || 0)) * 13, ((ride.vx || 0) + (ride.vy || 0)) * 9] : [p.fx * 26, p.fy * 16]; // no carro, a câmera olha para onde ele vai, não para onde aponta
@@ -238,8 +238,10 @@ const View = {
     }
     ctx.globalAlpha = 1; if (G.mode !== 'play' || G.panel) return; tutArrow(ctx, px, py, ox, oy, Z, at, this.w, this.h);
     let txt = null, key = 'E'; if (G.S.riding && G.target) { txt = targetLabel(G.target); key = 'Espaço'; } else if (G.cut) txt = inside() && !G.cut.sleep ? (G.cut.ship ? 'Painel da nave (ande para sair)' : 'Sair do abrigo') : null; else if (G.S.riding) txt = (G.S.rover.v || 0) < 0.4 ? 'Sair do carro' : null; else if (G.place) txt = 'Construir aqui (Esc cancela)'; else if (G.target) txt = targetLabel(G.target); if (!txt) return; key = keyName(key); txt = Pad.txt(txt);
-    ctx.font = '600 15px Bahnschrift, "DIN Alternate", "Segoe UI", sans-serif'; ctx.textAlign = 'left';
-    const K = key.length < 2 ? 22 : 62, W = ctx.measureText(txt).width + 28 + K, x = px - W / 2, y = py + 30 * Z;
+    const tc = Touch.on; ctx.font = `600 ${tc ? 13 : 15}px Bahnschrift, "DIN Alternate", "Segoe UI", sans-serif`; ctx.textAlign = 'left';
+    // no toque, o botão Ação já fica aceso: basta dizer o que ele faz
+    if (tc && !G.S.riding) { const W = ctx.measureText(txt).width + 18, x = px - W / 2, y = py + 30 * Z; ctx.fillStyle = 'rgba(9,11,17,.7)'; ctx.beginPath(); ctx.roundRect(x, y - 12, W, 24, 4); ctx.fill(); ctx.fillStyle = '#f4f1ea'; ctx.fillText(txt, x + 9, y + 1); if (G.prog > 0) { ctx.fillStyle = '#ff7a2f'; ctx.fillRect(x, y + 9, W * Math.min(1, G.prog), 3); } return; }
+    const K = key.length < 2 ? 22 : tc ? 50 : 62, W = ctx.measureText(txt).width + 28 + K, x = px - W / 2, y = py + 30 * Z;
     ctx.fillStyle = 'rgba(9,11,17,.88)'; ctx.beginPath(); ctx.roundRect(x, y - 17, W, 34, 4); ctx.fill();
     ctx.fillStyle = '#f4f1ea'; ctx.beginPath(); ctx.roundRect(x + 7, y - 11, K, 22, 3); ctx.fill(); ctx.fillStyle = '#0b0d14'; ctx.textAlign = 'center'; ctx.fillText(key, x + 7 + K / 2, y + 1);
     ctx.textAlign = 'left'; ctx.fillStyle = '#f4f1ea'; ctx.fillText(txt, x + 16 + K, y + 1);
@@ -248,7 +250,7 @@ const View = {
 
   // radar: mesma orientação da tela, alcance de 30 tiles
   radar() {
-    const c = document.getElementById('radar'), k = Math.min(2, devicePixelRatio || 1), N = 164;
+    const c = document.getElementById('radar'), k = Math.min(2, devicePixelRatio || 1), N = Touch.on ? 118 : 164; // no celular o radar é menor: desenha em escala maior
     if (c.width !== N * k) c.width = c.height = N * k;
     const g = c.getContext('2d'), S = G.S, p = S.p, R = N / 2 - 3, sc = R / 30; g.setTransform(k, 0, 0, k, N / 2 * k, N / 2 * k); g.clearRect(-N, -N, N * 2, N * 2);
     g.save(); g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fillStyle = 'rgba(9,11,17,.84)'; g.fill(); g.clip();
