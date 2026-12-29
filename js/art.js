@@ -19,9 +19,9 @@ function silhouette(c, out) {
   g.globalCompositeOperation = 'source-over';
   return s;
 }
-function blit(ctx, s, x, y) { ctx.drawImage(s.c, x - s.ax, y - s.ay, s.w, s.h); }
+function blit(ctx, s, x, y) { if (Lite.on && s !== ART.astro && s !== ART.rover && Lite.img(ctx, s.c, x - s.ax, y - s.ay, s.w, s.h)) return; ctx.drawImage(s.c, x - s.ax, y - s.ay, s.w, s.h); }
 function blitShadow(ctx, s, x, y, alpha, len) {
-  if (alpha <= 0.01) return; const l = len || 1;
+  if (alpha <= 0.01) return; const l = len || 1; if (Lite.on && Lite.shadow(ctx, s, x, y, alpha, l)) return;
   ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y);
   ctx.transform(0.9, -0.18, -0.95 * l, -0.25 * l, 0, 0);
   ctx.drawImage(s.sh, -s.ax, -s.ay, s.w, s.h); ctx.restore();

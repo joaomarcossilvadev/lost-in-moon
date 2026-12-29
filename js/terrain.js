@@ -253,7 +253,7 @@ class Terrain {
   draw(ctx, x0, y0, x1, y1) {
     const a = Math.floor(x0 / CHUNK), b = Math.floor(x1 / CHUNK), c = Math.floor(y0 / CHUNK), e = Math.floor(y1 / CHUNK);
     for (let cy = c; cy <= e; cy++) for (let cx = a; cx <= b; cx++)
-      ctx.drawImage(this.chunk(cx, cy), cx * CHUNK, cy * CHUNK, CHUNK + 0.5, CHUNK + 0.5);
+      if (!Lite.on || !Lite.tile(ctx, this.chunk(cx, cy), cx * CHUNK, cy * CHUNK, CHUNK)) ctx.drawImage(this.chunk(cx, cy), cx * CHUNK, cy * CHUNK, CHUNK + 0.5, CHUNK + 0.5);
     // velocidade da câmera (px/s, suavizada): o que vai aparecer no próximo segundo é gerado primeiro
     const now = performance.now(), mx = (x0 + x1) / 2, my = (y0 + y1) / 2, v = this.view || { x: mx, y: my, t: now - 16, vx: 0, vy: 0 }, dt = Math.max(0.004, (now - v.t) / 1000), jump = Math.hypot(mx - v.x, my - v.y) > 400;
     const vx = jump ? 0 : lerp(v.vx, clamp((mx - v.x) / dt, -700, 700), 0.15), vy = jump ? 0 : lerp(v.vy, clamp((my - v.y) / dt, -700, 700), 0.15);

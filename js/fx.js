@@ -31,7 +31,7 @@ const FX = {
   glow(ctx, x, y, r, col, a, sq) {
     let s = this._glow.get(col);
     if (!s) { s = makeCanvas(128, 128); const g = s.getContext('2d'), l = g.createRadialGradient(64, 64, 0, 64, 64, 64), [c] = hex(col); for (const [k, v] of [[0, 1], [0.18, 0.62], [0.42, 0.24], [0.7, 0.07], [1, 0]]) l.addColorStop(k, `rgba(${c},${v})`); g.fillStyle = l; g.fillRect(0, 0, 128, 128); this._glow.set(col, s); }
-    if (a <= 0.004) return; ctx.globalAlpha = Math.min(1, a); const q = r * (sq || 1); ctx.drawImage(s, x - r, y - q, r * 2, q * 2); ctx.globalAlpha = 1;
+    if (a <= 0.004) return; ctx.globalAlpha = Math.min(1, a); const q = r * (sq || 1); if (!Lite.on || !Lite.glow(ctx, s, col, x, y, r, q)) ctx.drawImage(s, x - r, y - q, r * 2, q * 2); ctx.globalAlpha = 1;
   },
   beam(ctx, x, y, ang, len, a, wide) { if (a <= 0.004) return; ctx.save(); ctx.globalAlpha = Math.min(1, a); ctx.translate(x, y); ctx.scale(1, 0.5); ctx.rotate(ang); ctx.drawImage(this.cone, 0, -len * (wide || 0.5), len, len * 2 * (wide || 0.5)); ctx.restore(); },
   star(ctx, x, y, r, col, a) { ctx.globalAlpha = a; ctx.fillStyle = col; for (const [w, h] of [[r, r * 0.11], [r * 0.11, r]]) { ctx.beginPath(); ctx.moveTo(x - w, y); ctx.lineTo(x, y - h); ctx.lineTo(x + w, y); ctx.lineTo(x, y + h); ctx.fill(); } ctx.globalAlpha = 1; },

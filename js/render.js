@@ -24,13 +24,13 @@ const View = {
     const { ctx, w, h } = this, S = G.S, T = G.W.terrain, p = S.p, cam = G.cam, launch = G.mode === 'launch', t = G.t, an = G.anim;
     const ride = S.riding && !launch ? S.rover : null, fast = ride ? clamp((ride.v || 0) / CFG.rover.speed, 0, 1) : 0;
     this.pull = lerp(this.pull || 0, fast, 1 - Math.exp(-dt * 1.8)); // em velocidade a câmera se afasta e olha adiante
-    cam.z = clamp(h / 680, Touch.on ? 0.78 : 1, 2) * this.zoomUser * (1 - this.pull * 0.14); const Z = cam.z;
+    cam.z = clamp(h / 680, Touch.on ? 0.78 : 1, 2) * this.zoomUser * (Lite.on ? 1 : 1 - this.pull * 0.14); const Z = cam.z;
     const lift = launch ? Math.max(0, G.lt - 1.4) ** 2 * 26 : 0;
     const cp = launch ? null : cutPose(), hid = !!cp && cp.a <= 0.01;
     const gx = launch ? 0 : cp ? isoX(p.x, p.y) : isoX(p.x, p.y) + p.fx * (26 + this.pull * 100), gy = launch ? isoY(MID, MID, T.h(MID, MID)) - 70 - lift * 0.55 : cp ? lerp(isoY(p.x, p.y, T.h(p.x, p.y)), cp.y, 0.55) - 22 : isoY(p.x, p.y, T.h(p.x, p.y)) - 22 + p.fy * (16 + this.pull * 62);
     const f = 1 - Math.exp(-dt * 5); cam.x = lerp(cam.x, gx, f); cam.y = lerp(cam.y, gy, f);
     const sx = (Math.random() - 0.5) * cam.shake, sy = (Math.random() - 0.5) * cam.shake;
-    const ox = w / 2 - (cam.x + sx) * Z, oy = h / 2 - (cam.y + sy) * Z;
+    let ox = w / 2 - (cam.x + sx) * Z, oy = h / 2 - (cam.y + sy) * Z; if (Lite.on) { ox = Math.round(ox * this.dpr) / this.dpr; oy = Math.round(oy * this.dpr) / this.dpr; }
     const x0 = -ox / Z, y0 = -oy / Z, x1 = x0 + w / Z, y1 = y0 + h / Z;
     ctx.fillStyle = '#06070b'; ctx.fillRect(0, 0, w, h);
     ctx.save(); ctx.translate(ox, oy); ctx.scale(Z, Z); ctx.lineJoin = ctx.lineCap = 'round';
@@ -91,7 +91,7 @@ const View = {
     list.sort((a, b) => a.d - b.d);
     const pq = this.pq = cp ? [cp.x, cp.y] : at(p), ease = (map, o, to, r) => { const v = map.get(o) ?? to; const n = v + (to - v) * Math.min(1, dt * r); map.set(o, n); return n; };
     for (const e of list) {
-      const [x, y] = e.q, o = e.o; ctx.imageSmoothingQuality = o === p || o === SHIP_AT || o === S.rover ? 'medium' : 'low';
+      const [x, y] = e.q, o = e.o; ctx.imageSmoothingQuality = !Lite.on && (o === p || o === SHIP_AT || o === S.rover) ? 'medium' : 'low';
       if (o.drone) { drawDrone(ctx, o, x, y); continue; }
       if (o === p) {
         if (cp) { // subindo a escada ou passando pela porta
@@ -141,7 +141,7 @@ const View = {
       else if (o.cave != null) FX.glow(ctx, x, y - 4, 62, '#ff6ab8', 0.16 + 0.05 * Math.sin(t * 1.7) + 0.3 * night, 0.6);
       else if (o.site != null) { const d = siteDone(siteOf(o)), l = SITE_LAMP[o.type]; if (d || t % 1.6 < 0.8) FX.glow(ctx, x + l[0], y + l[1], d ? 18 : 40, d ? '#74f29a' : '#6fbcff', d ? 0.3 + 0.3 * night : 0.9); if (night > 0.05) FX.glow(ctx, x, y - 20, 110, '#6fa8ff', 0.16 * night); }
       else if (NODES[o.type] && NODES[o.type].part) FX.glow(ctx, x + 17, y - 54, 34, '#ff8a3a', t % 1 < 0.5 ? 0.85 : 0.2);
-      else if (o.id === 'baliza') { FX.glow(ctx, x, y - 47, 26 + 60 * night, '#ffa24a', 0.35 + 0.2 * night); if (night > 0.05) for (const a of [0, Math.PI]) FX.beam(ctx, x, y - 44, t * 0.9 + a, 230, 0.2 * night, 0.32); }
+      else if (o.id === 'baliza') { FX.glow(ctx, x, y - 47, 26 + 60 * night, '#ffa24a', 0.35 + 0.2 * night); if (night > 0.05 && !Lite.on) for (const a of [0, Math.PI]) FX.beam(ctx, x, y - 44, t * 0.9 + a, 230, 0.2 * night, 0.32); }
       else if (o.id === 'abrigo') { FX.glow(ctx, x - 19, y + 4, 66, '#ff9a3a', 0.1 + 0.24 * night); FX.glow(ctx, x + 24, y - 30, 26, '#ffb050', 0.08 + 0.3 * night); }
       else if (o.id === 'estufa') FX.glow(ctx, x, y - 12, 74, '#e070d8', 0.5 * night);
       else if (o.id === 'gerador' && o.o2 > 0) FX.glow(ctx, x - 11, y - 25, 34, '#7fd4e8', 0.12 + 0.4 * night);
@@ -165,7 +165,7 @@ const View = {
 
     this.overlays(ctx, w, h);
     if (Quality.bloom) FX.bloom(ctx, this.cv, w, h, 0.13 + night * 0.17);
-    ctx.drawImage(FX.vig, 0, 0, w, h);
+    if (Lite.on ? night <= 0.01 && !Lite.img(ctx, FX.vig, 0, 0, w, h, 'low') : true) ctx.drawImage(FX.vig, 0, 0, w, h);
     this.labels(ctx, ox, oy, Z, at, p);
     if (launch) { ctx.fillStyle = `rgba(5,6,10,${smooth(5.8, 7.4, G.lt)})`; ctx.fillRect(0, 0, w, h); }
     const blk = Math.max(G.fade * 1.3, G.cut ? G.cut.dark : 0); if (blk > 0) { ctx.fillStyle = `rgba(5,6,10,${clamp(blk, 0, 1)})`; ctx.fillRect(0, 0, w, h); }
@@ -180,12 +180,12 @@ const View = {
   },
   // Desenhar uma construção custa ~0,8 ms. Cada uma guarda a própria imagem, refeita 20 vezes por segundo de perto e 4 de longe.
   structImg(ctx, o, x, y, st) {
-    const K = 2.2, W = 160, H = 136, ax = 80, ay = 98, q = this.img.get(o) || { c: makeCanvas(W * K, H * K), t: -9 }; this.img.set(o, q);
+    const K = Lite.on ? this.dpr * G.cam.z : 2.2, W = 160, H = 136, ax = 80, ay = 98; let q = this.img.get(o); if (!q || q.K !== K) q = { c: makeCanvas(Math.round(W * K), Math.round(H * K)), t: -9, K }; this.img.set(o, q);
     if (st.t - q.t > (st.near ? 0.05 : 0.25) || st.t < q.t) {
       q.t = st.t - (q.t < 0 ? Math.random() * 0.2 : 0); const g = q.c.getContext('2d'); // o sorteio espalha as atualizações entre os quadros
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, q.c.width, q.c.height); g.scale(K, K); g.translate(ax, ay); g.lineJoin = g.lineCap = 'round'; STRUCT_ART[o.id](g, st);
     }
-    ctx.drawImage(q.c, x - ax, y - ay, W, H);
+    if (!Lite.on || !Lite.img(ctx, q.c, x - ax, y - ay, W, H)) ctx.drawImage(q.c, x - ax, y - ay, W, H);
   },
   // lâmpada no alto do local: pisca em azul até ele ser investigado, depois fica verde
   siteMark(ctx, o, x, y) {
@@ -212,6 +212,7 @@ const View = {
     for (const m of G.meteors) { const q = at(m); hole(q[0], q[1], 170, 0.8 * (1 - m.t / 1.7)); }
     for (const f of G.flashes) { const q = at(f); hole(q[0], q[1], f.r * 1.5, 1 - f.t / f.life); }
     for (const f of G.scars) if (f.t < 7) { const q = at(f); hole(q[0], q[1], 90, 0.6 * (1 - f.t / 7)); }
+    if (Lite.on) { g.globalCompositeOperation = 'source-over'; g.drawImage(FX.vig, 0, 0, c.width, c.height); } // modo leve: a borda escura vai junto, sem outra passada pela tela
     this.ctx.drawImage(c, 0, 0, c.width * 4, c.height * 4);
   },
 
