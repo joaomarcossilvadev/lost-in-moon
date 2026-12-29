@@ -63,7 +63,7 @@ const NODES = {
   titanio: { verb: 'Minerar titânio', secs: 3.3, give: [2, 3], r: 0.55, pitch: 0.84 },
   gelo:    { verb: 'Extrair gelo',    secs: 1.1, give: [2, 3], r: 0.5, pitch: 1.12 },
   cristal: { verb: 'Extrair cristal', secs: 2.7, give: [1, 2], r: 0.5, pitch: 0.9 },
-  caixa:   { verb: 'Abrir caixa',     secs: 0.9, r: 0.45, hand: 1 },
+  caixa:   { verb: 'Abrir caixa',     secs: 0.9, r: 0.45, hand: 1, n: 'Caixa', col: '#fff' },
   filtro:  { verb: 'Recuperar filtro de CO₂', secs: 1.2, r: 0.4, part: 1, hand: 1 },
   modnav:  { verb: 'Recuperar módulo de navegação', secs: 1.6, r: 0.5, part: 1, hand: 1 },
   bico:    { verb: 'Recuperar bico do motor', secs: 2.0, r: 0.6, part: 1, hand: 1 },
@@ -93,7 +93,7 @@ const RECIPES = [
   { id: 'rover', kind: 'struct', ship: 1, n: 'Carro lunar', cost: { ferro: 10, sucata: 6, silicio: 4 }, d: 'Anda mais que o dobro da velocidade' },
   { id: 'solar', kind: 'struct', n: 'Painel solar', cost: { silicio: 3, sucata: 2 }, d: 'Recarrega o traje por perto, de dia' },
   { id: 'gerador', kind: 'struct', n: 'Gerador de O₂', cost: { ferro: 3, silicio: 2, sucata: 2 }, d: 'Cada gelo vira 80 de oxigênio' },
-  { id: 'estufa', kind: 'struct', n: 'Estufa', cost: { silicio: 3, ferro: 3, gelo: 2 }, d: 'Produz ração com o tempo' },
+  { id: 'estufa', kind: 'struct', n: 'Estufa', cost: { silicio: 3, ferro: 3, gelo: 2 }, d: 'Cultiva comida, ar, energia e remédio' },
   { id: 'abrigo', kind: 'struct', n: 'Abrigo', cost: { ferro: 8, titanio: 3, sucata: 2 }, d: 'Protege, aquece e permite dormir' },
   { id: 'baliza', kind: 'struct', n: 'Baliza', cost: { ferro: 1, sucata: 1 }, d: 'Ilumina à noite e aparece no radar' },
 

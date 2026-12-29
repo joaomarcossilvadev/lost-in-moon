@@ -58,7 +58,7 @@ function stepBase(dt) {
     for (const s of r.list) {
       if (s.id === 'solar' && !cave) gen += BASE.sun * clean(s.dust) * (1 - night) * storm;
       else if (s.id === 'abrigo') use += cave || night > 0.3 ? BASE.hutCold : BASE.hut;
-      else if (s.id === 'estufa' && on) { use += BASE.farm; air += BASE.farmAir; s.grow = (s.grow || 0) + BASE.farmGrow * dt; }
+      else if (s.id === 'estufa' && on) { use += BASE.farm; air += farmAir(s); growFarm(s, BASE.farmGrow * dt); }
       else if (s.id === 'gerador') {
         if (!(s.o2 > 0) && r.count.deposito && c.store.gelo > 0 && c.a < r.air - 80) { c.store.gelo--; s.o2 = 80; }
         if (on && s.o2 > 0 && c.a < r.air - 0.5) { const q = Math.min(BASE.genAir, s.o2 / dt); s.o2 -= q * dt; air += q; use += BASE.gen; }

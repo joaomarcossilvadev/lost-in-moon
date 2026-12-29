@@ -45,7 +45,7 @@ function makeWorld(seed) {
   let o = find(20, 29, 2.4); if (o) deco('d_rover', o.x, o.y, 0.85);
   o = find(32, 44, 2.6); if (o) { deco('d_estagio', o.x, o.y, 1.2); if (free(o.x + 2.3, o.y + 0.5, 1)) deco('d_bandeira', o.x + 2.3, o.y + 0.5, 0.12); }
   for (let k = 0; k < 22; k++) { o = find(10, 51, 2.1); if (o) deco('rochedo', o.x, o.y, 1); }
-  spreadOres(nodes, seed); addSites(nodes, seed, [...iceCraters, ...parts]); addCaves(nodes, seed, [...iceCraters, ...parts]); addMarks(nodes, seed, [...iceCraters, ...parts]);
+  spreadOres(nodes, seed); addSites(nodes, seed, [...iceCraters, ...parts]); addCaves(nodes, seed, [...iceCraters, ...parts]); addMarks(nodes, seed, [...iceCraters, ...parts]); addSeeds(nodes, seed, [...iceCraters, ...parts]);
   return { seed, terrain, nodes, iceCraters };
 }
 
@@ -74,7 +74,7 @@ function newState(seed, diff = 'normal') {
     v: 1, seed, diff, time: 4,
     p: { x: MID + 2.2, y: MID + 1.9, z: 0, vz: 0, fx: 0.4, fy: 0.92, hp: 100, o2: 100, en: 100, food: 85 },
     inv: { ...D.inv }, store: {}, sys: {}, up: {}, reserve: D.reserve,
-    structs: [], extra: [], taken: {}, sites: {}, cave: null, caves: {}, cracks: [], dust: 0, fault: null, wear: 300 * D.gap, marks: 0, off: {}, nid: 100000, deaths: 0, easiest: diff, tut: 0, tips: {}, made: {}, pins: [], radio: newRadio(), seen: null, flag: null,
+    structs: [], extra: [], taken: {}, sites: {}, cave: null, caves: {}, cracks: [], dust: 0, fault: null, wear: 300 * D.gap, marks: 0, off: {}, nid: 100000, deaths: 0, easiest: diff, tut: 0, tips: {}, made: {}, pins: [], radio: newRadio(), seen: null, flag: null, seeds: {},
     evt: { next: D.first, n: 0 }, stats: { mined: 0, dist: 0, built: 0 },
   };
 }

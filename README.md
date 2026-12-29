@@ -11,11 +11,12 @@ Jogo de sobrevivência isométrico em 2D. Você é um astronauta preso na Lua: j
 - **Sobrevivência:** cuide do oxigênio, da energia, da comida e da saúde durante o dia e a noite lunar.
 - **Nave:** recupere peças e minérios para consertar seis sistemas. O titânio é o mais raro e só aparece longe da nave.
 - **Base:** ligue painéis solares, gerador de ar, estufa e abrigo a uma central.
+- **Plantio:** ache cápsulas de sementes pelo mapa e cultive na estufa plantas que rendem ar, energia, remédio e cristal.
 - **Carro lunar:** construa o carro e melhore bateria, baú, broca, cabine e motor.
 - **Exploração:** três cavernas, os cinco locais da missão Aurora e um sinal estranho para decifrar.
 - **Rádio:** pedidos com prazo e recompensa, como mandar amostras, medir pontos do mapa e passar a noite fora.
 - **Perigos:** tempestades solares, meteoros, tremores, fendas, poeira e defeitos no traje.
-- **Rejogar:** três dificuldades, cinco finais e 18 conquistas.
+- **Rejogar:** três dificuldades, cinco finais e 21 conquistas.
 
 | Superfície | Base à noite | Caverna |
 |---|---|---|
@@ -63,6 +64,7 @@ HTML5 Canvas e JavaScript puro, sem bibliotecas. Os desenhos, a música e a maio
 | `hazards.js`, `mystery.js`, `endings.js` | Perigos, sinal estranho, finais e conquistas |
 | `audio.js`, `sounds.js`, `music.js` | Efeitos sonoros, sons gravados e música |
 | `ui.js`, `guide.js`, `enter.js` | Painéis, tutorial e entrada na nave |
+| `farm.js` | Sementes, plantas e tela da estufa |
 | `map.js` | Mapa grande, área explorada e marca do jogador |
 | `radio.js` | Pedidos pelo rádio, com prazo e recompensa |
 | `saves.js` | Partidas salvas e cópia em arquivo |
