@@ -69,7 +69,7 @@ function crackDrive(sp, hit) {
   const S = G.S, r = S.rover, p = S.p; if (p.z > 0.12) return;
   for (const c of S.cracks) {
     if (!c.open) continue; const q = crackAt(c, p.x, p.y); if (q.w < 0.06 || q.d >= q.w + 0.45) continue;
-    if (sp > CRACK.jumpSpeed) { S.stats.leap = 1; r.vh = 2.1; r.hy = Math.max(r.hy ?? 0, G.W.terrain.h(p.x, p.y)) + 0.13; p.z = 0.13; r.bv = (r.bv || 0) + 70; SFX.play('bump'); dustUp(p.x, p.y, 10, { spd: 1.6 }); return; }
+    if (sp > CRACK.jumpSpeed) { S.stats.leap = 1; r.vh = 2.5; r.hy = Math.max(r.hy ?? 0, G.W.terrain.h(p.x, p.y)) + 0.13; p.z = 0.13; r.bv = (r.bv || 0) + 70; SFX.play('bump'); dustUp(p.x, p.y, 10, { spd: 1.6 }); return; }
     hit(q.x, q.y, q.w + 0.45);
   }
 }
