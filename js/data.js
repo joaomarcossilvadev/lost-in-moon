@@ -8,7 +8,7 @@ const CFG = {
     bigBat: 220, trunk: 40, drill: 2.4, drillBat: 1.6, reach: 1.9, cabinO2: 0.4, home: 8, turbo: 1.35 },
   dayLen: 150, nightLen: 70,        // segundos
   o2Drain: 0.9, enDrain: 0.38, foodDrain: 0.16,
-  nightCold: 0.55, iceCold: 0.35, drillEnergy: 1.0, hopEnergy: 0.7,
+  nightCold: 0.55, iceCold: 0.35, regionCold: 0.45, drillEnergy: 1.0, hopEnergy: 0.7,
   baseCap: 24, bigCap: 44,          // capacidade da mochila (só materiais)
   shipRange: 3.4,
   shipReserve: 400,                 // O₂ de emergência antes de consertar o suporte de vida
@@ -35,6 +35,9 @@ const ITEMS = {
   titanio:  { n: 'Titânio',  raw: 1, col: '#a596ff' },
   gelo:     { n: 'Gelo',     raw: 1, col: '#a9e4ff' },
   cristal:  { n: 'Cristal de hélio', raw: 1, col: '#ff7ac0' }, // só existe nas cavernas
+  azul:      { n: 'Gelo azul', raw: 1, col: '#5f8dff', reg: 'geada' }, // reg = só existe nessa região (js/regions.js)
+  obsidiana: { n: 'Obsidiana', raw: 1, col: '#f0646e', reg: 'fumo' },
+  vidro:     { n: 'Vidro lunar', raw: 1, col: '#ffc75a', reg: 'poeira' },
   cilindro: { n: 'Cilindro de O₂', col: '#7fd4e8' },
   bateria:  { n: 'Bateria',  col: '#f2c14e' },
   racao:    { n: 'Ração',    col: '#9ccf6a' },
@@ -44,6 +47,7 @@ const ITEMS = {
   bico:     { n: 'Bico do motor', part: 1, col: '#ff9a4d' },
 };
 const RAW = Object.keys(ITEMS).filter((k) => ITEMS[k].raw);
+const RARE = RAW.filter((k) => k === 'cristal' || ITEMS[k].reg); // só aparecem nas listas depois de encontrados
 const QUICK = ['cilindro', 'bateria', 'racao', 'kit'];
 
 // Raridade dos minérios. Cada faixa é [distância mínima, máxima da nave, jazidas].
@@ -104,6 +108,9 @@ const RECIPES = [
   { id: 'botas', kind: 'up', n: 'Botas propulsoras', cost: { titanio: 3, silicio: 3 }, d: 'Anda mais rápido e salta mais longe' },
   { id: 'reciclador', kind: 'up', n: 'Reciclador de ar', cost: { cristal: 4, titanio: 2 }, d: 'Gasta um terço a menos de oxigênio' },
   { id: 'farol', kind: 'up', n: 'Lanterna potente', cost: { cristal: 3, silicio: 3 }, d: 'Ilumina bem mais longe' },
+  { id: 'forro', kind: 'up', n: 'Forro térmico', cost: { azul: 5, sucata: 4 }, d: 'O frio gasta só um quarto da energia' },
+  { id: 'placas', kind: 'up', n: 'Placas de obsidiana', cost: { obsidiana: 5, ferro: 6 }, d: 'Pancadas e jatos quentes ferem 40% menos' },
+  { id: 'malha', kind: 'up', n: 'Malha antiestática', cost: { vidro: 5, silicio: 3 }, d: 'Barra choques e curtos e não afunda na poeira' },
 
   // Melhorias do carro: cada projeto está num local da missão Aurora (js/sites.js)
   { id: 'r_bau', kind: 'car', n: 'Baú de carga', cost: { sucata: 6, ferro: 6 }, d: 'O carro leva mais 40 materiais' },
@@ -143,6 +150,8 @@ const DEATHS = {
   meteoro: 'Um meteoro acertou você.',
   drone: 'A descarga de um drone parou o seu traje.',
   fenda: 'O chão se abriu embaixo de você.',
+  vapor: 'Um jato quente acertou você.',
+  choque: 'Um redemoinho elétrico parou o seu traje.',
   pedra: 'Uma pedra caiu em você durante o tremor.',
   radiacao: 'A tempestade solar pegou você sem abrigo.',
 };

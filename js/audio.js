@@ -71,6 +71,7 @@ const SFX = {
       case 'no': this.tone(170, 130, 0.16, 0.13, 'square'); break;
       case 'warn': this.tone(740, 740, 0.14, 0.13, 'square'); this.tone(560, 560, 0.2, 0.13, 'square', 0.18); break;
       case 'low': this.tone(980, 980, 0.07, 0.08, 'square'); break;
+      case 'steam': this.hiss(2600, 1.3, 0.34); this.hiss(320, 0.9, 0.5); break;
       case 'boom': this.hiss(170, 0.9, 0.9); this.tone(90, 28, 0.7, 0.5); break;
       case 'bump': this.hiss(420, 0.22, 0.5); this.tone(150, 55, 0.2, 0.3, 'square'); break;
       case 'hurt': this.tone(220, 80, 0.25, 0.2, 'sawtooth'); break;

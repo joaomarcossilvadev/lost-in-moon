@@ -9,7 +9,7 @@ function makeWorld(seed) {
   const at = (d, a) => ({ x: MID + Math.cos(a) * d, y: MID + Math.sin(a) * d });
   const iceCraters = [[17, 4.6, 0], [30, 6.2, 2.2], [42, 7.4, 4.3]].map(([d, r, a]) => ({ ...at(d, a0 + a), r, ice: true }));
   const parts = [['filtro', 13, 1.5, 2.2], ['modnav', 31, 3.4, 3], ['bico', 44, 5.5, 3.6]].map(([type, d, a, r]) => ({ type, ...at(d, a0 + a), r }));
-  const terrain = new Terrain(seed, [...iceCraters, ...parts.map((p) => ({ x: p.x, y: p.y, r: p.r }))]);
+  const terrain = new Terrain(seed, [...iceCraters, ...parts.map((p) => ({ x: p.x, y: p.y, r: p.r }))], a0);
 
   const nodes = [];
   const free = (x, y, gap) => dist(x, y, MID, MID) > 4.6 && dist(x, y, MID, MID) < PLAY_R - 2 && nodes.every((n) => dist(x, y, n.x, n.y) > gap);
@@ -46,7 +46,8 @@ function makeWorld(seed) {
   o = find(32, 44, 2.6); if (o) { deco('d_estagio', o.x, o.y, 1.2); if (free(o.x + 2.3, o.y + 0.5, 1)) deco('d_bandeira', o.x + 2.3, o.y + 0.5, 0.12); }
   for (let k = 0; k < 22; k++) { o = find(10, 51, 2.1); if (o) deco('rochedo', o.x, o.y, 1); }
   spreadOres(nodes, seed); addSites(nodes, seed, [...iceCraters, ...parts]); addCaves(nodes, seed, [...iceCraters, ...parts]); addMarks(nodes, seed, [...iceCraters, ...parts]); addSeeds(nodes, seed, [...iceCraters, ...parts]);
-  return { seed, terrain, nodes, iceCraters };
+  const vents = addRegionOres(nodes, seed, terrain);
+  return { seed, terrain, nodes, iceCraters, vents };
 }
 
 // Decide qual minério fica em cada jazida. Posições e ids não mudam, então jogos salvos continuam valendo.
@@ -74,7 +75,7 @@ function newState(seed, diff = 'normal') {
     v: 1, seed, diff, time: 4,
     p: { x: MID + 2.2, y: MID + 1.9, z: 0, vz: 0, fx: 0.4, fy: 0.92, hp: 100, o2: 100, en: 100, food: 85 },
     inv: { ...D.inv }, store: {}, sys: {}, up: {}, reserve: D.reserve,
-    structs: [], extra: [], taken: {}, sites: {}, cave: null, caves: {}, cracks: [], dust: 0, fault: null, wear: 300 * D.gap, marks: 0, off: {}, nid: 100000, deaths: 0, easiest: diff, tut: 0, tips: {}, made: {}, pins: [], radio: newRadio(), seen: null, flag: null, seeds: {},
+    structs: [], extra: [], taken: {}, sites: {}, cave: null, caves: {}, cracks: [], dust: 0, fault: null, wear: 300 * D.gap, marks: 0, off: {}, nid: 100000, deaths: 0, easiest: diff, tut: 0, tips: {}, made: {}, pins: [], radio: newRadio(), seen: null, flag: null, seeds: {}, regs: {},
     evt: { next: D.first, n: 0 }, stats: { mined: 0, dist: 0, built: 0 },
   };
 }

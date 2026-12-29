@@ -50,7 +50,7 @@ const TRAIL = { x: -0.99, y: 0.14 };
 const TN = MAP * 2 + 1;
 
 class Terrain {
-  constructor(seed, bigCraters) {
+  constructor(seed, bigCraters, a0) {
     this.seed = seed;
     this.H = new Float32Array(GN * GN);
     this.L = new Float32Array(GN * GN);
@@ -60,6 +60,7 @@ class Terrain {
     this._shape();
     this._light();
     this._tint();
+    paintRegions(this, a0);
   }
 
   _shape() {
@@ -216,7 +217,7 @@ class Terrain {
         l += (DETAIL[((y * 40) & 255) << 8 | ((x * 40) & 255)] * 0.12 + DETAIL[((y * 13 + 77) & 255) << 8 | ((x * 13 + 31) & 255)] * 0.1) * (0.12 + l);
         const q = clamp(l, 0, 1) * 255 | 0, ic = this._s(this.I, x, y);
         let r = Math.min(255, RAMP[q * 3] * this._c(x, y, 0)), g = Math.min(255, RAMP[q * 3 + 1] * this._c(x, y, 1)), b = Math.min(255, RAMP[q * 3 + 2] * this._c(x, y, 2));
-        if (ic > 0) { r = r * (1 - ic * 0.35) + 4 * ic; g = g * (1 - ic * 0.05) + 16 * ic; b = b * (1 + ic * 0.12) + 34 * ic; }
+        if (ic > 0) { r = r * (1 - ic * 0.35) + 4 * ic; g = g * (1 - ic * 0.05) + 16 * ic; b = b * (1 + ic * 0.12) + 34 * ic; } else if (ic < 0) { r = Math.min(255, r - 215 * ic); g -= 82 * ic; b -= 18 * ic; } // brasa das fumarolas
         d[o] = 6 + (r - 6) * fade; d[o + 1] = 7 + (g - 7) * fade; d[o + 2] = 11 + (b - 11) * fade;
       }
     }

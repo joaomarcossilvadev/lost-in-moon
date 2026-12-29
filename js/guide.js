@@ -81,6 +81,7 @@ const GUIDE = [
   ['cristal', 'Cavernas', 'São os sinais rosa no radar. Lá está o cristal de hélio, mas o ar acaba mais rápido e tremores derrubam pedras.'],
   ['farol', 'Sinal estranho', 'Aparece à noite, a partir do segundo dia. Siga os anéis verdes no radar e toque nas pedras, uma de cada vez.'],
   ['modnav', 'Rádio', 'Com a energia da nave funcionando, chegam pedidos com prazo e recompensa. Aperte T para ouvir. Falhar não tem castigo.'],
+  ['azul', 'Regiões', 'Longe da nave há um planalto gelado, um campo de fumarolas e um mar de poeira. Cada um tem um perigo e um material para a melhoria que protege dele.'],
   ['mapa', 'Mapa', 'Aperte M para abrir. Ele guarda os lugares que você já viu. Ponha uma marca em qualquer ponto e siga a bandeira vermelha no radar.'],
   ['baliza', 'Drones', 'Patrulham à noite. A luz da nave, do abrigo, da baliza e da Central afasta. Chegue por trás e aperte E para desligar.'],
 ];

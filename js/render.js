@@ -48,7 +48,7 @@ const View = {
       ell(ctx, q[0], q[1], R * 1.5, R * 0.74, 'rgba(206,199,186,.13)'); ell(ctx, q[0], q[1], R * 1.2, R * 0.6, 'rgba(206,199,186,.2)'); ell(ctx, q[0], q[1], R, R * 0.5, 'rgba(14,15,24,.66)'); ell(ctx, q[0] + R * 0.16, q[1] + R * 0.1, R * 0.76, R * 0.33, 'rgba(160,155,148,.5)');
       ctx.strokeStyle = 'rgba(236,229,214,.4)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.ellipse(q[0], q[1], R, R * 0.5, 0, -0.5, 1.7); ctx.stroke();
     }
-    drawCracks(ctx, seen); if (!launch || S.structs.length) drawPipes(ctx, seen);
+    regionGround(ctx, at, seen, t); drawCracks(ctx, seen); if (!launch || S.structs.length) drawPipes(ctx, seen);
     for (const r of G.tracks) { const q = at(r); if (!seen(q, 40)) continue; for (const s of [-0.48, 0.48]) { ctx.save(); ctx.translate(q[0] + isoX(-r.wy * s, r.wx * s), q[1] + isoY(-r.wy * s, r.wx * s)); ctx.rotate(r.a); ctx.drawImage(FX.track, -5.5, -3.5, 11, 7); ctx.restore(); } }
     for (const r of G.prints) { const q = at(r); if (!seen(q, 10)) continue; ctx.save(); ctx.translate(q[0], q[1]); ctx.rotate(r.a); ctx.drawImage(FX.print, -7, -4.1, 14, 8.2); ctx.restore(); }
     for (const r of G.rings) { const q = at(r), k = r.t / r.life, R = r.r * 45 * (0.3 + k * 2.4); ctx.strokeStyle = `rgba(222,214,200,${(1 - k) * 0.55})`; ctx.lineWidth = 7 * (1 - k) + 1; ctx.beginPath(); ctx.ellipse(q[0], q[1], R, R / 2, 0, 0, TAU); ctx.stroke(); }
@@ -70,7 +70,7 @@ const View = {
     for (const n of S.extra) push(n, ART.node[n.type][n.v % ART.node[n.type].length], 110);
     for (const s of S.structs) push(s, ART.struct[s.id], 190);
     push(SHIP_AT, ART.shipSprite(S.sys), 420);
-    if (!cave && !launch) for (const d of G.drones) if (d.up) push(d, null, 330); if (G.pet && !launch && !hid) push(G.pet, null, 200);
+    if (!cave && !launch) for (const d of G.drones) if (d.up) push(d, null, 330); if (!cave && !launch) for (const d of G.devils || []) push(d, null, 130); if (G.pet && !launch && !hid) push(G.pet, null, 200);
     const dead = an.dead || 0;
     const pilot = { fx: p.fx, fy: p.fy, t, up: S.up, lamp: night, a: an };
     if (S.rover && !ride) push(S.rover, ART.roverSprite(roverLook(S.rover, null)), 170);
@@ -79,14 +79,14 @@ const View = {
     const reach = !ride && S.up.farol ? 1.65 : 1; this.reach = reach;
     const ship = list.find((e) => e.o === SHIP_AT), topple = smooth(0.38, 0.8, dead) * 1.42;
     for (const e of list) {
-      if (e.o.drone) { droneShadow(ctx, e.o, e.q[0], e.q[1], sun); continue; }
+      if (e.o.devil) continue; if (e.o.drone) { droneShadow(ctx, e.o, e.q[0], e.q[1], sun); continue; }
       let dx = 0, dy = 0; if (e.o === p) { if (cp && (cp.s < 0.95 || G.cut.ship && G.cut.u > 0.14)) continue; dx = p.z * 26; dy = p.z * 8; if (topple > 0.1) continue; } if (e.o === SHIP_AT) { dx = lift * 0.9; dy = lift * 0.25; }
       blitShadow(ctx, e.sp, e.q[0] + dx, e.q[1] + dy, sun * (e.o === SHIP_AT ? Math.max(0, 1 - lift / 500) : 1), e.o.mark != null ? len * markRise(e.o) : len);
     }
     // à noite a lanterna projeta sombras que giram com o jogador
     const lampOn = night > 0.05 && (p.en > 0 || ride) && !dead && !launch && !(cp && cp.a < 0.9) && !(S.fault === 'curto' && !ride && Math.sin(t * 23) + Math.sin(t * 7.3) > 1.1);
     if (lampOn) for (const e of list) {
-      if (e.o === p || e.o.drone || (e.o.mark != null && e.o.mark > S.marks)) continue; const gx2 = (e.o.x - p.x) - (e.o.y - p.y), gy2 = (e.o.x - p.x) + (e.o.y - p.y), l = Math.hypot(gx2, gy2), ux = gx2 / l, uy = gy2 / l, k = ux * p.fx + uy * p.fy; if (l < 0.5 || l > 9 * reach || k < 0.72) continue;
+      if (e.o === p || e.o.drone || e.o.devil || (e.o.mark != null && e.o.mark > S.marks)) continue; const gx2 = (e.o.x - p.x) - (e.o.y - p.y), gy2 = (e.o.x - p.x) + (e.o.y - p.y), l = Math.hypot(gx2, gy2), ux = gx2 / l, uy = gy2 / l, k = ux * p.fx + uy * p.fy; if (l < 0.5 || l > 9 * reach || k < 0.72) continue;
       blitShadowDir(ctx, e.sp, e.q[0], e.q[1], ux, uy, 0.75 * night * smooth(0.72, 0.9, k) * smooth(9, 4, l));
     }
 
@@ -94,7 +94,7 @@ const View = {
     const pq = this.pq = cp ? [cp.x, cp.y] : at(p), ease = (map, o, to, r) => { const v = map.get(o) ?? to; const n = v + (to - v) * Math.min(1, dt * r); map.set(o, n); return n; };
     for (const e of list) {
       const [x, y] = e.q, o = e.o; ctx.imageSmoothingQuality = !Lite.on && (o === p || o === SHIP_AT || o === S.rover) ? 'medium' : 'low';
-      if (o.drone) { drawDrone(ctx, o, x, y); continue; }
+      if (o.drone) { drawDrone(ctx, o, x, y); continue; } if (o.devil) { drawDevil(ctx, o, x, y, t); continue; }
       if (o === p) {
         if (cp) { // subindo a escada ou passando pela porta
           if (hid) continue; ctx.save(); if (cp.clip) { ctx.beginPath(); ctx.roundRect(...cp.clip, 11); ctx.clip(); }
@@ -135,7 +135,7 @@ const View = {
     if (cave) { const day = 1 - nightAt(S.time); for (const l of G.W.lights) { const q = at(l); if (seen(q, 340)) sunShaft(ctx, q[0], q[1], l.r * 45, l.exit ? 0.35 + day * 0.65 : day * 0.9, t); } }
     if (ride && night > 0.05 && p.fy > -0.15) for (const s of [-8, 8]) FX.glow(ctx, pq[0] + p.fx * 38 - s * p.fy, pq[1] - 19 - p.z * 30 + (p.fy * 38 + s * p.fx) * 0.5, 22, '#ffedc0', 0.9 * night);
     for (const e of list) {
-      const [x, y] = e.q, o = e.o, gl = { cristal: '#ff6ab8', gelo: '#6fcaff', silicio: '#3fe0a0', titanio: '#8f7bff', ferro: '#ff7a3a' }[o.type];
+      const [x, y] = e.q, o = e.o, gl = { cristal: '#ff6ab8', gelo: '#6fcaff', silicio: '#3fe0a0', titanio: '#8f7bff', ferro: '#ff7a3a', azul: '#4a7bff', obsidiana: '#ff4a5a', vidro: '#ffc25a' }[o.type];
       if (gl) {
         if (night > 0.05) FX.glow(ctx, x, y - 13, o.type === 'ferro' ? 30 : 52, gl, night * (o.type === 'ferro' ? 0.22 : 0.42) * (0.85 + 0.15 * Math.sin(t * 1.5 + o.id)));
         const k = (t * 0.32 + (o.id % 97) * 0.37) % 1; if (k < 0.13) { const s = Math.sin(k / 0.13 * Math.PI), i = o.id % 3; FX.star(ctx, x + [-8, 7, 1][i], y - [26, 21, 33][i], 9 * s, '#ffffff', s * 0.95); }
@@ -155,7 +155,7 @@ const View = {
       if (S.sys.vida) FX.glow(ctx, x - 17, sy2 - 130, 13, '#74f29a', 0.25 + 0.25 * night);
       if (launch && G.lt > 0.5) { const k = Math.min(1, (G.lt - 0.5) * 1.5); FX.glow(ctx, x, sy2 + 30, 300, '#ff9a3a', 0.75 * k); FX.glow(ctx, x, y, 420, '#ffb050', 0.6 * k * Math.max(0, 1 - lift / 700), 0.5); }
     }
-    baseGlow(ctx, at, seen, t, night); mysteryGlow(ctx, at, seen, list, t, night); if (!launch) { radioGlow(ctx, at, seen, t); mapGlow(ctx, at, seen, night); }
+    if (!launch) regionGlow(ctx, at, seen, t, night); baseGlow(ctx, at, seen, t, night); mysteryGlow(ctx, at, seen, list, t, night); if (!launch) { radioGlow(ctx, at, seen, t); mapGlow(ctx, at, seen, night); }
     for (const s of G.scars) if (s.t < 7) { const q = at(s); FX.glow(ctx, q[0], q[1], s.r * 62, '#ff5a1c', 0.9 * (1 - s.t / 7) ** 2, 0.5); }
     if (G.drilling && !G.byHand && G.target) { const o = G.target.o, q = at(o); FX.glow(ctx, lerp(pq[0], q[0], 0.7), lerp(pq[1], q[1], 0.7) - 11, 30 + Math.random() * 12, '#ffb25a', 0.55); }
     for (const m of G.meteors) if (m.t < 0.6 && !m.rock) {
@@ -212,8 +212,8 @@ const View = {
     const s = at(SHIP_AT), e = S.sys.energia; hole(s[0], s[1] - 60 - lift, e ? 350 : 170, e ? 0.92 : 0.5, 0.75, !lift); if (lift) hole(s[0], s[1] - lift * 0.6, 520, 0.95);
     for (const o of S.structs) { const q = at(o), L = { baliza: [270, 0.85], abrigo: [240, 0.68], estufa: [170, 0.75], gerador: [100, 0.5], solar: [60, 0.3] }[o.id] || modLight(o); hole(q[0], q[1] - 18, L[0], L[1], 0, true); if (o.id === 'baliza') for (const a of [0, Math.PI]) FX.beam(g, q[0] * Z * k + X, (q[1] - 30) * Z * k + Y, G.t * 0.9 + a, 260 * Z * k, 0.6, 0.32); }
     if (inCave()) { const day = 1 - nightAt(S.time); for (const l of G.W.lights) { const q = at(l); hole(q[0], q[1] - 20, l.r * 125, l.exit ? 0.5 + day * 0.3 : day * 0.75, 0.75, true); } }
-    for (const nd of G.W.nodes) { if (!isUp(nd) || dist(nd.x, nd.y, p.x, p.y) > 26) continue; if (nd.site != null) { const q = at(nd); hole(q[0], q[1] - 40, 190, 0.6, 0.8, true); continue; } const d = NODES[nd.type], cr = nd.type === 'cristal' || nd.type === 'gelo' || nd.type === 'silicio' || nd.type === 'titanio' || nd.type === 'semente'; if (!cr && !(d && d.part)) continue; const q = at(nd); if (cr) hole(q[0], q[1] - 10, 62, 0.42, 0, true); else hole(q[0], q[1] - 20, 130, 0.65, 0, true); }
-    mysteryHoles(hole, at);
+    for (const nd of G.W.nodes) { if (!isUp(nd) || dist(nd.x, nd.y, p.x, p.y) > 26) continue; if (nd.site != null) { const q = at(nd); hole(q[0], q[1] - 40, 190, 0.6, 0.8, true); continue; } const d = NODES[nd.type], cr = nd.type === 'cristal' || nd.type === 'gelo' || nd.type === 'silicio' || nd.type === 'titanio' || nd.type === 'semente' || !!(ITEMS[nd.type] && ITEMS[nd.type].reg); if (!cr && !(d && d.part)) continue; const q = at(nd); if (cr) hole(q[0], q[1] - 10, 62, 0.42, 0, true); else hole(q[0], q[1] - 20, 130, 0.65, 0, true); }
+    regionHoles(hole, at); mysteryHoles(hole, at);
     for (const m of G.meteors) { const q = at(m); hole(q[0], q[1], 170, 0.8 * (1 - m.t / 1.7)); }
     for (const f of G.flashes) { const q = at(f); hole(q[0], q[1], f.r * 1.5, 1 - f.t / f.life); }
     for (const f of G.scars) if (f.t < 7) { const q = at(f); hole(q[0], q[1], 90, 0.6 * (1 - f.t / 7)); }
@@ -261,7 +261,8 @@ const View = {
     } else { g.strokeStyle = 'rgba(255,122,47,.5)'; g.beginPath(); g.arc(m[0], m[1], PLAY_R * sc, 0, TAU); g.stroke(); }
     if (!cave) for (const c of S.cracks) { g.beginPath(); c.pts.forEach(([x, y], i) => { const q = pos({ x, y }); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.strokeStyle = c.open ? '#c9785a' : '#ff5a2a'; g.lineWidth = 1.6; g.stroke(); } g.lineWidth = 1;
     const rng = S.sys.nav ? 30 : 11; g.strokeStyle = 'rgba(190,196,210,.16)'; if (!S.sys.nav) { g.beginPath(); g.arc(0, 0, rng * sc, 0, TAU); g.stroke(); }
-    for (const n of [...G.W.nodes, ...S.extra]) { if (n.type === 'pedra' || !(ITEMS[n.type] || NODES[n.type] && NODES[n.type].col) || !isUp(n) || dist(n.x, n.y, p.x, p.y) > rng) continue; const q = pos(n); g.fillStyle = (ITEMS[n.type] || NODES[n.type]).col; g.fillRect(q[0] - 1.5, q[1] - 1.5, 3, 3); }
+    for (const n of [...G.W.nodes, ...S.extra]) { if (n.type === 'pedra' || !(ITEMS[n.type] || NODES[n.type] && NODES[n.type].col) || !isUp(n) || dist(n.x, n.y, p.x, p.y) > rng) continue; const q = pos(n); const N = ITEMS[n.type] || NODES[n.type]; if (N.reg) { poly(g, [[q[0], q[1] - 3.6], [q[0] + 3.6, q[1]], [q[0], q[1] + 3.6], [q[0] - 3.6, q[1]]], N.col); continue; } g.fillStyle = N.col; g.fillRect(q[0] - 1.5, q[1] - 1.5, 3, 3); }
+    regionRadar(g, pos, rng);
     for (const s of S.structs) { const q = pos(s); g.fillStyle = '#74f29a'; g.fillRect(q[0] - 2.5, q[1] - 2.5, 5, 5); }
     const edge = (o, fn) => { const q = pos(o), d = Math.hypot(q[0], q[1]), l = R - 8; if (d > l) { q[0] *= l / d; q[1] *= l / d; } fn(q[0], q[1]); };
     if (G.t % 1 < 0.65) for (const n of G.W.nodes) if (NODES[n.type] && NODES[n.type].part && isUp(n)) edge(n, (x, y) => { ell(g, x, y, 4.5, 4.5, '#ff7a2f'); ell(g, x, y, 2, 2, '#fff'); });

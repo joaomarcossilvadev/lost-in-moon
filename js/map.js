@@ -39,7 +39,7 @@ function mapItems() {
   for (const n of [...G.SW.nodes, ...S.extra]) {
     const N = NODES[n.type], vis = isSeen(n.x, n.y);
     if (N && N.part) { if (isUp(n)) add('part', n, ITEMS[n.type].n); }
-    else if (N) { if (vis && isUp(n)) { const q = ITEMS[n.type] || N; add('ore', n, q.n, { col: q.col }); } }
+    else if (N) { if (vis && isUp(n)) { const q = ITEMS[n.type] || N; add('ore', n, q.n, { col: q.col, big: !!q.reg }); } }
   }
   for (const n of G.SW.nodes) {
     const vis = isSeen(n.x, n.y);
@@ -56,7 +56,7 @@ function mapItems() {
 const mapMe = () => (inCave() ? G.SW.nodes.find((n) => n.cave === G.S.cave) : G.S.p);
 
 const MAP_ICON = {
-  ore: (g, o) => { g.fillStyle = o.col; g.fillRect(-1.6, -1.6, 3.2, 3.2); },
+  ore: (g, o) => { if (o.big) return poly(g, [[0, -4.2], [4.2, 0], [0, 4.2], [-4.2, 0]], o.col, '#0b0d14', 1.2); g.fillStyle = o.col; g.fillRect(-1.6, -1.6, 3.2, 3.2); },
   struct: (g) => { g.fillStyle = '#0b0d14'; g.fillRect(-4, -4, 8, 8); g.fillStyle = '#74f29a'; g.fillRect(-2.8, -2.8, 5.6, 5.6); },
   part: (g) => { ell(g, 0, 0, 6.2, 6.2, '#0b0d14'); ell(g, 0, 0, 5, 5, '#ff7a2f'); ell(g, 0, 0, 2.2, 2.2, '#fff'); },
   cave: (g, o) => { g.beginPath(); g.moveTo(-5.5, 4.5); g.lineTo(-5.5, 0); g.arc(0, 0, 5.5, Math.PI, 0); g.lineTo(5.5, 4.5); g.closePath(); g.fillStyle = o.dim ? '#b06a94' : '#ff7ac0'; g.fill(); g.strokeStyle = '#0b0d14'; g.lineWidth = 1.2; g.stroke(); ell(g, 0, 1.8, 2.4, 2.7, '#0b0d14'); },
@@ -83,7 +83,7 @@ function mapTerrain(T) {
   if (T.mapCv) return T.mapCv; const cv = T.mapCv = makeCanvas(GN, GN), g = cv.getContext('2d'), img = g.createImageData(GN, GN), d = img.data;
   for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) {
     const k = j * GN + i, o = k * 4, q = (clamp(T.L[k], 0, 1) * 255 | 0) * 3, c = ((j >> 2) * TN + (i >> 2)) * 3, ic = T.I[k];
-    d[o] = Math.min(255, RAMP[q] * T.C[c]) * (1 - ic * 0.5); d[o + 1] = Math.min(255, RAMP[q + 1] * T.C[c + 1] + 30 * ic); d[o + 2] = Math.min(255, RAMP[q + 2] * T.C[c + 2] + 80 * ic); d[o + 3] = 255;
+    const cold = Math.max(0, ic), hot = Math.max(0, -ic); d[o] = Math.min(255, RAMP[q] * T.C[c]) * (1 - cold * 0.5) + 150 * hot; d[o + 1] = Math.min(255, RAMP[q + 1] * T.C[c + 1] + 30 * cold + 50 * hot); d[o + 2] = Math.min(255, RAMP[q + 2] * T.C[c + 2] + 80 * cold); d[o + 3] = 255;
   }
   g.putImageData(img, 0, 0); return cv;
 }
@@ -102,7 +102,7 @@ const MapUI = {
     for (const c of S.cracks) if (c.open) { g.beginPath(); c.pts.forEach(([x, y], i) => { const a = this.px({ x, y }); i ? g.lineTo(...a) : g.moveTo(...a); }); g.strokeStyle = '#d9694a'; g.lineWidth = 1.6; g.stroke(); }
     g.restore(); g.beginPath(); g.arc(N / 2, N / 2, R, 0, TAU); g.strokeStyle = 'rgba(255,122,47,.75)'; g.lineWidth = 2; g.stroke();
     const z = N < 420 ? 1 : 1.35, put = (fn, o, e) => { const [x, y] = this.px(o); g.save(); g.translate(x, y); g.scale(z, z); fn(g, e || o); g.restore(); };
-    this.items = mapItems(); for (const o of this.items) put(MAP_ICON[o.k], o);
+    regionNames(g, (o) => this.px(o), N); this.items = mapItems(); for (const o of this.items) put(MAP_ICON[o.k], o);
     const me = mapMe(), p = S.p, a = inCave() ? -Math.PI / 2 : Math.atan2(p.fy, p.fx); put((h) => { h.strokeStyle = 'rgba(127,212,232,.85)'; h.lineWidth = 1.6; h.beginPath(); h.arc(0, 0, 11, 0, TAU); h.stroke(); h.rotate(a); poly(h, [[8, 0], [-5, -5.4], [-2, 0], [-5, 5.4]], '#7fd4e8', '#0b0d14', 1.4); }, me);
     if (this.cur) put((h) => { for (const [w, c] of [[4.5, '#0b0d14'], [2, '#fff']]) { h.strokeStyle = c; h.lineWidth = w; h.beginPath(); for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { h.moveTo(u * 5, v * 5); h.lineTo(u * 13, v * 13); } h.stroke(); } }, this.cur);
     // escala: 1 tile = 3 m
@@ -111,7 +111,7 @@ const MapUI = {
   },
   help: () => (Pad.on ? `Mova a mira com a alavanca. ${PAD_NAMES[Pad.kind].A} põe a marca.` : Touch.on ? 'Toque num ponto para pôr sua marca.' : 'Clique num ponto para pôr sua marca.'),
   near(o) { let best = null, bd = (Touch.on ? 20 : 13) / this.s; for (const q of this.items || []) { const d = dist(q.x, q.y, o.x, o.y) + (q.k === 'ore' ? 4 / this.s : 0); if (d < bd) { bd = d; best = q; } } return best; }, // minério só ganha se não houver lugar por perto
-  text(o) { const q = this.near(o), me = mapMe(); return `${q ? q.n : isSeen(o.x, o.y) ? 'Ponto livre' : 'Área não explorada'}, ${Math.round(dist(o.x, o.y, me.x, me.y) * 3)} m`; },
+  text(o) { const q = this.near(o), me = mapMe(), r = regionOf(G.SW.terrain, o.x, o.y); return `${q ? q.n : isSeen(o.x, o.y) ? (r && G.S.regs[r] ? REGIONS[r].n : 'Ponto livre') : 'Área não explorada'}, ${Math.round(dist(o.x, o.y, me.x, me.y) * 3)} m`; },
   hover(o) { this.info = dist(o.x, o.y, MID, MID) > PLAY_R ? '' : this.text(o); $('map-info').textContent = this.info || this.help(); },
   // põe a marca; em cima da marca atual, tira
   set(o) {
@@ -136,10 +136,10 @@ const MapUI = {
 };
 function openMap() { G.place = null; MapUI.info = ''; MapUI.cur = null; UI.open('map'); }
 function mapPanel() {
-  const S = G.S, has = new Set(mapItems().map((o) => o.k)), keys = Object.keys(MAP_TXT).filter((k) => has.has(k)), ores = RAW.filter((k) => k !== 'cristal');
+  const S = G.S, has = new Set(mapItems().map((o) => o.k)), keys = Object.keys(MAP_TXT).filter((k) => has.has(k)), ores = RAW.filter((k) => (ITEMS[k].reg ? S.regs[ITEMS[k].reg] : k !== 'cristal'));
   return `<section class="panel mapa" role="dialog" aria-label="Mapa"><canvas id="map" tabindex="0" data-focus aria-label="Mapa da região. Setas movem a mira e Enter põe a marca."></canvas>
     <aside><header><h2>Mapa</h2><button class="x" data-act="close">Fechar</button></header><p id="map-info" role="status"></p>${S.flag ? '<button data-act="unflag">Tirar a marca</button>' : ''}
-    <ul class="legend">${keys.map((k) => `<li><img src="${mapIcon(k)}" alt="">${MAP_TXT[k]}</li>`).join('')}</ul><ul class="legend ores">${ores.map((k) => `<li><i style="background:${ITEMS[k].col}"></i>${ITEMS[k].n}</li>`).join('')}<li><i style="background:#fff"></i>Caixa</li><li><i style="background:${NODES.semente.col}"></i>Semente</li></ul>
+    <ul class="legend">${keys.map((k) => `<li><img src="${mapIcon(k)}" alt="">${MAP_TXT[k]}</li>`).join('')}</ul><ul class="legend ores">${ores.map((k) => `<li><i class="${ITEMS[k].reg ? 'dia' : ''}" style="background:${ITEMS[k].col}"></i>${ITEMS[k].n}</li>`).join('')}<li><i style="background:#fff"></i>Caixa</li><li><i style="background:${NODES.semente.col}"></i>Semente</li></ul>
     <p>${Math.floor(explored() * 100)}% da região explorada.${inCave() ? ' Você está na caverna: a seta mostra a entrada.' : ''}</p></aside></section>`;
 }
 function mapHud() {
