@@ -62,6 +62,8 @@ const View = {
     // anéis azuis em volta dos locais ainda não investigados
     for (const n of G.W.nodes) if (n.site != null && !siteDone(siteOf(n))) { const [x, y] = at(n); if (seen([x, y], 140)) for (const q of [0, 0.5]) { const k = (t * 0.4 + q) % 1; ctx.strokeStyle = `rgba(110,190,255,${(1 - k) * 0.7})`; ctx.lineWidth = 2.6 * (1 - k) + 0.4; ctx.beginPath(); ctx.ellipse(x, y, 70 + k * 60, 35 + k * 30, 0, 0, TAU); ctx.stroke(); } }
 
+    if (!launch) radioGround(ctx, at, seen, t);
+
     // entidades
     const list = [], push = (o, sp, m) => { const q = at(o); if (seen(q, m || 170)) list.push({ d: o.x + o.y, q, sp, o }); };
     for (const n of G.W.nodes) if (isUp(n)) { const a = ART.node[n.type]; push(n, a[n.v % a.length], n.site != null ? 290 : n.tall ? 210 : 110); }
@@ -152,7 +154,7 @@ const View = {
       if (S.sys.vida) FX.glow(ctx, x - 17, sy2 - 130, 13, '#74f29a', 0.25 + 0.25 * night);
       if (launch && G.lt > 0.5) { const k = Math.min(1, (G.lt - 0.5) * 1.5); FX.glow(ctx, x, sy2 + 30, 300, '#ff9a3a', 0.75 * k); FX.glow(ctx, x, y, 420, '#ffb050', 0.6 * k * Math.max(0, 1 - lift / 700), 0.5); }
     }
-    baseGlow(ctx, at, seen, t, night); mysteryGlow(ctx, at, seen, list, t, night);
+    baseGlow(ctx, at, seen, t, night); mysteryGlow(ctx, at, seen, list, t, night); if (!launch) radioGlow(ctx, at, seen, t);
     for (const s of G.scars) if (s.t < 7) { const q = at(s); FX.glow(ctx, q[0], q[1], s.r * 62, '#ff5a1c', 0.9 * (1 - s.t / 7) ** 2, 0.5); }
     if (G.drilling && !G.byHand && G.target) { const o = G.target.o, q = at(o); FX.glow(ctx, lerp(pq[0], q[0], 0.7), lerp(pq[1], q[1], 0.7) - 11, 30 + Math.random() * 12, '#ffb25a', 0.55); }
     for (const m of G.meteors) if (m.t < 0.6 && !m.rock) {
@@ -262,7 +264,7 @@ const View = {
     if (G.t % 1 < 0.65) for (const n of G.W.nodes) if (NODES[n.type] && NODES[n.type].part && isUp(n)) edge(n, (x, y) => { ell(g, x, y, 4.5, 4.5, '#ff7a2f'); ell(g, x, y, 2, 2, '#fff'); });
     // entradas de caverna
     for (const n of G.W.nodes) if (n.cave != null && dist(n.x, n.y, p.x, p.y) < 29) { const [x, y] = pos(n); g.beginPath(); g.moveTo(x - 5.5, y + 4.5); g.lineTo(x - 5.5, y); g.arc(x, y, 5.5, Math.PI, 0); g.lineTo(x + 5.5, y + 4.5); g.closePath(); g.fillStyle = S.caves[n.cave] ? '#8f4a74' : '#ff7ac0'; g.fill(); g.strokeStyle = '#0b0d14'; g.lineWidth = 1.2; g.stroke(); ell(g, x, y + 1.8, 2.4, 2.7, '#0b0d14'); }
-    mysteryRadar(g, pos, edge, rng);
+    mysteryRadar(g, pos, edge, rng); radioRadar(g, edge);
     const nx = nextSite();
     for (const n of G.W.nodes) if (n.site != null) {
       const s = siteOf(n), d = siteDone(s), mark = (x, y) => { const q = d ? 3.6 : 6; poly(g, [[x, y - q], [x + q, y], [x, y + q], [x - q, y]], d ? '#4a6c8f' : '#6fbcff', '#0b0d14', 1.2); if (!d) ell(g, x, y, 1.8, 1.8, '#fff'); };

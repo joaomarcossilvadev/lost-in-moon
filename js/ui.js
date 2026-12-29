@@ -52,7 +52,7 @@ const UI = {
     for (const k of QUICK) { const n = S.inv[k] || 0; if (this.cache['c' + k] !== n) { this.cache['c' + k] = n; $('q-' + k).textContent = n; $('q-' + k).parentElement.classList.toggle('none', !n); } }
     this.html('bag', `<span class="cap">Mochila <b>${load()}/${cap()}</b></span>` + (trunkNear() ? `<span class="cap">Baú <b>${trunkLoad()}/${CFG.rover.trunk}</b></span>` : '') + baseHud() + Object.keys(ITEMS).filter((k) => !QUICK.includes(k) && S.inv[k]).map((k) => `<span title="${ITEMS[k].n}"><img src="${ART.icon[k]}" alt="${ITEMS[k].n}">${S.inv[k]}</span>`).join(''));
     const nt = nightAt(S.time); this.set('clock', `Dia ${dayNum()}, ${inCave() ? 'caverna' : nt > 0.5 ? 'noite' : S.time % CYCLE > 128 ? 'anoitecendo' : 'sol'}`);
-    this.html('goal', this.goal()); this.html('pins', this.pins()); this.html('tut', tutCard()); tutHud(); Touch.hud(); const ft = faultHud(); this.html('fault', ft); $('fault').hidden = !ft;
+    this.html('goal', this.goal()); this.html('pins', this.pins()); this.html('tut', tutCard()); tutHud(); radioHud(); Touch.hud(); const ft = faultHud(); this.html('fault', ft); $('fault').hidden = !ft;
     const e = G.event, cv = inCave(); let al = '';
     if (e && e.type === 'sismo') al = e.t < 0 ? `Terremoto lunar em ${Math.ceil(-e.t)} s|O chão vai rachar. Fique atento às linhas vermelhas.` : 'Terremoto lunar|Saia de cima das linhas vermelhas. Salte para cruzar as fendas.';
     else if (e) al = e.type === 'meteor' ? (e.t < 0 ? `Chuva de meteoros em ${Math.ceil(-e.t)} s|Fuja dos círculos vermelhos no chão.` : inside() ? 'Chuva de meteoros|Você está protegido. Espere passar.' : 'Chuva de meteoros|Continue andando e evite os círculos vermelhos.') : (e.t < 0 ? `Tempestade solar em ${Math.ceil(-e.t)} s|Corra para a nave ou para um abrigo.` : S.sys.casco && inShip() || nearStruct('abrigo', 2.7) || inCabin() ? 'Tempestade solar|Você está protegido. Espere passar.' : inShip() ? 'Tempestade solar|O casco furado só bloqueia parte da radiação.' : 'Tempestade solar|A radiação está ferindo você. Procure abrigo.');
@@ -63,8 +63,8 @@ const UI = {
   },
 
   goal() {
-    if (inCave()) return caveGoal();
-    const nx = nextSite(); let sub = nx ? `<p class="sub">Missão Aurora: ${sitesFound()} de ${SITES.length} locais. Siga o losango azul no radar.</p>` : ''; sub = signalSub() || sub;
+    if (inCave()) return caveGoal() + radioSub();
+    const nx = nextSite(); let sub = nx ? `<p class="sub">Missão Aurora: ${sitesFound()} de ${SITES.length} locais. Siga o losango azul no radar.</p>` : ''; sub = radioSub() + (signalSub() || sub);
     const S = G.S, s = SYSTEMS.find((q) => !S.sys[q.id]), n = SYSTEMS.filter((q) => S.sys[q.id]).length, head = `<small>Nave: ${n} de ${SYSTEMS.length} sistemas</small>`;
     if (!s) return head + '<b>Entre na nave e decole</b>' + sub;
     const miss = Object.keys(s.cost).filter((k) => owned(k) < s.cost[k]), part = miss.find((k) => ITEMS[k].part);
@@ -83,7 +83,7 @@ const UI = {
   close() { G.panel = null; $('modal').hidden = true; },
   render() {
     const old = $('modal').querySelector('.panel'), top = old ? old.scrollTop : 0;
-    this.show({ ship: () => this.ship(), craft: () => this.craft(), pause: () => this.pause(), diff: () => this.diff(), intro: introPanel, site: () => this.site(), mark: markPanel, base: basePanel, feats: featPanel, guide: guidePanel, logs: () => this.logs() }[G.panel]()); const n = $('modal').querySelector('.panel'); if (n) n.scrollTop = top;
+    this.show({ ship: () => this.ship(), craft: () => this.craft(), pause: () => this.pause(), diff: () => this.diff(), intro: introPanel, site: () => this.site(), mark: markPanel, base: basePanel, feats: featPanel, guide: guidePanel, logs: () => this.logs(), radio: radioPanel }[G.panel]()); const n = $('modal').querySelector('.panel'); if (n) n.scrollTop = top;
   },
 
   site() {
@@ -111,7 +111,7 @@ const UI = {
       <div class="cols"><ul class="list">${rows}</ul><aside>${this.depot(S.store, 'Nave')}
       ${S.sys.vida ? '' : `<h4>O₂ de emergência</h4><p>Restam ${Math.round(S.reserve)} unidades. Depois disso, só consertando o suporte de vida.</p>`}
       <h4>Descanso</h4><p>${sleepNote}</p><button data-act="sleep" ${S.sys.casco && canSleep() ? '' : 'disabled'}>Dormir até amanhecer</button>
-      <h4>Traje</h4><p>Melhorias são feitas aqui ou numa oficina da base.</p><button data-act="open" data-id="craft">Fabricar e melhorar</button>
+      ${radioShip()}<h4>Traje</h4><p>Melhorias são feitas aqui ou numa oficina da base.</p><button data-act="open" data-id="craft">Fabricar e melhorar</button>
       </aside></div>${allFixed() ? '<footer><button class="go" data-act="launch" data-focus>Decolar para a Terra</button>' + (canStay() ? '<button data-act="stay">Ficar na Lua e cuidar da base</button>' : '') + '</footer>' : ''}</section>`;
   },
   // tabela de materiais, usada na nave e na base
@@ -156,7 +156,7 @@ const UI = {
     }).join('');
   },
 
-  KEYS: '<dl class="keys"><dt>W A S D</dt><dd>Andar</dd><dt>E</dt><dd>Interagir (segure para minerar)</dd><dt>Espaço</dt><dd>Saltar. No carro com broca, segure para minerar</dd><dt>R</dt><dd>Consertar o traje (segure)</dd><dt>C</dt><dd>Fabricar (inclui o carro lunar)</dd><dt>1 a 4</dt><dd>Usar suprimentos</dd><dt>Esc</dt><dd>Pausar</dd></dl>',
+  KEYS: '<dl class="keys"><dt>W A S D</dt><dd>Andar</dd><dt>E</dt><dd>Interagir (segure para minerar)</dd><dt>Espaço</dt><dd>Saltar. No carro com broca, segure para minerar</dd><dt>R</dt><dd>Consertar o traje (segure)</dd><dt>C</dt><dd>Fabricar (inclui o carro lunar)</dd><dt>T</dt><dd>Rádio</dd><dt>1 a 4</dt><dd>Usar suprimentos</dd><dt>Esc</dt><dd>Pausar</dd></dl>',
   // cartões de dificuldade: no menu começam um jogo novo; na pausa trocam a da partida atual
   diff() {
     const play = G.mode === 'play', cur = play ? G.S.diff : 'normal', s = play ? null : Save.peek(this.into);
@@ -186,7 +186,7 @@ const UI = {
     }, 60);
   },
   act(a, id) {
-    if (G.mode === 'title' && savesAct(a, id)) return;
+    if (G.mode === 'title' && savesAct(a, id)) return; if (G.mode === 'play' && radioAct(a)) return;
     switch (a) {
       case 'start': { const seed = Save.all().some((q) => q) ? (Math.random() * 1e9) | 0 : G.W.seed; Save.slot = this.into; this.boot(newState(seed, id), true); return; }
       case 'setdiff': G.S.diff = id; noteDiff(id); SFX.play('craft'); this.open('pause'); return;
@@ -202,6 +202,7 @@ const UI = {
       case 'endback': this.show(endPanel(), 'clear'); return;
       case 'stay': stay(); return;
       case 'goon': goOn(); return;
+      case 'radio': if (G.mode === 'play' && !G.panel) openRadio(); return;
       case 'open': this.open(id); return;
       case 'use': useItem(id); return;
       case 'repair': repair(id); break;
@@ -227,10 +228,11 @@ addEventListener('keydown', (e) => {
   const c = e.code; if (G.mode !== 'play') return;
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(c) && !G.panel) e.preventDefault();
   if (e.repeat) return; SFX.start();
-  if (G.panel) { if (c === 'Escape' || (c === 'KeyC' && G.panel === 'craft') || (c === 'KeyE' && (G.panel === 'ship' || ['site', 'mark', 'base'].includes(G.panel)))) UI.close(); return; }
+  if (G.panel) { if (c === 'Escape' || (c === 'KeyC' && G.panel === 'craft') || (c === 'KeyT' && G.panel === 'radio') || (c === 'KeyE' && (G.panel === 'ship' || ['site', 'mark', 'base'].includes(G.panel)))) UI.close(); return; }
   G.keys.add(c);
   if (c === 'Escape') { if (G.place) G.place = null; else UI.open('pause'); }
   else if (c === 'KeyC') { G.place = null; UI.open('craft'); }
+  else if (c === 'KeyT') openRadio();
   else if (c === 'KeyE') pressInteract();
   else if (c === 'Space') hop();
   else if (/^Digit[1-4]$/.test(c)) useItem(QUICK[+c[5] - 1]);

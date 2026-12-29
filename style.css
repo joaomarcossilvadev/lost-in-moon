@@ -109,6 +109,7 @@ aside { display: grid; gap: 6px; align-content: start; } aside h4 { margin: 10px
 
 .panel.wide header { margin-bottom: 8px; }
 #goal .sub { color: #8fcaff; border-top: 1px solid #2b3242; padding-top: 7px; margin-top: 2px; }
+#goal .sub.rad { color: #ffe45c; } .diary.rad { background: #26230f; border-left: 4px solid #ffe45c; } .panel .diary.rad p { color: #f7f0cf; } .diary.rad h3 { color: #ffe45c; } .panel .diary.rad b { color: #cdbf7a; } .radio header { margin-bottom: 0; } .radio .lab { font-size: 14px; font-weight: 600; margin-right: 4px; } .radio .chips { margin: 8px 0; align-items: center; } .radio footer { display: flex; gap: 8px; } .radio footer button { flex: 1; margin: 0; } #menu .new { border-color: #ffe45c; color: #ffe45c; } .touch #goal .rad ~ .sub { display: none; }
 #goal .sub.sig { color: #c6ff4a; } .diary.sig { background: #1b2413; border-left: 4px solid #c6ff4a; } .panel .diary.sig p { color: #e9f5d0; } .diary.sig h3 { color: #c6ff4a; }
 .basecol { display: grid; gap: 12px; align-content: start; } .meter { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: baseline; } .meter b { font-size: 16px; } .meter span { color: var(--dim); font-size: 14px; text-align: right; font-variant-numeric: tabular-nums; } .meter .bar { grid-column: 1 / -1; height: 12px; }
 .panel.log { width: min(540px, 94vw); }

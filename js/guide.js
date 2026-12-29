@@ -79,6 +79,7 @@ const GUIDE = [
   ['r_bau', 'Missão Aurora', 'O losango azul no radar leva a cinco locais antigos. Cada um tem um diário, materiais e projetos para o carro.'],
   ['cristal', 'Cavernas', 'São os sinais rosa no radar. Lá está o cristal de hélio, mas o ar acaba mais rápido e tremores derrubam pedras.'],
   ['farol', 'Sinal estranho', 'Aparece à noite, a partir do segundo dia. Siga os anéis verdes no radar e toque nas pedras, uma de cada vez.'],
+  ['modnav', 'Rádio', 'Com a energia da nave funcionando, chegam pedidos com prazo e recompensa. Aperte T para ouvir. Falhar não tem castigo.'],
   ['baliza', 'Drones', 'Patrulham à noite. A luz da nave, do abrigo, da baliza e da Central afasta. Chegue por trás e aperte E para desligar.'],
 ];
 function guidePanel() {
