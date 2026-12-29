@@ -32,6 +32,7 @@ Jogo de sobrevivência isométrico em 2D. Você é um astronauta preso na Lua: j
 | Fabricar e construir | C | Y | Fabricar |
 | Usar suprimentos | 1 a 4 | Direcional | Tocar no item |
 | Rádio | T | RB | Rádio |
+| Mapa | M | View | Tocar no radar |
 | Pausar | Esc | Start | Pausar |
 
 Controles de PlayStation e Nintendo também são reconhecidos, com os nomes dos próprios botões. No celular, o jogo roda só com a tela deitada.
@@ -62,6 +63,7 @@ HTML5 Canvas e JavaScript puro, sem bibliotecas. Os desenhos, a música e a maio
 | `hazards.js`, `mystery.js`, `endings.js` | Perigos, sinal estranho, finais e conquistas |
 | `audio.js`, `sounds.js`, `music.js` | Efeitos sonoros, sons gravados e música |
 | `ui.js`, `guide.js`, `enter.js` | Painéis, tutorial e entrada na nave |
+| `map.js` | Mapa grande, área explorada e marca do jogador |
 | `radio.js` | Pedidos pelo rádio, com prazo e recompensa |
 | `saves.js` | Partidas salvas e cópia em arquivo |
 | `pad.js`, `touch.js` | Controle de videogame e toque |

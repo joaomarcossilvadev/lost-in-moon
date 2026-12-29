@@ -14,6 +14,7 @@ const FEATS = [
   { id: 'nave', n: 'Pronta para voar', d: 'Conserte os seis sistemas da nave', ic: 'bico', ok: () => allFixed() },
   { id: 'mina', n: 'Garimpo', d: 'Recolha 200 materiais', ic: 'broca', ok: (S) => S.stats.mined >= 200 },
   { id: 'longe', n: 'Andarilho', d: 'Percorra 10 km', ic: 'botas', ok: (S) => S.stats.dist * 3 >= 10000 },
+  { id: 'mapa', n: 'Cartógrafo', d: 'Explore 90% do mapa', ic: 'mapa', ok: () => explored() >= 0.9 },
   { id: 'traje', n: 'Traje completo', d: 'Instale todas as melhorias do traje', ic: 'mochila', ok: (S) => RECIPES.every((r) => r.kind !== 'up' || S.up[r.id]) },
   { id: 'carro', n: 'Carro completo', d: 'Instale todas as melhorias do carro', ic: 'r_motor', ok: (S) => !!S.rover && RECIPES.every((r) => r.kind !== 'car' || S.rover.up[r.id]) },
   { id: 'salto', n: 'Voo raso', d: 'Salte uma fenda com o carro', ic: 'rover', ok: (S) => S.stats.leap },
