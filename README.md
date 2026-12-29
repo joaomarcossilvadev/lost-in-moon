@@ -55,6 +55,7 @@ HTML5 Canvas e JavaScript puro, sem bibliotecas. Os desenhos, os efeitos sonoros
 | `data.js` | Balanceamento, itens, receitas e textos |
 | `game.js`, `world.js`, `terrain.js` | Regras do jogo, geração do mundo e do terreno |
 | `render.js`, `fx.js`, `space.js`, `art*.js` | Desenho, luz e efeitos |
+| `lite.js` | Modo leve, para navegador sem placa de vídeo |
 | `rover.js`, `base.js`, `caves.js`, `sites.js` | Carro, base, cavernas e missão Aurora |
 | `hazards.js`, `mystery.js`, `endings.js` | Perigos, sinal estranho, finais e conquistas |
 | `audio.js`, `music.js` | Efeitos sonoros e música |

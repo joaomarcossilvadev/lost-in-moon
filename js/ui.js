@@ -137,7 +137,7 @@ const UI = {
     return `<section class="panel small" role="dialog" aria-label="Dificuldade"><h2>${play ? 'Dificuldade' : 'Novo jogo'}</h2>${s ? `<p class="warn">Escolher uma dificuldade apaga o jogo salvo (dia ${Math.floor(s.time / CYCLE) + 1}).</p>` : ''}<div class="diffs">${cards}</div>${play ? '<p>A troca vale a partir de agora.</p>' : '<p>Você pode trocar depois, na pausa.</p>'}<button data-act="${play ? 'open' : 'menu'}" data-id="pause">Voltar</button></section>`;
   },
   pause() {
-    return `<section class="panel small pausa" role="dialog" aria-label="Pausa"><h2>Pausa</h2>${Touch.on ? Touch.help() : Pad.on ? Pad.help() : this.KEYS}<p>O jogo salva sozinho quando você está na nave ou em um abrigo.</p><button class="go" data-act="close" data-focus>Continuar</button><div class="vols">${[['m', 'Música'], ['s', 'Efeitos']].map(([k, n]) => `<label>${n}<input type="range" min="0" max="10" step="1" value="${SFX.vol[k]}" data-vol="${k}"></label>`).join('')}<button data-act="mute">${SFX.muted ? 'Ligar o som' : 'Desligar o som'}</button></div><div class="duo"><button data-act="guide">Guia</button><button data-act="open" data-id="diff">Dificuldade: ${DIFFS[G.S.diff].n}</button><button data-act="open" data-id="logs">Diários e mensagens (${sitesFound() + G.S.marks})</button><button data-act="feats">Conquistas (${featCount()} de ${FEATS.length})</button></div>${canFull() ? '<button data-act="full">Tela cheia</button>' : ''}${tutOn() ? '<button data-act="skiptut">Pular tutorial</button>' : ''}<button data-act="menu">Sair para o menu</button></section>`;
+    return `<section class="panel small pausa" role="dialog" aria-label="Pausa"><h2>Pausa</h2>${Touch.on ? Touch.help() : Pad.on ? Pad.help() : this.KEYS}<p>O jogo salva sozinho quando você está na nave ou em um abrigo.</p><button class="go" data-act="close" data-focus>Continuar</button><div class="vols">${[['m', 'Música'], ['s', 'Efeitos']].map(([k, n]) => `<label>${n}<input type="range" min="0" max="10" step="1" value="${SFX.vol[k]}" data-vol="${k}"></label>`).join('')}<button data-act="mute">${SFX.muted ? 'Ligar o som' : 'Desligar o som'}</button></div><div class="duo"><button data-act="guide">Guia</button><button data-act="open" data-id="diff">Dificuldade: ${DIFFS[G.S.diff].n}</button><button data-act="open" data-id="logs">Diários e mensagens (${sitesFound() + G.S.marks})</button><button data-act="feats">Conquistas (${featCount()} de ${FEATS.length})</button><button data-act="gfx">Imagem: ${Quality.NAMES[Quality.pref]}</button>${canFull() ? '<button data-act="full">Tela cheia</button>' : ''}${tutOn() ? '<button data-act="skiptut">Pular tutorial</button>' : ''}</div><button data-act="menu">Sair para o menu</button></section>`;
   },
   title() {
     document.body.classList.remove('playing'); G.mode = 'title'; if (G.SW) G.W = G.SW; const s = Save.read();
@@ -182,6 +182,7 @@ const UI = {
       case 'sleep': sleep(); return;
       case 'launch': launch(); return;
       case 'mute': SFX.toggle(); break;
+      case 'gfx': Quality.cycle(); break;
     }
     if (G.panel) this.render();
   },

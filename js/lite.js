@@ -1,0 +1,41 @@
+'use strict';
+// Modo leve, para navegador que desenha sem a placa de vídeo. Nele, redimensionar imagens a cada quadro é o que mais pesa.
+// Aqui cada imagem é guardada já no tamanho exato em que aparece na tela e depois só copiada, ponto a ponto. A nitidez não muda.
+
+const Lite = {
+  on: false, imgs: new WeakMap(), shs: new WeakMap(), glows: new Map(), big: [],
+  set(on) { if (this.on !== on) this.clear(); this.on = on; },
+  clear() { this.imgs = new WeakMap(); this.shs = new WeakMap(); this.glows.clear(); this.big = []; },
+
+  // escala atual do desenho, ou null se houver rotação ou inclinação
+  _m(ctx) { if (!this.on || ctx !== View.ctx) return null; const m = ctx.getTransform(); return m.b || m.c || Math.abs(m.a - m.d) > 1e-6 ? null : m; },
+  _put(ctx, m, c, x, y) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c, Math.round(x), Math.round(y)); ctx.setTransform(m); return true; },
+  _new(w, h, fn) { const c = makeCanvas(w, h), g = c.getContext('2d'); fn(g); return c; },
+  sized(src, w, h, q) {
+    w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h)); if (src.width === w && src.height === h) return src; let e = this.imgs.get(src);
+    if (!e || e.w !== w || e.h !== h) {
+      e = { w, h, c: this._new(w, h, (g) => { g.imageSmoothingQuality = q || 'high'; g.drawImage(src, 0, 0, w, h); }) }; this.imgs.set(src, e);
+      if (w * h > 3e5) { this.big.push(src); if (this.big.length > 28) this.imgs.delete(this.big.shift()); } // blocos de terreno: guarda só os últimos
+    }
+    return e.c;
+  },
+
+  img(ctx, src, x, y, w, h, q) { const m = this._m(ctx); return !!m && this._put(ctx, m, this.sized(src, w * m.a, h * m.a, q), m.e + x * m.a, m.f + y * m.a); },
+  // bloco de terreno: um pixel a mais para não abrir fresta entre vizinhos
+  tile(ctx, src, x, y, n) { const m = this._m(ctx); if (!m) return false; const N = Math.ceil(n * m.a) + 1; return this._put(ctx, m, this.sized(src, N, N, 'low'), m.e + x * m.a, m.f + y * m.a); },
+  shadow(ctx, s, x, y, alpha, len) {
+    if (s === ART.astro || s === ART.rover) return false; const m = this._m(ctx); if (!m) return false; const k = m.a, l = Math.round(len * 12) / 12;
+    let e = this.shs.get(s.sh); if (!e || e.k !== k) this.shs.set(s.sh, e = { k, v: new Map() }); let q = e.v.get(l);
+    if (!q) {
+      const px = [], py = []; for (const a of [-s.ax, s.w - s.ax]) for (const b of [-s.ay, s.h - s.ay]) { px.push((0.9 * a - 0.95 * l * b) * k); py.push((-0.18 * a - 0.25 * l * b) * k); }
+      const x0 = Math.floor(Math.min(...px)), y0 = Math.floor(Math.min(...py)); if (e.v.size > 3) e.v.clear();
+      q = { x: x0, y: y0, c: this._new(Math.ceil(Math.max(...px)) - x0, Math.ceil(Math.max(...py)) - y0, (g) => { g.setTransform(0.9 * k, -0.18 * k, -0.95 * l * k, -0.25 * l * k, -x0, -y0); g.drawImage(s.sh, -s.ax, -s.ay, s.w, s.h); }) }; e.v.set(l, q);
+    }
+    ctx.globalAlpha = alpha; this._put(ctx, m, q.c, m.e + x * k + q.x, m.f + y * k + q.y); ctx.globalAlpha = 1; return true;
+  },
+  glow(ctx, src, col, x, y, r, q) {
+    const m = this._m(ctx); if (!m) return false; const a = Math.round(r * m.a / 3) * 3, b = Math.round(q * m.a / 3) * 3; if (a < 3 || b < 3 || a > 330) return false; const key = col + a + '|' + b; let c = this.glows.get(key);
+    if (!c) { if (this.glows.size > 90) this.glows.delete(this.glows.keys().next().value); this.glows.set(key, c = this._new(a * 2, b * 2, (g) => g.drawImage(src, 0, 0, a * 2, b * 2))); }
+    return this._put(ctx, m, c, m.e + x * m.a - a, m.f + y * m.a - b);
+  },
+};

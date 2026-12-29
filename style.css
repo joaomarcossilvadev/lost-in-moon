@@ -105,6 +105,7 @@ aside { display: grid; gap: 6px; align-content: start; } aside h4 { margin: 10px
 .depot { width: 100%; border-collapse: collapse; font-size: 14px; } .depot th { text-align: left; font-weight: 600; } .depot tbody th { display: flex; align-items: center; gap: 6px; padding: 3px 0; } .depot img { width: 24px; height: 24px; }
 .depot thead th { color: var(--dim); font-size: 13px; font-weight: 400; } .depot td, .depot thead th + th, .depot thead td + th { text-align: center; font-variant-numeric: tabular-nums; } .depot tbody td { font-weight: 600; min-width: 34px; } .depot tbody tr { border-top: 1px solid #232836; }
 .depot button { padding: 2px 10px; margin: 0 2px; touch-action: none; }
+.duo > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 .vols { display: grid; grid-template-columns: 1fr 1fr auto; gap: 14px; align-items: center; } .vols label { display: grid; gap: 4px; font-size: 14px; color: var(--dim); } .vols input { width: 100%; margin: 0; accent-color: var(--orange); }
 .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .duo button { padding: 9px 8px; }
 #tut .card { background: #f4f1ea; color: #12141c; border-radius: 4px; padding: 12px 14px; display: grid; gap: 5px; justify-items: start; } #tut small { color: #5b5f6b; font-size: 13px; } #tut b { font-size: 18px; line-height: 1.2; } #tut p { font-size: 15px; line-height: 1.4; color: #2b2e38; } #tut kbd { background: #12141c; color: #f4f1ea; }
