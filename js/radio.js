@@ -39,8 +39,9 @@ const reqNow = () => { const q = G.S.radio.req; return q && q.on ? q : null; };
 // confere um registro que veio do jogo salvo ou de um arquivo
 function radioOk(R) {
   if (!R || typeof R !== 'object' || !Number.isFinite(R.n) || !Number.isFinite(R.next) || !Array.isArray(R.last) || !R.last.every(reqOf)) return false;
+  // os pontos de medição só existem depois que o pedido é aceito
   const q = R.req; if (q === null) return true; if (!q || typeof q !== 'object') return false; const r = reqOf(q.id); if (!r || !Number.isFinite(q.end)) return false;
-  return r.k !== 'medir' || (Array.isArray(q.pts) && q.pts.length === r.pts && q.pts.every((c) => Array.isArray(c) && c.length === 3 && c.every(Number.isFinite)));
+  return r.k !== 'medir' || !q.on || (Array.isArray(q.pts) && q.pts.length === r.pts && q.pts.every((c) => Array.isArray(c) && c.length === 3 && c.every(Number.isFinite)));
 }
 
 // ---------- andamento ----------
