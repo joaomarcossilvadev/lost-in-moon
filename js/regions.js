@@ -96,7 +96,7 @@ function stepVents(dt) {
   const S = G.S, p = S.p;
   for (const v of ventsNow()) {
     const d = dist(v.x, v.y, p.x, p.y); if (d > 16) continue; const k = ventPhase(v); if (k <= 1) { v.on = v.hit = 0; continue; }
-    if (!v.on) { v.on = 1; if (d < 11) { SFX.play('steam'); G.cam.shake = Math.max(G.cam.shake, 4 - d * 0.5); } dustUp(v.x, v.y, 10, { spd: 1.8, up: 1 }); }
+    if (!v.on) { v.on = 1; if (d < 11) { SFX.play('steam', clamp(1.15 - d / 12, 0.2, 1)); G.cam.shake = Math.max(G.cam.shake, 4 - d * 0.5); } dustUp(v.x, v.y, 10, { spd: 1.8, up: 1 }); }
     if (Math.random() < dt * 24) burst(v.x, v.y, 1, { cols: ['#fff'], kind: 'puff', h: 0.4, spd: 0.5, up: 4.2, r: 4.6, life: 1.3 }); if (Math.random() < dt * 14) burst(v.x, v.y, 1, { cols: SPARK, kind: 'spark', h: 0.2, spd: 0.9, up: 4.5, r: 1.6, life: 0.7 });
     if (v.hit || d > VENT.r + (S.riding ? 0.3 : 0) || k > 1.85) continue; v.hit = 1; SFX.play('hurt');
     if (S.riding) { S.rover.vh = 2.4; S.rover.hy = (S.rover.hy || 0) + 0.2; S.rover.bat = Math.max(0, S.rover.bat - VENT.bat); } else { p.z = Math.max(p.z, 0.05); p.vz = 3.4; }

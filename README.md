@@ -53,7 +53,7 @@ Depois, abra <http://localhost:8123>.
 
 ## Como o projeto é feito
 
-HTML5 Canvas e JavaScript puro, sem bibliotecas. Os desenhos, a música e a maior parte dos efeitos são gerados por código. Os passos, a furadeira e os alarmes são sons gravados.
+HTML5 Canvas e JavaScript puro, sem bibliotecas. Os desenhos, a música e a maior parte dos efeitos são gerados por código. São sons gravados: passos, furadeira, alarmes, motor do carro, meteoros, terremoto, decolagem, portas, rádio, jatos das fumarolas e coleta.
 
 | Arquivos em `js/` | Conteúdo |
 |---|---|
