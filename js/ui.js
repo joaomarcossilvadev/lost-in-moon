@@ -83,7 +83,7 @@ const UI = {
   close() { G.panel = null; $('modal').hidden = true; },
   render() {
     const old = $('modal').querySelector('.panel'), top = old ? old.scrollTop : 0;
-    this.show({ ship: () => this.ship(), craft: () => this.craft(), pause: () => this.pause(), diff: () => this.diff(), intro: introPanel, site: () => this.site(), mark: markPanel, base: basePanel, feats: featPanel, guide: guidePanel, logs: () => this.logs(), radio: radioPanel, map: mapPanel }[G.panel]()); if (G.panel === 'map') MapUI.draw(); const n = $('modal').querySelector('.panel'); if (n) n.scrollTop = top;
+    this.show({ ship: () => this.ship(), craft: () => this.craft(), pause: () => this.pause(), diff: () => this.diff(), intro: introPanel, site: () => this.site(), mark: markPanel, base: basePanel, farm: farmPanel, feats: featPanel, guide: guidePanel, logs: () => this.logs(), radio: radioPanel, map: mapPanel }[G.panel]()); if (G.panel === 'map') MapUI.draw(); const n = $('modal').querySelector('.panel'); if (n) n.scrollTop = top;
   },
 
   site() {
@@ -216,6 +216,8 @@ const UI = {
       case 'wipe': wipe(G.S, MID, MID, 5); break;
       case 'take': moveItem(id, 1); break;
       case 'put': moveItem(id, -1); break;
+      case 'plant': plant(id); break;
+      case 'uproot': uproot(); break;
       case 'sleep': sleep(); return;
       case 'launch': launch(); return;
       case 'mute': SFX.toggle(); break;
@@ -231,7 +233,7 @@ addEventListener('keydown', (e) => {
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(c) && !G.panel) e.preventDefault();
   if (G.panel === 'map' && MapUI.key(e)) return;
   if (e.repeat) return; SFX.start();
-  if (G.panel) { if (c === 'Escape' || (c === 'KeyC' && G.panel === 'craft') || (c === 'KeyT' && G.panel === 'radio') || (c === 'KeyM' && G.panel === 'map') || (c === 'KeyE' && (G.panel === 'ship' || ['site', 'mark', 'base'].includes(G.panel)))) UI.close(); return; }
+  if (G.panel) { if (c === 'Escape' || (c === 'KeyC' && G.panel === 'craft') || (c === 'KeyT' && G.panel === 'radio') || (c === 'KeyM' && G.panel === 'map') || (c === 'KeyE' && (G.panel === 'ship' || ['site', 'mark', 'base', 'farm'].includes(G.panel)))) UI.close(); return; }
   G.keys.add(c);
   if (c === 'Escape') { if (G.place) G.place = null; else UI.open('pause'); }
   else if (c === 'KeyC') { G.place = null; UI.open('craft'); }
@@ -258,7 +260,7 @@ function frame(now) {
 
 addEventListener('DOMContentLoaded', () => {
   const s = Save.toLast(); G.SW = G.W = makeWorld(s ? s.seed : (Math.random() * 1e9) | 0);
-  ART.init(); FX.init(); ART.initRover(); ART.initSites(); ART.initCaves(); ART.initMystery(); ART.initMap(); View.init(); Quality.init(); UI.init();
+  ART.init(); FX.init(); ART.initRover(); ART.initSites(); ART.initCaves(); ART.initMystery(); ART.initMap(); ART.initFarm(); View.init(); Quality.init(); UI.init();
   View.cv.addEventListener('mousedown', (e) => { if (e.button === 0 && !Touch.on) { SFX.start(); G.mouse = true; if (!(G.S && G.S.riding)) pressInteract(); } });
   View.cv.addEventListener('wheel', (e) => { View.zoomUser = clamp(View.zoomUser * (e.deltaY > 0 ? 0.92 : 1.08), 0.7, 1.5); }, { passive: true });
   Touch.init(); requestAnimationFrame(frame);

@@ -27,6 +27,7 @@ const FEATS = [
   { id: 'drones', n: 'Sucata voadora', d: 'Desligue 5 drones', ic: 'sucata', ok: (S) => S.stats.drones >= 5 },
   { id: 'sombra', n: 'Passos leves', d: 'Desligue um drone sem ele ver você', ic: 'baliza', ok: (S) => S.stats.quiet },
   { id: 'base', n: 'Vida própria', d: 'Ligue 10 construções à mesma base', ic: 'central', ok: () => net().roots.some((r) => r.list.length >= 10) },
+  { id: 'horta', n: 'Dedo verde', d: 'Colha as quatro plantas da missão Aurora', ic: 'p_lume', ok: (S) => SEEDS.every((k) => S.stats['c_' + k]) },
   { id: 'cedo', n: 'Sem tempo a perder', d: 'Decole até o fim do dia 4', ic: 'bateria', end: 1, ok: () => dayNum() <= 4 },
   { id: 'vivo', n: 'Uma vida só', d: 'Decole sem ter morrido na partida', ic: 'racao', end: 1, ok: (S) => S.deaths === 0 },
   { id: 'dificil', n: 'Lua cruel', d: 'Jogue do começo ao fim no Difícil e decole', ic: 'titanio', end: 1, ok: (S) => S.easiest === 'dificil' },

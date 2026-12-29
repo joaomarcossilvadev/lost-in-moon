@@ -39,7 +39,7 @@ function mapItems() {
   for (const n of [...G.SW.nodes, ...S.extra]) {
     const N = NODES[n.type], vis = isSeen(n.x, n.y);
     if (N && N.part) { if (isUp(n)) add('part', n, ITEMS[n.type].n); }
-    else if (N) { if (vis && isUp(n)) add('ore', n, n.type === 'caixa' ? 'Caixa' : ITEMS[n.type].n, { col: n.type === 'caixa' ? '#fff' : ITEMS[n.type].col }); }
+    else if (N) { if (vis && isUp(n)) { const q = ITEMS[n.type] || N; add('ore', n, q.n, { col: q.col }); } }
   }
   for (const n of G.SW.nodes) {
     const vis = isSeen(n.x, n.y);
@@ -139,7 +139,7 @@ function mapPanel() {
   const S = G.S, has = new Set(mapItems().map((o) => o.k)), keys = Object.keys(MAP_TXT).filter((k) => has.has(k)), ores = RAW.filter((k) => k !== 'cristal');
   return `<section class="panel mapa" role="dialog" aria-label="Mapa"><canvas id="map" tabindex="0" data-focus aria-label="Mapa da região. Setas movem a mira e Enter põe a marca."></canvas>
     <aside><header><h2>Mapa</h2><button class="x" data-act="close">Fechar</button></header><p id="map-info" role="status"></p>${S.flag ? '<button data-act="unflag">Tirar a marca</button>' : ''}
-    <ul class="legend">${keys.map((k) => `<li><img src="${mapIcon(k)}" alt="">${MAP_TXT[k]}</li>`).join('')}</ul><ul class="legend ores">${ores.map((k) => `<li><i style="background:${ITEMS[k].col}"></i>${ITEMS[k].n}</li>`).join('')}<li><i style="background:#fff"></i>Caixa</li></ul>
+    <ul class="legend">${keys.map((k) => `<li><img src="${mapIcon(k)}" alt="">${MAP_TXT[k]}</li>`).join('')}</ul><ul class="legend ores">${ores.map((k) => `<li><i style="background:${ITEMS[k].col}"></i>${ITEMS[k].n}</li>`).join('')}<li><i style="background:#fff"></i>Caixa</li><li><i style="background:${NODES.semente.col}"></i>Semente</li></ul>
     <p>${Math.floor(explored() * 100)}% da região explorada.${inCave() ? ' Você está na caverna: a seta mostra a entrada.' : ''}</p></aside></section>`;
 }
 function mapHud() {

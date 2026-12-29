@@ -64,9 +64,9 @@ function save(show) {
 
 function startGame(state) {
   state.sites = state.sites || {}; if (state.rover) { state.rover.up = state.rover.up || {}; state.rover.bag = state.rover.bag || {}; }
-  if (!DIFFS[state.diff]) state.diff = 'normal'; state.caves = state.caves || {}; state.cracks = state.cracks || []; if (!FAULTS[state.fault]) state.fault = null; state.wear = state.wear ?? state.time + 150; state.marks = state.marks || 0; state.off = state.off || {}; state.deaths = state.deaths ?? 1; state.easiest = state.easiest ?? state.diff; state.tut = state.tut ?? -1; state.tips = state.tips || {}; state.made = state.made || {}; state.pins = (state.pins || []).filter((k) => RECIPES.some((r) => r.id === k)); if (!radioOk(state.radio)) state.radio = newRadio(); loadWorld(state); if (!seenOk(state.seen)) state.seen = seenFrom(state); if (!flagOk(state.flag)) state.flag = null; // jogo antigo: mortes desconhecidas
+  if (!DIFFS[state.diff]) state.diff = 'normal'; state.caves = state.caves || {}; state.cracks = state.cracks || []; if (!FAULTS[state.fault]) state.fault = null; state.wear = state.wear ?? state.time + 150; state.marks = state.marks || 0; state.off = state.off || {}; state.deaths = state.deaths ?? 1; state.easiest = state.easiest ?? state.diff; state.tut = state.tut ?? -1; state.tips = state.tips || {}; state.made = state.made || {}; state.pins = (state.pins || []).filter((k) => RECIPES.some((r) => r.id === k)); if (!radioOk(state.radio)) state.radio = newRadio(); loadWorld(state); if (!seenOk(state.seen)) state.seen = seenFrom(state); if (!flagOk(state.flag)) state.flag = null; const found = loadFarm(state); // jogo antigo: mortes desconhecidas
   Object.assign(G, { S: state, mode: 'play', panel: null, place: null, target: null, prog: 0, parts: [], floats: [], prints: [], scars: [], meteors: [], rings: [], flashes: [], tracks: [], anim: {}, event: null, quake: null, quakeIn: 20, cut: null, auto: null, stayOut: false, idleT: 0, fix: 0, fixing: false, featT: 1.5, ending: null, tip: null, tutT: 0, tutAim: null, read: null, mapT: 0, safe: true, saveT: 0, lowT: 0, lowLv: 0, was: {}, lt: 0, fade: 1 });
-  startMystery(); G.keys.clear(); G.mouse = false; document.getElementById('toasts').replaceChildren();
+  startMystery(); G.keys.clear(); G.mouse = false; document.getElementById('toasts').replaceChildren(); if (found) UI.toast('Havia sementes da missão Aurora embaixo de uma construção. Plante na estufa.');
   for (const n of G.SW.nodes) if (n.decor && !SITE_ART[n.type] && n.mark == null && state.structs.some((s) => dist(s.x, s.y, n.x, n.y) < STRUCTS[s.id].r + n.r + 0.2)) state.taken[n.id] = FOREVER;
   const p = state.p; G.cam.x = isoX(p.x, p.y); G.cam.y = isoY(p.x, p.y, G.W.terrain.h(p.x, p.y));
 }
@@ -129,10 +129,10 @@ function sleep() {
   UI.close(); if (!G.cut) startCut(refuge() || SHIP_AT, true); else if (inside()) Object.assign(G.cut, { sleep: true, slept: 0, wait: 0 });
 }
 function passNight() {
-  const S = G.S; S.time = (Math.floor(S.time / CYCLE) + 1) * CYCLE + 1;
+  const S = G.S, was = S.time; S.time = (Math.floor(S.time / CYCLE) + 1) * CYCLE + 1;
   S.p.food = Math.max(5, S.p.food - 12); S.p.hp = Math.min(100, S.p.hp + 45);
   S.p.o2 = Math.max(S.p.o2, maxO2() * 0.7); S.p.en = Math.max(S.p.en, maxEn() * 0.7);
-  for (const s of S.structs) if (s.id === 'estufa') s.food = Math.min(3, (s.food || 0) + 1);
+  farmNight(S.time - was);
   S.evt.next = Math.max(S.evt.next, S.time + 45); UI.toast(`Dia ${dayNum()}`); save(true);
 }
 function placeSpot() {
@@ -187,7 +187,7 @@ function targetLabel(tg) {
   const s = tg.o; if (MODS.includes(s.id)) return s.id === 'oficina' ? (powered(netOf(s)) ? 'Usar a oficina' : 'Oficina sem energia') : 'Abrir a base';
   if (s.id === 'solar') return `Limpar o painel (${Math.round(s.dust * 100)}% de poeira)`;
   if (s.id === 'gerador') return `Colocar gelo (reserva de O₂: ${Math.round(s.o2 || 0)})`;
-  if (s.id === 'estufa') return s.food ? `Colher ração (${s.food})` : 'Estufa crescendo';
+  if (s.id === 'estufa') return farmLabel(s);
   return needShelter() && !inCave() ? 'Entrar no abrigo e se proteger' : canSleep() ? 'Dormir até amanhecer' : 'Abrigo: aqui você está protegido';
 }
 function pressInteract() {
@@ -209,15 +209,16 @@ function pressInteract() {
     if (!inv.gelo) { SFX.play('no'); UI.toast('Você precisa de gelo na mochila.'); }
     else if ((s.o2 || 0) > 240) { SFX.play('no'); UI.toast('A reserva do gerador está cheia.'); }
     else { inv.gelo--; s.o2 = (s.o2 || 0) + 80; SFX.play('use'); }
-  } else if (s.id === 'estufa') { if (s.food) { give('racao', s.food); s.food = 0; SFX.play('get'); } else SFX.play('no'); }
+  } else if (s.id === 'estufa') useFarm(s);
   else if (s.id === 'abrigo') { if (needShelter() && !inCave()) startCut(s); else sleep(); }
 }
 function finishNode(n) {
   const S = G.S, d = NODES[n.type];
   if (n.type === 'caixa') { give('racao', 2); give(['cilindro', 'bateria', 'kit'][n.id % 3], 1); give('sucata', 2); }
+  else if (n.type === 'semente') openSeed(n);
   else if (d.part) { give(n.type, 1); UI.toast(`${ITEMS[n.type].n}: recuperado. Leve para a nave.`); SFX.play('fix'); }
   else { const b = diff().give, q = d.give[0] + ((Math.random() * (d.give[1] - d.give[0] + 1)) | 0); S.stats.mined += give(n.type, Math.max(1, b < 0 ? q - (Math.random() < -b ? 1 : 0) : q + b) + petBonus()); }
-  S.taken[n.id] = d.part || n.type === 'caixa' || n.id >= 100000 ? FOREVER : S.time + CFG.respawn * diff().respawn;
+  S.taken[n.id] = d.part || n.type === 'caixa' || n.type === 'semente' || n.id >= 100000 ? FOREVER : S.time + CFG.respawn * diff().respawn;
   if (n.id >= 100000) S.extra = S.extra.filter((e) => e !== n);
   burst(n.x, n.y, 16, { cols: [ITEMS[n.type] ? ITEMS[n.type].col : '#ff7a2f', '#6a6a72'], kind: 'chip', h: 0.5, r: 4, spd: 1.9, up: 2.1, life: 1.5 }); dustUp(n.x, n.y, 12, { spd: 1.3 }); flash(n.x, n.y, 60, 0.35, ITEMS[n.type] ? ITEMS[n.type].col : '#ffc070'); SFX.play('get');
 }
@@ -323,7 +324,7 @@ function stepVitals(dt) {
     p.en += (S.sys.energia ? 24 * clean(S.dust) : 5 * (1 - night)) * dt;
   }
   for (const s of S.structs) {
-    if (s.id === 'estufa') { s.grow = (s.grow || 0) + dt; if (s.grow > 95) { s.grow = 0; s.food = Math.min(3, (s.food || 0) + 1); } }
+    if (s.id === 'estufa') growFarm(s, dt);
     if (dist(s.x, s.y, p.x, p.y) > 2.8 || netOf(s)) continue; // ligado à base, tudo passa pela central
     if (s.id === 'solar') p.en += 9 * clean(s.dust) * (1 - night) * dt;
     if (s.id === 'gerador' && s.o2 > 0 && p.o2 < maxO2()) { const q = Math.min(22 * dt, s.o2, maxO2() - p.o2); p.o2 += q; s.o2 -= q; }

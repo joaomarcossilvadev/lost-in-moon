@@ -145,7 +145,8 @@ const View = {
       else if (NODES[o.type] && NODES[o.type].part) FX.glow(ctx, x + 17, y - 54, 34, '#ff8a3a', t % 1 < 0.5 ? 0.85 : 0.2);
       else if (o.id === 'baliza') { FX.glow(ctx, x, y - 47, 26 + 60 * night, '#ffa24a', 0.35 + 0.2 * night); if (night > 0.05 && !Lite.on) for (const a of [0, Math.PI]) FX.beam(ctx, x, y - 44, t * 0.9 + a, 230, 0.2 * night, 0.32); }
       else if (o.id === 'abrigo') { FX.glow(ctx, x - 19, y + 4, 66, '#ff9a3a', 0.1 + 0.24 * night); FX.glow(ctx, x + 24, y - 30, 26, '#ffb050', 0.08 + 0.3 * night); }
-      else if (o.id === 'estufa') FX.glow(ctx, x, y - 12, 74, '#e070d8', 0.5 * night);
+      else if (o.id === 'estufa') { const [q, a] = farmGlow(o); FX.glow(ctx, x, y - 12, 74, q, a * night); }
+      else if (o.type === 'semente') FX.glow(ctx, x, y - 28, 26, '#ffe14d', t % 1.4 < 0.7 ? 0.75 : 0.15);
       else if (o.id === 'gerador' && o.o2 > 0) FX.glow(ctx, x - 11, y - 25, 34, '#7fd4e8', 0.12 + 0.4 * night);
     }
     if (ship) {
@@ -211,7 +212,7 @@ const View = {
     const s = at(SHIP_AT), e = S.sys.energia; hole(s[0], s[1] - 60 - lift, e ? 350 : 170, e ? 0.92 : 0.5, 0.75, !lift); if (lift) hole(s[0], s[1] - lift * 0.6, 520, 0.95);
     for (const o of S.structs) { const q = at(o), L = { baliza: [270, 0.85], abrigo: [240, 0.68], estufa: [170, 0.75], gerador: [100, 0.5], solar: [60, 0.3] }[o.id] || modLight(o); hole(q[0], q[1] - 18, L[0], L[1], 0, true); if (o.id === 'baliza') for (const a of [0, Math.PI]) FX.beam(g, q[0] * Z * k + X, (q[1] - 30) * Z * k + Y, G.t * 0.9 + a, 260 * Z * k, 0.6, 0.32); }
     if (inCave()) { const day = 1 - nightAt(S.time); for (const l of G.W.lights) { const q = at(l); hole(q[0], q[1] - 20, l.r * 125, l.exit ? 0.5 + day * 0.3 : day * 0.75, 0.75, true); } }
-    for (const nd of G.W.nodes) { if (!isUp(nd) || dist(nd.x, nd.y, p.x, p.y) > 26) continue; if (nd.site != null) { const q = at(nd); hole(q[0], q[1] - 40, 190, 0.6, 0.8, true); continue; } const d = NODES[nd.type], cr = nd.type === 'cristal' || nd.type === 'gelo' || nd.type === 'silicio' || nd.type === 'titanio'; if (!cr && !(d && d.part)) continue; const q = at(nd); if (cr) hole(q[0], q[1] - 10, 62, 0.42, 0, true); else hole(q[0], q[1] - 20, 130, 0.65, 0, true); }
+    for (const nd of G.W.nodes) { if (!isUp(nd) || dist(nd.x, nd.y, p.x, p.y) > 26) continue; if (nd.site != null) { const q = at(nd); hole(q[0], q[1] - 40, 190, 0.6, 0.8, true); continue; } const d = NODES[nd.type], cr = nd.type === 'cristal' || nd.type === 'gelo' || nd.type === 'silicio' || nd.type === 'titanio' || nd.type === 'semente'; if (!cr && !(d && d.part)) continue; const q = at(nd); if (cr) hole(q[0], q[1] - 10, 62, 0.42, 0, true); else hole(q[0], q[1] - 20, 130, 0.65, 0, true); }
     mysteryHoles(hole, at);
     for (const m of G.meteors) { const q = at(m); hole(q[0], q[1], 170, 0.8 * (1 - m.t / 1.7)); }
     for (const f of G.flashes) { const q = at(f); hole(q[0], q[1], f.r * 1.5, 1 - f.t / f.life); }
@@ -260,7 +261,7 @@ const View = {
     } else { g.strokeStyle = 'rgba(255,122,47,.5)'; g.beginPath(); g.arc(m[0], m[1], PLAY_R * sc, 0, TAU); g.stroke(); }
     if (!cave) for (const c of S.cracks) { g.beginPath(); c.pts.forEach(([x, y], i) => { const q = pos({ x, y }); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.strokeStyle = c.open ? '#c9785a' : '#ff5a2a'; g.lineWidth = 1.6; g.stroke(); } g.lineWidth = 1;
     const rng = S.sys.nav ? 30 : 11; g.strokeStyle = 'rgba(190,196,210,.16)'; if (!S.sys.nav) { g.beginPath(); g.arc(0, 0, rng * sc, 0, TAU); g.stroke(); }
-    for (const n of [...G.W.nodes, ...S.extra]) { if (n.type === 'pedra' || !ITEMS[n.type] && n.type !== 'caixa' || !isUp(n) || dist(n.x, n.y, p.x, p.y) > rng) continue; const q = pos(n); g.fillStyle = n.type === 'caixa' ? '#fff' : ITEMS[n.type].col; g.fillRect(q[0] - 1.5, q[1] - 1.5, 3, 3); }
+    for (const n of [...G.W.nodes, ...S.extra]) { if (n.type === 'pedra' || !(ITEMS[n.type] || NODES[n.type] && NODES[n.type].col) || !isUp(n) || dist(n.x, n.y, p.x, p.y) > rng) continue; const q = pos(n); g.fillStyle = (ITEMS[n.type] || NODES[n.type]).col; g.fillRect(q[0] - 1.5, q[1] - 1.5, 3, 3); }
     for (const s of S.structs) { const q = pos(s); g.fillStyle = '#74f29a'; g.fillRect(q[0] - 2.5, q[1] - 2.5, 5, 5); }
     const edge = (o, fn) => { const q = pos(o), d = Math.hypot(q[0], q[1]), l = R - 8; if (d > l) { q[0] *= l / d; q[1] *= l / d; } fn(q[0], q[1]); };
     if (G.t % 1 < 0.65) for (const n of G.W.nodes) if (NODES[n.type] && NODES[n.type].part && isUp(n)) edge(n, (x, y) => { ell(g, x, y, 4.5, 4.5, '#ff7a2f'); ell(g, x, y, 2, 2, '#fff'); });
