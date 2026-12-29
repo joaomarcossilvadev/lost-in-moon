@@ -2,7 +2,7 @@
 // Todos os números de balanceamento e textos de conteúdo ficam aqui.
 
 const CFG = {
-  walkSpeed: 3.0,
+  walkSpeed: 3.5,
   // carro lunar: velocidades em tiles/s, consumo em bateria/s (a bateria vai de 0 a 100)
   rover: { speed: 7.2, limp: 2.2, accel: 5.5, brake: 10, turn: 3.6, grip: 6.5, r: 0.6, drain: 1.1, lights: 0.15,
     bigBat: 220, trunk: 40, drill: 2.4, drillBat: 1.6, reach: 1.9, cabinO2: 0.4, home: 8, turbo: 1.35 },
@@ -56,12 +56,12 @@ const METEOR_ORE = { ferro: 0.6, silicio: 0.28, titanio: 0.12 }; // chance de ca
 
 // secs = tempo de mineração, give = [mín, máx]
 const NODES = {
-  sucata:  { verb: 'Recolher sucata', secs: 1.3, give: [2, 3], r: 0.45 },
-  ferro:   { verb: 'Minerar ferro',   secs: 2.2, give: [2, 3], r: 0.55 },
-  silicio: { verb: 'Minerar silício', secs: 2.4, give: [2, 3], r: 0.5 },
-  titanio: { verb: 'Minerar titânio', secs: 3.2, give: [2, 3], r: 0.55 },
-  gelo:    { verb: 'Extrair gelo',    secs: 1.8, give: [2, 3], r: 0.5 },
-  cristal: { verb: 'Extrair cristal', secs: 3.0, give: [1, 2], r: 0.5 },
+  sucata:  { verb: 'Recolher sucata', secs: 1.0, give: [2, 3], r: 0.45 },
+  ferro:   { verb: 'Minerar ferro',   secs: 1.6, give: [2, 3], r: 0.55 },
+  silicio: { verb: 'Minerar silício', secs: 1.8, give: [2, 3], r: 0.5 },
+  titanio: { verb: 'Minerar titânio', secs: 2.4, give: [2, 3], r: 0.55 },
+  gelo:    { verb: 'Extrair gelo',    secs: 1.3, give: [2, 3], r: 0.5 },
+  cristal: { verb: 'Extrair cristal', secs: 2.2, give: [1, 2], r: 0.5 },
   caixa:   { verb: 'Abrir caixa',     secs: 0.9, r: 0.45 },
   filtro:  { verb: 'Recuperar filtro de CO₂', secs: 1.2, r: 0.4, part: 1 },
   modnav:  { verb: 'Recuperar módulo de navegação', secs: 1.6, r: 0.5, part: 1 },
