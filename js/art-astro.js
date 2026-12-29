@@ -74,7 +74,7 @@ function drawAstroArt(g, o) {
     let h = [lean * 0.7 + 2 + Math.cos(q) * 8.5 * W, s * (12.6 + idle * 0.5), hu + 1.5 + W * (2 + Math.max(0, Math.cos(q)) * 4) + br * 0.4];
     h = mix(h, [3 + s * 3, s * 19, hu + 13 + Math.sin(t * 5 + s) * 1.2], A); if (s > 0) h = mix(h, [9, 1.5, hu + 11], T * (1 - D) * (1 - W * 0.6));
     h = mix(h, [s > 0 ? 17 : 11, s * 3.4, hu + (s > 0 ? 5.5 : 9) + Math.sin(t * 60) * 0.5], D);
-    if (B) { const m = Math.sin(t * 8.5 + s * 1.57); h = mix(h, [15 + m * 2.6, s * 4.4, 8 + Math.max(0, m) * 6], B); } // uma mão de cada vez
+    if (B) { const m = Math.sin(t * 8.5 + s * 1.57); h = mix(h, [15 + m * 2.6, s * 4.4, 8 + Math.max(0, m) * 11], B); } // uma mão de cada vez
     if (Q) h = mix(h, [9.5, s * (3.4 + Math.sin(t * 9 + s) * 1.6), hu + 10 + Math.cos(t * 11 + s * 2) * 1.6], Q); // mexendo no painel do peito
     if (V) h = [16.5, s * 4, hu + 9]; if (C) h = mix(h, [6, s * 7, hu + 24 + Math.sin(q) * 5], C); // mãos nos degraus
     const S = [lean, s * 9.4, shU - 1.4], dd = Math.hypot(h[0] - S[0], h[1] - S[1], h[2] - S[2]), b = Math.sqrt(Math.max(0, 81 - dd * dd / 4)) * 0.85;
@@ -83,6 +83,7 @@ function drawAstroArt(g, o) {
       ell(g, ps[0], ps[1], 5.4, 5, near ? '#b6bac5' : '#737989'); limb(g, ps, pe, 7.6, near); limb(g, pe, ph2, 6.8, near);
       ell(g, ps[0] - 0.9, ps[1] - 1, 3.8, 3.4, near ? '#fbfaf5' : '#a4a9b6'); ell(g, pe[0], pe[1], 3.5, 3.2, near ? '#c3c7d0' : '#858b9b');
       const cx = lerp(pe[0], ph2[0], 0.66), cy = lerp(pe[1], ph2[1], 0.66); ell(g, cx, cy, 3.7, 3.4, '#4b505f'); ell(g, ph2[0], ph2[1], 4, 3.9, near ? '#c9521a' : '#7f3512'); ell(g, ph2[0] - 0.8, ph2[1] - 0.9, 2.6, 2.4, near ? '#ff9450' : '#b3531f');
+      if (B > 0.6 && Math.sin(t * 8.5 + s * 1.57) > 0.15) { const [x, y] = ph2; poly(g, [[x - 5, y - 2], [x + 1, y - 7.5], [x + 5.5, y - 4], [x + 1, y + 1.5]], '#d5d9e2', '#3a3f4d', 1); line(g, [[x - 2, y - 2.4], [x + 2, y - 5.4]], '#ff7a2f', 1.6); } // peça recolhida
     });
   }
   // furadeira

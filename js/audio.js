@@ -28,7 +28,7 @@ const SFX = {
     s.buffer = d; s.playbackRate.value = rate || 1; g.gain.value = vol; s.connect(g).connect(this.out); s.start(0, at || 0, dur || d.duration); return true;
   },
   // recurso acabando: 1 = aviso, 2 = crítico, 3 = no fim
-  alarm(lv) { if (!this.clip('alerta' + lv, [0.45, 0.48, 0.55][lv - 1])) this.play('low'); },
+  alarm(lv) { if (!this.clip('alerta' + lv, [0.75, 0.75, 0.75][lv - 1])) this.play('low'); },
   toggle() { this.muted = !this.muted; try { localStorage.setItem('lim-mute', this.muted ? '1' : '0'); } catch { /* armazenamento indisponível */ } this.apply(); },
   // volumes de 0 a 10: m = música, s = efeitos
   vol: (() => { const d = { m: 6, s: 10 }; try { const v = JSON.parse(localStorage.getItem('lim-vol')) || {}; for (const k in d) if (v[k] >= 0 && v[k] <= 10) d[k] = +v[k]; } catch { /* ajuste ilegível: usa o padrão */ } return d; })(),
@@ -46,8 +46,8 @@ const SFX = {
   },
   play(n) {
     switch (n) {
-      case 'step': { let i = (Math.random() * 7) | 0; if (i >= this.lastStep) i++; this.lastStep = i; if (!this.clip('passos', 0.55, i * 0.45, 0.4, 0.95 + Math.random() * 0.1)) this.hiss(260, 0.09, 0.16); break; } // nunca a mesma pisada duas vezes seguidas
-      case 'rustle': this.hiss(1500 + Math.random() * 1400, 0.09, 0.13); if (Math.random() < 0.5) this.tone(900 + Math.random() * 700, 600, 0.05, 0.035, 'triangle', 0.03); break;
+      case 'step': { let i = (Math.random() * 7) | 0; if (i >= this.lastStep) i++; this.lastStep = i; if (!this.clip('passos', 0.95, i * 0.45, 0.4, 0.95 + Math.random() * 0.1)) this.hiss(260, 0.09, 0.16); break; } // nunca a mesma pisada duas vezes seguidas
+      case 'rustle': this.hiss(1800 + Math.random() * 1800, 0.13, 0.55); this.tone(1100 + Math.random() * 900, 620, 0.08, 0.13, 'triangle', 0.02); break;
       case 'hop': this.hiss(900, 0.25, 0.08); break;
       case 'crack': this.hiss(260, 1.1, 0.8); this.tone(70, 26, 0.9, 0.4, 'triangle'); this.hiss(1800, 0.18, 0.2); break;
       case 'mark': [98, 147, 196, 294, 392].forEach((f, i) => this.tone(f, f * 1.01, 2.4, 0.1, 'sine', i * 0.12)); this.hiss(500, 1.6, 0.2); break;
@@ -92,11 +92,11 @@ const SFX = {
     if (on && n) { if (n.s.playbackRate) n.s.playbackRate.setTargetAtTime(r, t, 0.05); return; }
     if (on) {
       const g = this.ac.createGain(); let s; g.connect(this.out);
-      if (d) { s = this.ac.createBufferSource(); s.buffer = d; s.loop = true; [s.loopStart, s.loopEnd] = this.LOOP; s.playbackRate.value = r; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.42, t + 0.03); s.connect(g); }
+      if (d) { s = this.ac.createBufferSource(); s.buffer = d; s.loop = true; [s.loopStart, s.loopEnd] = this.LOOP; s.playbackRate.value = r; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.62, t + 0.03); s.connect(g); }
       else { const f = this.ac.createBiquadFilter(); s = this.ac.createOscillator(); s.type = 'sawtooth'; s.frequency.value = 88; f.type = 'lowpass'; f.frequency.value = 520; g.gain.value = 0.11; s.connect(f).connect(g); }
       s.start(); this.drillNode = { s, g, r };
     } else if (n) { // solta o gatilho: o som gravado do motor parando
-      n.g.gain.setTargetAtTime(0, t, 0.025); n.s.stop(t + 0.2); this.drillNode = null; if (d && n.s.playbackRate) this.clip('furadeira', 0.42, 4.58, 0.4, n.r);
+      n.g.gain.setTargetAtTime(0, t, 0.025); n.s.stop(t + 0.2); this.drillNode = null; if (d && n.s.playbackRate) this.clip('furadeira', 0.62, 4.58, 0.4, n.r);
     }
   },
 };

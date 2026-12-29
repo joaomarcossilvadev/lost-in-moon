@@ -4,7 +4,15 @@
 const $ = (id) => document.getElementById(id);
 const VITALS = [['o2', 'Oxigênio', maxO2, 25], ['en', 'Energia', maxEn, 20], ['food', 'Comida', () => 100, 20], ['hp', 'Saúde', () => 100, 35]];
 
+const VERSION = +new URL(document.currentScript.src).searchParams.get('v') || 0;
+
 const UI = {
+  newer: 0, asked: 0,
+  // pergunta ao site se já saiu uma versão mais nova que a aberta (sem internet ou direto do arquivo, não faz nada)
+  checkVersion() {
+    if (!location.protocol.startsWith('http') || (this.asked && Date.now() - this.asked < 60000)) return; this.asked = Date.now();
+    fetch('index.html?t=' + this.asked, { cache: 'no-store' }).then((r) => (r.ok ? r.text() : '')).then((t) => { const m = /ui\.js\?v=(\d+)/.exec(t); if (m && +m[1] > VERSION) { this.newer = +m[1]; if (G.mode === 'title' && document.querySelector('.home nav')) this.title(); } }).catch(() => { /* sem rede */ });
+  },
   cache: {},
   set(id, v) { if (this.cache[id] !== v) { this.cache[id] = v; $(id).textContent = v; } },
   // refaz os textos que citam teclas quando o jogador troca de aparelho
@@ -159,8 +167,8 @@ const UI = {
     return `<section class="panel small pausa" role="dialog" aria-label="Pausa"><h2>Pausa</h2>${Touch.on ? Touch.help() : Pad.on ? Pad.help() : this.KEYS}<p>O jogo salva sozinho quando você está na nave ou em um abrigo.</p><button class="go" data-act="close" data-focus>Continuar</button><div class="vols">${[['m', 'Música'], ['s', 'Efeitos']].map(([k, n]) => `<label>${n}<input type="range" min="0" max="10" step="1" value="${SFX.vol[k]}" data-vol="${k}"></label>`).join('')}<button data-act="mute">${SFX.muted ? 'Ligar o som' : 'Desligar o som'}</button></div><div class="duo"><button data-act="guide">Guia</button><button data-act="open" data-id="diff">Dificuldade: ${DIFFS[G.S.diff].n}</button><button data-act="open" data-id="logs">Diários e mensagens (${sitesFound() + G.S.marks})</button><button data-act="feats">Conquistas (${featCount()} de ${FEATS.length})</button><button data-act="gfx">Imagem: ${Quality.NAMES[Quality.pref]}</button>${canFull() ? '<button data-act="full">Tela cheia</button>' : ''}${tutOn() ? '<button data-act="skiptut">Pular tutorial</button>' : ''}</div><button data-act="menu">Sair para o menu</button></section>`;
   },
   title() {
-    document.body.classList.remove('playing'); G.mode = 'title'; if (G.SW) G.W = G.SW; const s = Save.read();
-    this.show(`<div class="home"><h1>Lost in<br>Moon</h1><p>Sobreviva na Lua. Conserte a nave. Volte para casa.</p><nav>${s ? `<button class="go" data-act="continue" data-focus>Continuar (dia ${Math.floor(s.time / CYCLE) + 1}${s.diff && s.diff !== 'normal' ? ', ' + DIFFS[s.diff].n.toLowerCase() : ''})</button>` : ''}<button class="${s ? '' : 'go'}" data-act="new">Novo jogo</button><button data-act="guide">Guia</button><button data-act="feats">Conquistas e finais</button>${canFull() ? '<button data-act="full">Tela cheia</button>' : ''}</nav></div>`, 'clear');
+    this.checkVersion(); document.body.classList.remove('playing'); G.mode = 'title'; if (G.SW) G.W = G.SW; const s = Save.read();
+    this.show(`<div class="home"><h1>Lost in<br>Moon</h1><p>Sobreviva na Lua. Conserte a nave. Volte para casa.</p><nav>${this.newer ? `<button class="go" data-act="update">Atualizar o jogo (versão ${this.newer})</button>` : ''}${s ? `<button class="go" data-act="continue" data-focus>Continuar (dia ${Math.floor(s.time / CYCLE) + 1}${s.diff && s.diff !== 'normal' ? ', ' + DIFFS[s.diff].n.toLowerCase() : ''})</button>` : ''}<button class="${s ? '' : 'go'}" data-act="new">Novo jogo</button><button data-act="guide">Guia</button><button data-act="feats">Conquistas e finais</button>${canFull() ? '<button data-act="full">Tela cheia</button>' : ''}</nav><small>Versão ${VERSION}</small></div>`, 'clear');
   },
   dead(cause) {
     document.body.classList.remove('playing');
@@ -185,6 +193,7 @@ const UI = {
       case 'feats': if (G.mode === 'play') this.open('feats'); else this.show(featPanel(), G.mode === 'end' ? '' : 'clear'); return;
       case 'guide': if (G.mode === 'play') this.open('guide'); else this.show(guidePanel(), 'clear'); return;
       case 'full': fullScreen(); return;
+      case 'update': location.reload(); return;
       case 'skiptut': skipTut(); break;
       case 'notut': G.S.tut = -1; save(); this.close(); return;
       case 'endback': this.show(endPanel(), 'clear'); return;
