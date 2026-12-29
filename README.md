@@ -71,4 +71,6 @@ A `main` é a versão publicada. Nenhuma mudança é feita direto nela:
 1. Crie uma branch a partir da `main`: `correcao/nome-do-bug` ou `melhoria/nome-da-ideia`.
 2. Faça e teste a mudança na branch.
 3. Abra um pull request para a `main`.
+
+A cada publicação, aumente o número em `?v=` no `index.html`. Sem isso, o navegador pode continuar com os arquivos antigos por alguns minutos.
 4. Depois do merge, o site é atualizado sozinho.

@@ -133,7 +133,7 @@ aside { display: grid; gap: 6px; align-content: start; } aside h4 { margin: 10px
 .home { justify-self: start; align-self: center; padding: 0 7vw; max-width: 680px; display: grid; gap: 20px; }
 .home h1 { font-size: clamp(54px, 9.5vw, 132px); line-height: .88; font-weight: 700; font-stretch: 75%; letter-spacing: -.02em; }
 .home p { font-size: 19px; color: #d3d5dc; max-width: 34ch; }
-.home nav { display: grid; gap: 10px; justify-items: start; } .home nav button { min-width: 230px; padding: 13px 20px; font-size: 17px; text-align: left; }
+.home > small { color: #f4f1ea; font-size: 14px; text-shadow: 0 0 6px #06070b, 0 0 3px #06070b; } .home nav { display: grid; gap: 10px; justify-items: start; } .home nav button { min-width: 230px; padding: 13px 20px; font-size: 17px; text-align: left; }
 
 .fim { gap: 16px; } .fim h1 { font-size: clamp(44px, 6.4vw, 88px); line-height: .92; } .fim small { font-size: 16px; color: #ffb27a; } .fim p { max-width: 44ch; } .fim .nums { font-size: 15px; color: #aeb3c0; } .fim .chip { background: rgba(9, 11, 17, .84); }
 #toasts .feat { display: flex; align-items: center; gap: 8px; background: #ffd98a; padding: 4px 14px 4px 6px; } #toasts .feat img { width: 32px; height: 32px; background: #10131b; border-radius: 4px; }
