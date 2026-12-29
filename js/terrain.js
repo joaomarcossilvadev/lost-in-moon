@@ -188,13 +188,13 @@ class Terrain {
   h(x, y) { return this._s(this.H, x, y); }
   ice(x, y) { return this._s(this.I, x, y); }
 
-  // Gerador: devolve o controle a cada 40 linhas para o jogo não travar
+  // Gerador: devolve o controle a cada 10 linhas para o jogo não travar
   *_bake(cx, cy) {
     const cv = makeCanvas(CHUNK, CHUNK), ctx = cv.getContext('2d');
     const img = ctx.createImageData(CHUNK, CHUNK), d = img.data;
     const ox = cx * CHUNK, oy = cy * CHUNK, prev = new Float32Array(CHUNK).fill(1.5);
     for (let j = 0; j < CHUNK; j++) {
-      if (j % 40 === 39) yield;
+      if (j % 10 === 9) yield;
       const py = oy + j, its = j === 0 ? 14 : 3;
       for (let i = 0; i < CHUNK; i++) {
         const px = ox + i, u = px / TW, o = (j * CHUNK + i) * 4;

@@ -3,7 +3,7 @@
 
 const View = {
   cv: null, ctx: null, w: 0, h: 0, dpr: 1, zoomUser: 1, dark: makeCanvas(1, 1), mapT: 0, fade: new WeakMap(), img: new WeakMap(), door: new WeakMap(),
-  init() { this.cv = document.getElementById('game'); this.ctx = this.cv.getContext('2d'); addEventListener('resize', () => this.resize()); this.resize(); },
+  init() { this.cv = document.getElementById('game'); this.ctx = this.cv.getContext('2d', { alpha: false }); addEventListener('resize', () => this.resize()); this.resize(); },
   resize() {
     this.w = innerWidth; this.h = innerHeight; this.dpr = Math.min(Quality.max, devicePixelRatio || 1);
     this.cv.width = Math.round(this.w * this.dpr); this.cv.height = Math.round(this.h * this.dpr);
@@ -164,7 +164,7 @@ const View = {
     ctx.restore();
 
     this.overlays(ctx, w, h);
-    FX.bloom(ctx, this.cv, w, h, 0.13 + night * 0.17);
+    if (Quality.bloom) FX.bloom(ctx, this.cv, w, h, 0.13 + night * 0.17);
     ctx.drawImage(FX.vig, 0, 0, w, h);
     this.labels(ctx, ox, oy, Z, at, p);
     if (launch) { ctx.fillStyle = `rgba(5,6,10,${smooth(5.8, 7.4, G.lt)})`; ctx.fillRect(0, 0, w, h); }
