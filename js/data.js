@@ -1,0 +1,140 @@
+'use strict';
+// Todos os números de balanceamento e textos de conteúdo ficam aqui.
+
+const CFG = {
+  walkSpeed: 3.0,
+  // carro lunar: velocidades em tiles/s, consumo em bateria/s (a bateria vai de 0 a 100)
+  rover: { speed: 7.2, limp: 2.2, accel: 5.5, brake: 10, turn: 3.6, grip: 6.5, r: 0.6, drain: 1.1, lights: 0.15,
+    bigBat: 220, trunk: 40, drill: 2.4, drillBat: 1.6, reach: 1.9, cabinO2: 0.4, home: 8, turbo: 1.35 },
+  dayLen: 150, nightLen: 70,        // segundos
+  o2Drain: 0.9, enDrain: 0.38, foodDrain: 0.16,
+  nightCold: 0.55, iceCold: 0.35, drillEnergy: 1.0, hopEnergy: 0.7,
+  baseCap: 24, bigCap: 44,          // capacidade da mochila (só materiais)
+  shipRange: 3.4,
+  shipReserve: 400,                 // O₂ de emergência antes de consertar o suporte de vida
+  respawn: 660,
+  firstEvent: 100, eventGap: [75, 125],
+};
+const CYCLE = CFG.dayLen + CFG.nightLen;
+
+// Dificuldade: multiplicadores sobre CFG. drain = consumo do traje, dmg = todo dano, gap = tempo entre alertas e tremores,
+// respawn = tempo para um minério voltar, give = bônus por jazida (negativo = chance de vir um a menos). inv, reserve e first só valem no início.
+const DIFFS = {
+  facil:   { n: 'Fácil', d: 'Ar, energia e comida duram mais. Alertas são raros e cada jazida rende mais.', air: 'pouco menos de três minutos',
+    drain: 0.65, dmg: 0.6, gap: 1.6, respawn: 0.6, give: 1, first: 170, reserve: 600, inv: { cilindro: 2, bateria: 2, racao: 3, kit: 1 } },
+  normal:  { n: 'Normal', d: 'O equilíbrio original do jogo.', air: 'cerca de dois minutos',
+    drain: 1, dmg: 1, gap: 1, respawn: 1, give: 0, first: CFG.firstEvent, reserve: CFG.shipReserve, inv: { cilindro: 1, bateria: 1, racao: 2 } },
+  dificil: { n: 'Difícil', d: 'Tudo acaba mais rápido. Alertas são frequentes e cada jazida pode render menos.', air: 'menos de um minuto e meio',
+    drain: 1.3, dmg: 1.35, gap: 0.7, respawn: 1.5, give: -0.4, first: 80, reserve: 250, inv: { cilindro: 1, racao: 1 } },
+};
+
+const ITEMS = {
+  sucata:   { n: 'Sucata',   raw: 1, col: '#b9bec9' },
+  ferro:    { n: 'Ferro',    raw: 1, col: '#e07a45' },
+  silicio:  { n: 'Silício',  raw: 1, col: '#56d6a8' },
+  titanio:  { n: 'Titânio',  raw: 1, col: '#a596ff' },
+  gelo:     { n: 'Gelo',     raw: 1, col: '#a9e4ff' },
+  cristal:  { n: 'Cristal de hélio', raw: 1, col: '#ff7ac0' }, // só existe nas cavernas
+  cilindro: { n: 'Cilindro de O₂', col: '#7fd4e8' },
+  bateria:  { n: 'Bateria',  col: '#f2c14e' },
+  racao:    { n: 'Ração',    col: '#9ccf6a' },
+  kit:      { n: 'Kit médico', col: '#ff6b4a' },
+  filtro:   { n: 'Filtro de CO₂', part: 1, col: '#ff9a4d' },
+  modnav:   { n: 'Módulo de navegação', part: 1, col: '#ff9a4d' },
+  bico:     { n: 'Bico do motor', part: 1, col: '#ff9a4d' },
+};
+const RAW = Object.keys(ITEMS).filter((k) => ITEMS[k].raw);
+const QUICK = ['cilindro', 'bateria', 'racao', 'kit'];
+
+// Raridade dos minérios. Cada faixa é [distância mínima, máxima da nave, jazidas].
+// As jazidas que sobram viram ferro, o mais comum.
+const ORE_BANDS = {
+  titanio: [[21, 32, 5], [32, 42, 6], [42, 52, 7]],              // 18: o mais raro, só longe da nave
+  silicio: [[11, 20, 6], [20, 32, 8], [32, 42, 8], [42, 52, 8]], // 30: intermediário
+};
+const METEOR_ORE = { ferro: 0.6, silicio: 0.28, titanio: 0.12 }; // chance de cada minério num meteoro
+
+// secs = tempo de mineração, give = [mín, máx]
+const NODES = {
+  sucata:  { verb: 'Recolher sucata', secs: 1.3, give: [2, 3], r: 0.45 },
+  ferro:   { verb: 'Minerar ferro',   secs: 2.2, give: [2, 3], r: 0.55 },
+  silicio: { verb: 'Minerar silício', secs: 2.4, give: [2, 3], r: 0.5 },
+  titanio: { verb: 'Minerar titânio', secs: 3.2, give: [2, 3], r: 0.55 },
+  gelo:    { verb: 'Extrair gelo',    secs: 1.8, give: [2, 3], r: 0.5 },
+  cristal: { verb: 'Extrair cristal', secs: 3.0, give: [1, 2], r: 0.5 },
+  caixa:   { verb: 'Abrir caixa',     secs: 0.9, r: 0.45 },
+  filtro:  { verb: 'Recuperar filtro de CO₂', secs: 1.2, r: 0.4, part: 1 },
+  modnav:  { verb: 'Recuperar módulo de navegação', secs: 1.6, r: 0.5, part: 1 },
+  bico:    { verb: 'Recuperar bico do motor', secs: 2.0, r: 0.6, part: 1 },
+};
+
+// A ordem é a sugerida pela missão, mas o jogador pode consertar em qualquer ordem.
+const SYSTEMS = [
+  { id: 'vida', n: 'Suporte de vida', cost: { filtro: 1, sucata: 4, ferro: 2 },
+    fx: 'A nave passa a encher seu tanque de O₂ sem limite.' },
+  { id: 'energia', n: 'Energia', cost: { silicio: 6, sucata: 5, ferro: 4 },
+    fx: 'Recarrega o traje na nave, de dia e de noite.' },
+  { id: 'casco', n: 'Casco', cost: { ferro: 16, titanio: 8 },
+    fx: 'Protege de meteoros e radiação. Permite dormir e curar.' },
+  { id: 'nav', n: 'Navegação', cost: { modnav: 1, silicio: 9, sucata: 6 },
+    fx: 'O radar mostra recursos a longa distância.' },
+  { id: 'motor', n: 'Motor', cost: { bico: 1, titanio: 12, ferro: 10 },
+    fx: 'Necessário para decolar.' },
+  { id: 'comb', n: 'Combustível', cost: { gelo: 20 }, needs: 'energia',
+    fx: 'Separa o gelo em hidrogênio e oxigênio líquidos.' },
+];
+
+const RECIPES = [
+  { id: 'cilindro', kind: 'item', n: 'Cilindro de O₂', cost: { gelo: 2, ferro: 1 }, d: '+60 de oxigênio' },
+  { id: 'bateria', kind: 'item', n: 'Bateria', cost: { silicio: 2 }, d: '+60 de energia' },
+  { id: 'kit', kind: 'item', n: 'Kit médico', cost: { silicio: 1, gelo: 1, sucata: 1 }, d: '+50 de saúde' },
+
+  { id: 'rover', kind: 'struct', ship: 1, n: 'Carro lunar', cost: { ferro: 10, sucata: 6, silicio: 4 }, d: 'Anda mais que o dobro da velocidade' },
+  { id: 'solar', kind: 'struct', n: 'Painel solar', cost: { silicio: 3, sucata: 2 }, d: 'Recarrega o traje por perto, de dia' },
+  { id: 'gerador', kind: 'struct', n: 'Gerador de O₂', cost: { ferro: 3, silicio: 2, sucata: 2 }, d: 'Cada gelo vira 80 de oxigênio' },
+  { id: 'estufa', kind: 'struct', n: 'Estufa', cost: { silicio: 3, ferro: 3, gelo: 2 }, d: 'Produz ração com o tempo' },
+  { id: 'abrigo', kind: 'struct', n: 'Abrigo', cost: { ferro: 8, titanio: 3, sucata: 2 }, d: 'Protege, aquece e permite dormir' },
+  { id: 'baliza', kind: 'struct', n: 'Baliza', cost: { ferro: 1, sucata: 1 }, d: 'Ilumina à noite e aparece no radar' },
+
+  { id: 'mochila', kind: 'up', n: 'Mochila reforçada', cost: { sucata: 6, ferro: 4 }, d: 'Carrega 44 materiais' },
+  { id: 'broca', kind: 'up', n: 'Broca de titânio', cost: { titanio: 3, ferro: 4 }, d: 'Minera duas vezes mais rápido' },
+  { id: 'tanque', kind: 'up', n: 'Tanque duplo', cost: { titanio: 4, ferro: 4 }, d: 'Oxigênio máximo 160' },
+  { id: 'ions', kind: 'up', n: 'Bateria de íons', cost: { silicio: 4, titanio: 3 }, d: 'Energia máxima 160' },
+  { id: 'botas', kind: 'up', n: 'Botas propulsoras', cost: { titanio: 3, silicio: 3 }, d: 'Anda mais rápido e salta mais longe' },
+  { id: 'reciclador', kind: 'up', n: 'Reciclador de ar', cost: { cristal: 4, titanio: 2 }, d: 'Gasta um terço a menos de oxigênio' },
+  { id: 'farol', kind: 'up', n: 'Lanterna potente', cost: { cristal: 3, silicio: 3 }, d: 'Ilumina bem mais longe' },
+
+  // Melhorias do carro: cada projeto está num local da missão Aurora (js/sites.js)
+  { id: 'r_bau', kind: 'car', n: 'Baú de carga', cost: { sucata: 6, ferro: 6 }, d: 'O carro leva mais 40 materiais' },
+  { id: 'r_broca', kind: 'car', n: 'Broca frontal', cost: { titanio: 3, ferro: 5 }, d: 'Minera sem descer: segure Espaço' },
+  { id: 'r_bateria', kind: 'car', n: 'Bateria dupla', cost: { silicio: 6, sucata: 3 }, d: 'Mais que o dobro de autonomia' },
+  { id: 'r_cabine', kind: 'car', n: 'Cabine blindada', cost: { titanio: 4, silicio: 5, sucata: 3 }, d: 'Barra radiação e frio, poupa O₂' },
+  { id: 'r_motor', kind: 'car', n: 'Motor de hélio', cost: { cristal: 6, titanio: 3 }, d: 'O carro corre 35% mais rápido' },
+];
+
+const STRUCTS = {
+  solar:   { n: 'Painel solar', r: 0.5 },
+  gerador: { n: 'Gerador de O₂', r: 0.5 },
+  estufa:  { n: 'Estufa', r: 0.75 },
+  abrigo:  { n: 'Abrigo', r: 1.25 },
+  baliza:  { n: 'Baliza', r: 0.25 },
+  rover:   { n: 'Carro lunar', r: 0.8 },
+};
+
+// Defeitos do traje. o2/en multiplicam o consumo, walk a velocidade; lock impede de saltar
+const FAULTS = {
+  ar:    { n: 'Vazamento de ar', d: 'O oxigênio acaba mais rápido.', o2: 1.8 },
+  curto: { n: 'Curto na bateria', d: 'A energia acaba mais rápido.', en: 2.2 },
+  junta: { n: 'Junta travada', d: 'Você anda devagar e não salta.', walk: 0.65, lock: 1 },
+};
+
+const DEATHS = {
+  o2: 'O oxigênio acabou.',
+  frio: 'A bateria do traje zerou e o frio venceu.',
+  fome: 'Você ficou tempo demais sem comer.',
+  meteoro: 'Um meteoro acertou você.',
+  drone: 'A descarga de um drone parou o seu traje.',
+  fenda: 'O chão se abriu embaixo de você.',
+  pedra: 'Uma pedra caiu em você durante o tremor.',
+  radiacao: 'A tempestade solar pegou você sem abrigo.',
+};

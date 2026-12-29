@@ -1,0 +1,223 @@
+'use strict';
+// HUD, painéis e entrada do jogador.
+
+const $ = (id) => document.getElementById(id);
+const VITALS = [['o2', 'Oxigênio', maxO2, 25], ['en', 'Energia', maxEn, 20], ['food', 'Comida', () => 100, 20], ['hp', 'Saúde', () => 100, 35]];
+
+const UI = {
+  cache: {},
+  set(id, v) { if (this.cache[id] !== v) { this.cache[id] = v; $(id).textContent = v; } },
+  // refaz os textos que citam teclas quando o jogador troca de aparelho
+  retext() {
+    for (const k of ['goal', 'tut', 'alert', 'fault']) delete this.cache[k];
+    for (const b of document.querySelectorAll('#quick kbd, #menu kbd')) { b.dataset.k = b.dataset.k || b.textContent; b.textContent = Pad.on ? Pad.key(b.dataset.k) : b.dataset.k; }
+    if (G.panel) this.render();
+  },
+  html(id, v) { if (this.cache[id] !== v) { this.cache[id] = v; $(id).innerHTML = Pad.txt(v); } },
+
+  init() {
+    $('vitals').innerHTML = '<div id="fault" hidden></div>' + VITALS.map(([k, n]) => `<div class="vital ${k}" id="v-${k}"><span>${n}</span><div class="bar"><i id="b-${k}"></i></div><b id="n-${k}"></b></div>`).join('') + '<div class="vital rv" id="v-rv" hidden><span>Carro</span><div class="bar"><i id="b-rv"></i></div><b id="n-rv"></b></div>';
+    $('quick').innerHTML = QUICK.map((k, i) => `<button data-act="use" data-id="${k}" title="${ITEMS[k].n}" aria-label="Usar ${ITEMS[k].n}"><kbd>${i + 1}</kbd><img src="${ART.icon[k]}" alt=""><b id="q-${k}">0</b></button>`).join('');
+    // segurar uma seta do depósito repete a transferência; o painel é refeito a cada passo, então guarda só a ação
+    let hold = 0; const stop = () => { clearTimeout(hold); hold = 0; };
+    document.addEventListener('pointerdown', (e) => {
+      const b = e.button === 0 && e.target.closest('[data-rep]'); stop(); if (!b || b.disabled) return; const { act, id } = b.dataset, d = act === 'take' ? 1 : -1;
+      const again = () => { if (!['ship', 'base'].includes(G.panel) || !canMove(id, d)) return stop(); this.act(act, id); hold = setTimeout(again, 70); }; hold = setTimeout(again, 380);
+    });
+    for (const k of ['pointerup', 'pointercancel', 'blur']) addEventListener(k, stop);
+    document.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) { SFX.start(); this.act(b.dataset.act, b.dataset.id); b.blur(); } });
+    this.title();
+  },
+
+  chips(cost) {
+    return '<span class="chips">' + Object.entries(cost).map(([k, n]) => { const h = Math.min(have(k), 99); return `<span class="chip ${h >= n ? 'ok' : ''}"><img src="${ART.icon[k]}" alt="">${ITEMS[k].n} <b>${h}/${n}</b></span>`; }).join('') + '</span>';
+  },
+
+  hud() {
+    const S = G.S, p = S.p, on = G.mode === 'play'; document.body.classList.toggle('playing', on); if (!on) return;
+    for (const [k, , max, low] of VITALS) {
+      const m = max(), v = Math.ceil(p[k]), w = Math.round((p[k] / m) * 200) / 2 + '%';
+      this.set('n-' + k, v); if (this.cache['w' + k] !== w) { this.cache['w' + k] = w; $('b-' + k).style.width = w; }
+      const l = v < low; if (this.cache['l' + k] !== l) { this.cache['l' + k] = l; $('v-' + k).classList.toggle('low', l); }
+    }
+    const rv = S.riding ? roverPct() : -1; if (this.cache.rv !== rv) { this.cache.rv = rv; $('v-rv').hidden = rv < 0; if (rv >= 0) { $('n-rv').textContent = rv; $('b-rv').style.width = rv + '%'; $('v-rv').classList.toggle('low', rv < 15); } }
+    for (const k of QUICK) { const n = S.inv[k] || 0; if (this.cache['c' + k] !== n) { this.cache['c' + k] = n; $('q-' + k).textContent = n; $('q-' + k).parentElement.classList.toggle('none', !n); } }
+    this.html('bag', `<span class="cap">Mochila <b>${load()}/${cap()}</b></span>` + (trunkNear() ? `<span class="cap">Baú <b>${trunkLoad()}/${CFG.rover.trunk}</b></span>` : '') + baseHud() + Object.keys(ITEMS).filter((k) => !QUICK.includes(k) && S.inv[k]).map((k) => `<span title="${ITEMS[k].n}"><img src="${ART.icon[k]}" alt="${ITEMS[k].n}">${S.inv[k]}</span>`).join(''));
+    const nt = nightAt(S.time); this.set('clock', `Dia ${dayNum()}, ${inCave() ? 'caverna' : nt > 0.5 ? 'noite' : S.time % CYCLE > 128 ? 'anoitecendo' : 'sol'}`);
+    this.html('goal', this.goal()); this.html('tut', tutCard()); tutHud(); Touch.hud(); const ft = faultHud(); this.html('fault', ft); $('fault').hidden = !ft;
+    const e = G.event, cv = inCave(); let al = '';
+    if (e && e.type === 'sismo') al = e.t < 0 ? `Terremoto lunar em ${Math.ceil(-e.t)} s|O chão vai rachar. Fique atento às linhas vermelhas.` : 'Terremoto lunar|Saia de cima das linhas vermelhas. Salte para cruzar as fendas.';
+    else if (e) al = e.type === 'meteor' ? (e.t < 0 ? `Chuva de meteoros em ${Math.ceil(-e.t)} s|Fuja dos círculos vermelhos no chão.` : inside() ? 'Chuva de meteoros|Você está protegido. Espere passar.' : 'Chuva de meteoros|Continue andando e evite os círculos vermelhos.') : (e.t < 0 ? `Tempestade solar em ${Math.ceil(-e.t)} s|Corra para a nave ou para um abrigo.` : S.sys.casco && inShip() || nearStruct('abrigo', 2.7) || inCabin() ? 'Tempestade solar|Você está protegido. Espere passar.' : inShip() ? 'Tempestade solar|O casco furado só bloqueia parte da radiação.' : 'Tempestade solar|A radiação está ferindo você. Procure abrigo.');
+    if (!al && G.hunted) al = 'Drone atrás de você|Fuja para perto da nave ou salte na hora da descarga. Depois, desligue o drone caído com E.';
+    if (cv) al = G.quake && G.quake.t < CAVE.quakeLen ? 'Tremor|Pedras estão caindo do teto. Fuja dos círculos vermelhos.' : e && e.t > 0 && e.type !== 'sismo' ? `${e.type === 'meteor' ? 'Chuva de meteoros' : 'Tempestade solar'} na superfície|Aqui embaixo você está protegido.` : '';
+    this.html('alert', al && `<b>${al.split('|')[0]}</b><span>${al.split('|')[1]}</span>`); $('alert').hidden = !al;
+    $('vig').style.opacity = clamp(Math.max((30 - p.o2) / 30, (35 - p.hp) / 35, (12 - p.en) / 20), 0, 1).toFixed(2);
+  },
+
+  goal() {
+    if (inCave()) return caveGoal();
+    const nx = nextSite(); let sub = nx ? `<p class="sub">Missão Aurora: ${sitesFound()} de ${SITES.length} locais. Siga o losango azul no radar.</p>` : ''; sub = signalSub() || sub;
+    const S = G.S, s = SYSTEMS.find((q) => !S.sys[q.id]), n = SYSTEMS.filter((q) => S.sys[q.id]).length, head = `<small>Nave: ${n} de ${SYSTEMS.length} sistemas</small>`;
+    if (!s) return head + '<b>Entre na nave e decole</b>' + sub;
+    const miss = Object.keys(s.cost).filter((k) => owned(k) < s.cost[k]), part = miss.find((k) => ITEMS[k].part);
+    const tip = !miss.length ? 'Você já tem tudo. Volte para a nave.' : part && (miss.length === 1 || part === 'filtro') ? `${ITEMS[part].n}: siga o sinal laranja no radar.` : { vida: '', energia: 'O silício é verde e fica mais longe da nave.', casco: 'O titânio é roxo e fica longe da nave. Construa um abrigo no caminho.', nav: '', motor: 'O bico caiu na borda da região. Leve cilindros de O₂.', comb: 'As crateras azuis do radar têm gelo.' }[s.id];
+    const chips = Object.entries(s.cost).map(([k, q]) => { const h = Math.min(owned(k), q); return `<span class="chip ${h >= q ? 'ok' : ''}" title="${ITEMS[k].n}"><img src="${ART.icon[k]}" alt="${ITEMS[k].n}"><b>${h}/${q}</b></span>`; }).join('');
+    return head + `<b>Consertar: ${s.n}</b><span class="chips">${chips}</span>${tip ? `<p>${tip}</p>` : ''}${sub}`;
+  },
+
+  toast(m, img) { const d = document.createElement('div'); d.textContent = Pad.txt(m); if (img) { const i = new Image(); i.src = img; i.alt = ''; d.prepend(i); d.className = 'feat'; } const t = $('toasts'); t.append(d); while (t.children.length > 3) t.firstChild.remove(); setTimeout(() => d.remove(), 3600); },
+  saved() { const s = $('saved'); s.classList.remove('on'); void s.offsetWidth; s.classList.add('on'); },
+
+  show(html, cls) { const m = $('modal'); m.className = cls || ''; m.innerHTML = Pad.txt(html); m.hidden = false; const b = m.querySelector('[data-focus]'); if (b) b.focus({ preventScroll: true }); },
+  open(name) {
+    if (G.mode !== 'play') return; G.panel = name; G.keys.clear(); G.mouse = false; G.drilling = false; SFX.drill(false); this.render();
+  },
+  close() { G.panel = null; $('modal').hidden = true; },
+  render() {
+    const old = $('modal').querySelector('.panel'), top = old ? old.scrollTop : 0;
+    this.show({ ship: () => this.ship(), craft: () => this.craft(), pause: () => this.pause(), diff: () => this.diff(), intro: introPanel, site: () => this.site(), mark: markPanel, base: basePanel, feats: featPanel, guide: guidePanel, logs: () => this.logs() }[G.panel]()); const n = $('modal').querySelector('.panel'); if (n) n.scrollTop = top;
+  },
+
+  site() {
+    const { i, first } = G.log, s = SITES[i], plan = s.plan && RECIPES.find((r) => r.id === s.plan), next = nextSite();
+    const got = Object.entries(s.give).map(([k, n]) => `<span class="chip"><img src="${ART.icon[k]}" alt="">${ITEMS[k].n} <b>${n}</b></span>`).join('');
+    return `<section class="panel small log" role="dialog" aria-label="${s.n}"><h2>${s.n}</h2><div class="diary"><b>${s.day}</b>${s.log.map((t) => `<p>${t}</p>`).join('')}</div>
+      ${plan ? `<div class="plan"><img src="${ART.icon[plan.id]}" alt=""><div><h3>Projeto: ${plan.n}</h3><p>${plan.d}. ${G.S.rover ? 'Instale na nave, em Fabricar.' : 'Construa o carro lunar para usar.'}</p></div></div>` : ''}
+      ${first ? `<div class="chips got">${got}</div><p>${next ? 'O diário indica outro local. O sinal já está no radar.' : 'Você encontrou todos os locais da Aurora. Os diários voltam com você para a Terra.'}</p>` : ''}
+      <button class="go" data-act="close" data-focus>Fechar</button></section>`;
+  },
+  logs() {
+    const done = SITES.filter(siteDone);
+    return `<section class="panel" role="dialog" aria-label="Diários"><header><h2>Diários</h2><span>Aurora: ${done.length} de ${SITES.length}</span><button class="x" data-act="close" data-focus>Fechar</button></header>${done.map((s) => `<div class="diary"><h3>${s.n}</h3><b>${s.day}</b>${s.log.map((t) => `<p>${t}</p>`).join('')}</div>`).join('') || '<p>Nada da Aurora por enquanto. Conserte o suporte de vida e siga o losango azul no radar.</p>'}${MARKS.slice(0, G.S.marks).map((m) => `<div class="diary sig"><h3>${m.n}</h3>${m.log.map((t) => `<p>${t}</p>`).join('')}</div>`).join('')}</section>`;
+  },
+
+  ship() {
+    const S = G.S, done = SYSTEMS.filter((s) => S.sys[s.id]).length;
+    const rows = SYSTEMS.map((s) => {
+      const ok = S.sys[s.id], lock = s.needs && !S.sys[s.needs];
+      if (ok && s.id === 'energia' && S.dust > 0.12) return `<li><div><h3>${s.n}</h3><p>Painéis com ${Math.round(S.dust * 100)}% de poeira. A recarga está mais lenta.</p></div><button data-act="wipe">Limpar</button></li>`;
+      return `<li class="${ok ? 'done' : ''}"><div><h3>${s.n}</h3><p>${lock ? 'Conserte a energia antes.' : s.fx}</p>${ok ? '' : this.chips(s.cost)}</div>${ok ? '<em>Funcionando</em>' : `<button data-act="repair" data-id="${s.id}" ${canPay(s.cost) && !lock ? '' : 'disabled'}>Consertar</button>`}</li>`;
+    }).join('');
+    const sleepNote = !S.sys.casco ? 'Conserte o casco para dormir aqui.' : canSleep() ? 'Recupera saúde e pula a noite.' : 'Disponível à noite.';
+    return `<section class="panel" role="dialog" aria-label="Nave"><header><h2>Nave</h2><span>${done} de ${SYSTEMS.length} sistemas funcionando</span><button class="x" data-act="close" aria-label="Fechar">Fechar</button></header>
+      <div class="cols"><ul class="list">${rows}</ul><aside>${this.depot(S.store, 'Nave')}
+      ${S.sys.vida ? '' : `<h4>O₂ de emergência</h4><p>Restam ${Math.round(S.reserve)} unidades. Depois disso, só consertando o suporte de vida.</p>`}
+      <h4>Descanso</h4><p>${sleepNote}</p><button data-act="sleep" ${S.sys.casco && canSleep() ? '' : 'disabled'}>Dormir até amanhecer</button>
+      <h4>Traje</h4><p>Melhorias são feitas aqui ou numa oficina da base.</p><button data-act="open" data-id="craft">Fabricar e melhorar</button>
+      </aside></div>${allFixed() ? '<footer><button class="go" data-act="launch" data-focus>Decolar para a Terra</button>' + (canStay() ? '<button data-act="stay">Ficar na Lua e cuidar da base</button>' : '') + '</footer>' : ''}</section>`;
+  },
+  // tabela de materiais, usada na nave e na base
+  depot(D, place) {
+    const n0 = load() + (trunkNear() ? trunkLoad() : 0);
+    const mv = (k, d, txt) => `<button data-act="${d > 0 ? 'take' : 'put'}" data-id="${k}" data-rep aria-label="${txt} ${ITEMS[k].n}" title="${txt} ${ITEMS[k].n}" ${canMove(k, d) ? '' : 'disabled'}>${d > 0 ? '→' : '←'}</button>`;
+    const store = RAW.map((k) => `<tr><th scope="row"><img src="${ART.icon[k]}" alt="">${ITEMS[k].n}</th><td>${D[k] || 0}</td><td>${mv(k, -1, 'Guardar')}${mv(k, 1, 'Pegar')}</td><td>${carried(k)}</td></tr>`).join('');
+    const spare = takeRoom(), any = RAW.some((k) => D[k] > 0);
+    return `<h4>Depósito</h4><table class="depot"><thead><tr><th scope="col">Material</th><th scope="col">${place}</th><td></td><th scope="col">Você</th></tr></thead><tbody>${store}</tbody></table>
+      <p>${spare ? (spare > 1 ? `Cabem mais ${spare}.` : 'Cabe mais 1.') : trunkNear() ? 'Mochila e baú cheios.' : 'Mochila cheia.'}${any && spare ? ' Segure a seta para levar vários.' : ''}</p><button data-act="stash" ${n0 ? '' : 'disabled'}>Guardar tudo (${n0})</button>`;
+  },
+
+  craft() {
+    const S = G.S, col = (kind, title, note) => `<div><h4>${title}</h4>${note ? `<p>${note}</p>` : ''}<ul class="list">` + RECIPES.filter((r) => r.kind === kind).map((r) => {
+      const own = r.id === 'rover' ? S.rover : S.up[r.id], here = canWork() || !(r.ship || kind === 'up'), ok = canPay(r.cost) && here;
+      return `<li class="${own ? 'done' : ''}"><img src="${ART.icon[r.id]}" alt=""><div><h3>${r.n}</h3><p>${r.ship && !here && !own ? 'Volte à nave ou a uma oficina.' : r.d}</p></div>${own ? `<em>${r.ship ? 'Construído' : 'Instalada'}</em>` : `<button data-act="craft" data-id="${r.id}" ${ok ? '' : 'disabled'}>${kind === 'struct' ? 'Construir' : 'Fabricar'}</button>${this.chips(r.cost)}`}</li>`;
+    }).join('') + '</ul></div>';
+    // melhorias do carro: só aparecem as que têm projeto encontrado
+    const cars = RECIPES.filter((r) => r.kind === 'car'), known = cars.filter((r) => hasPlan(r.id)), c = S.rover, ready = c && canWork() && roverHome();
+    const note = !sitesFound() ? 'Mais projetos estão nos locais da missão Aurora.' : !c ? 'Construa o carro lunar antes.' : !ready ? 'Traga o carro para perto da nave ou da oficina para instalar.' : known.length < cars.length ? `Faltam ${cars.length - known.length} projetos da missão Aurora.`.replace('Faltam 1 projetos', 'Falta 1 projeto') : '';
+    const car = `<div class="car"><h4>Melhorias do carro</h4>${note ? `<p>${note}</p>` : ''}<ul class="list">${known.map((r) => `<li class="${c && c.up[r.id] ? 'done' : ''}"><img src="${ART.icon[r.id]}" alt=""><div><h3>${r.n}</h3><p>${r.d}</p></div>${c && c.up[r.id] ? '<em>No carro</em>' : `<button data-act="craft" data-id="${r.id}" ${ready && canPay(r.cost) ? '' : 'disabled'}>Instalar</button>${this.chips(r.cost)}`}</li>`).join('')}</ul></div>`;
+    return `<section class="panel wide" role="dialog" aria-label="Fabricar"><header><h2>Fabricar</h2><span>${inShip() ? 'Usando a mochila e o depósito da nave' : depot() ? 'Usando a mochila e o depósito da base' : 'Usando só a mochila'}</span><button class="x" data-act="close">Fechar</button></header>
+      <div class="tri"><div>${col('item', 'Suprimentos')}${car}</div>${col('struct', 'Estruturas')}${col('up', 'Melhorias do traje', canWork() ? '' : 'Volte à nave ou a uma oficina para instalar.')}</div></section>`;
+  },
+
+  KEYS: '<dl class="keys"><dt>W A S D</dt><dd>Andar</dd><dt>E</dt><dd>Interagir (segure para minerar)</dd><dt>Espaço</dt><dd>Saltar. No carro com broca, segure para minerar</dd><dt>R</dt><dd>Consertar o traje (segure)</dd><dt>C</dt><dd>Fabricar (inclui o carro lunar)</dd><dt>1 a 4</dt><dd>Usar suprimentos</dd><dt>Esc</dt><dd>Pausar</dd></dl>',
+  // cartões de dificuldade: no menu começam um jogo novo; na pausa trocam a da partida atual
+  diff() {
+    const play = G.mode === 'play', cur = play ? G.S.diff : 'normal', s = play ? null : Save.read();
+    const cards = Object.entries(DIFFS).map(([k, v]) => `<button data-act="${play ? 'setdiff' : 'start'}" data-id="${k}" class="${k === cur ? 'cur' : ''}" ${k === cur ? 'data-focus' : ''}><b>${v.n}${play && k === cur ? ' <em>atual</em>' : ''}</b><span>${v.d}</span></button>`).join('');
+    return `<section class="panel small" role="dialog" aria-label="Dificuldade"><h2>${play ? 'Dificuldade' : 'Novo jogo'}</h2>${s ? `<p class="warn">Escolher uma dificuldade apaga o jogo salvo (dia ${Math.floor(s.time / CYCLE) + 1}).</p>` : ''}<div class="diffs">${cards}</div>${play ? '<p>A troca vale a partir de agora.</p>' : '<p>Você pode trocar depois, na pausa.</p>'}<button data-act="${play ? 'open' : 'menu'}" data-id="pause">Voltar</button></section>`;
+  },
+  pause() {
+    return `<section class="panel small pausa" role="dialog" aria-label="Pausa"><h2>Pausa</h2>${Touch.on ? Touch.help() : Pad.on ? Pad.help() : this.KEYS}<p>O jogo salva sozinho quando você está na nave ou em um abrigo.</p><button class="go" data-act="close" data-focus>Continuar</button><div class="vols">${[['m', 'Música'], ['s', 'Efeitos']].map(([k, n]) => `<label>${n}<input type="range" min="0" max="10" step="1" value="${SFX.vol[k]}" data-vol="${k}"></label>`).join('')}<button data-act="mute">${SFX.muted ? 'Ligar o som' : 'Desligar o som'}</button></div><div class="duo"><button data-act="guide">Guia</button><button data-act="open" data-id="diff">Dificuldade: ${DIFFS[G.S.diff].n}</button><button data-act="open" data-id="logs">Diários e mensagens (${sitesFound() + G.S.marks})</button><button data-act="feats">Conquistas (${featCount()} de ${FEATS.length})</button></div>${canFull() ? '<button data-act="full">Tela cheia</button>' : ''}${tutOn() ? '<button data-act="skiptut">Pular tutorial</button>' : ''}<button data-act="menu">Sair para o menu</button></section>`;
+  },
+  title() {
+    document.body.classList.remove('playing'); G.mode = 'title'; if (G.SW) G.W = G.SW; const s = Save.read();
+    this.show(`<div class="home"><h1>Lost in<br>Moon</h1><p>Sobreviva na Lua. Conserte a nave. Volte para casa.</p><nav>${s ? `<button class="go" data-act="continue" data-focus>Continuar (dia ${Math.floor(s.time / CYCLE) + 1}${s.diff && s.diff !== 'normal' ? ', ' + DIFFS[s.diff].n.toLowerCase() : ''})</button>` : ''}<button class="${s ? '' : 'go'}" data-act="new">Novo jogo</button><button data-act="guide">Guia</button><button data-act="feats">Conquistas e finais</button>${canFull() ? '<button data-act="full">Tela cheia</button>' : ''}</nav></div>`, 'clear');
+  },
+  dead(cause) {
+    document.body.classList.remove('playing');
+    setTimeout(() => { if (G.mode === 'dead') this.show(`<section class="panel small" role="dialog" aria-label="Fim"><h2>Você não resistiu</h2><p>${DEATHS[cause]} Você chegou ao dia ${dayNum()}.</p><button class="go" data-act="continue" data-focus>Voltar ao último ponto salvo</button><button data-act="menu">Sair para o menu</button></section>`); }, 2400);
+  },
+  end() {
+    document.body.classList.remove('playing'); setTimeout(() => { if (G.mode === 'end' && $('modal').hidden) this.show(endPanel(), 'clear'); }, G.ending === 'ficar' ? 3500 : 6500);
+  },
+
+  boot(state, intro) {
+    this.show('<div class="home"><p>Preparando a superfície da Lua…</p></div>', 'clear');
+    setTimeout(() => { startGame(state); this.close(); if (intro) { save(); this.open('intro'); } }, 60);
+  },
+  act(a, id) {
+    switch (a) {
+      case 'new': this.show(this.diff(), 'clear'); return;
+      case 'start': this.boot(newState(Save.read() ? (Math.random() * 1e9) | 0 : G.W.seed, id), true); return;
+      case 'setdiff': G.S.diff = id; noteDiff(id); SFX.play('craft'); this.open('pause'); return;
+      case 'continue': { const s = Save.read(); if (s) this.boot(s); else this.title(); return; }
+      case 'menu': if (G.mode === 'play' && G.S && inShip()) save(); this.close(); SFX.drill(false); this.title(); return;
+      case 'close': this.close(); return;
+      case 'feats': if (G.mode === 'play') this.open('feats'); else this.show(featPanel(), G.mode === 'end' ? '' : 'clear'); return;
+      case 'guide': if (G.mode === 'play') this.open('guide'); else this.show(guidePanel(), 'clear'); return;
+      case 'full': fullScreen(); return;
+      case 'skiptut': skipTut(); break;
+      case 'notut': G.S.tut = -1; save(); this.close(); return;
+      case 'endback': this.show(endPanel(), 'clear'); return;
+      case 'stay': stay(); return;
+      case 'goon': goOn(); return;
+      case 'open': this.open(id); return;
+      case 'use': useItem(id); return;
+      case 'repair': repair(id); break;
+      case 'craft': craft(id); break;
+      case 'stash': stash(); break;
+      case 'wipe': wipe(G.S, MID, MID, 5); break;
+      case 'take': moveItem(id, 1); break;
+      case 'put': moveItem(id, -1); break;
+      case 'sleep': sleep(); return;
+      case 'launch': launch(); return;
+      case 'mute': SFX.toggle(); break;
+    }
+    if (G.panel) this.render();
+  },
+};
+
+addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const c = e.code; if (G.mode !== 'play') return;
+  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(c) && !G.panel) e.preventDefault();
+  if (e.repeat) return; SFX.start();
+  if (G.panel) { if (c === 'Escape' || (c === 'KeyC' && G.panel === 'craft') || (c === 'KeyE' && (G.panel === 'ship' || ['site', 'mark', 'base'].includes(G.panel)))) UI.close(); return; }
+  G.keys.add(c);
+  if (c === 'Escape') { if (G.place) G.place = null; else UI.open('pause'); }
+  else if (c === 'KeyC') { G.place = null; UI.open('craft'); }
+  else if (c === 'KeyE') pressInteract();
+  else if (c === 'Space') hop();
+  else if (/^Digit[1-4]$/.test(c)) useItem(QUICK[+c[5] - 1]);
+});
+addEventListener('keyup', (e) => G.keys.delete(e.code));
+addEventListener('blur', () => { G.keys.clear(); G.mouse = false; if (G.mode === 'play' && !G.panel) UI.open('pause'); });
+addEventListener('mouseup', () => { G.mouse = false; });
+addEventListener('pointerdown', () => SFX.start()); // o navegador só libera som depois do primeiro clique
+addEventListener('input', (e) => { const k = e.target.dataset && e.target.dataset.vol; if (!k) return; SFX.start(); SFX.setVol(k, +e.target.value); const b = document.querySelector('.vols button'); if (b) b.textContent = 'Desligar o som'; });
+addEventListener('change', (e) => { if (e.target.dataset && e.target.dataset.vol === 's') SFX.play('get'); });
+
+function frame(now) {
+  const ms = now - (frame.last || now), dt = Math.min(0.05, ms / 1000); frame.last = now;
+  if (innerWidth !== View.w || innerHeight !== View.h) { View.resize(); Touch.check(); } // alguns celulares avisam tarde que a tela virou
+  if (Touch.turn) { requestAnimationFrame(frame); return; } Quality.frame(ms);
+  step(dt); View.draw(dt); if (G.S && G.mode !== 'title') UI.hud(); requestAnimationFrame(frame);
+}
+
+addEventListener('DOMContentLoaded', () => {
+  const s = Save.read(); G.SW = G.W = makeWorld(s ? s.seed : (Math.random() * 1e9) | 0);
+  ART.init(); FX.init(); ART.initRover(); ART.initSites(); ART.initCaves(); ART.initMystery(); View.init(); UI.init();
+  View.cv.addEventListener('mousedown', (e) => { if (e.button === 0 && !Touch.on) { SFX.start(); G.mouse = true; if (!(G.S && G.S.riding)) pressInteract(); } });
+  View.cv.addEventListener('wheel', (e) => { View.zoomUser = clamp(View.zoomUser * (e.deltaY > 0 ? 0.92 : 1.08), 0.7, 1.5); }, { passive: true });
+  Touch.init(); requestAnimationFrame(frame);
+});

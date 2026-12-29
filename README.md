@@ -1,0 +1,73 @@
+# Lost in Moon
+
+Jogo de sobrevivência isométrico em 2D. Você é um astronauta preso na Lua: junte materiais, conserte a nave e volte para a Terra antes que o ar acabe.
+
+**[Jogar agora no navegador](https://joaomarcossilvadev.github.io/lost-in-moon/)**, no computador ou no celular.
+
+![Tela inicial do Lost in Moon](docs/titulo.png)
+
+## O jogo
+
+- **Sobrevivência:** cuide do oxigênio, da energia, da comida e da saúde durante o dia e a noite lunar.
+- **Nave:** recupere peças e minérios para consertar seis sistemas. O titânio é o mais raro e só aparece longe da nave.
+- **Base:** ligue painéis solares, gerador de ar, estufa e abrigo a uma central.
+- **Carro lunar:** construa o carro e melhore bateria, baú, broca, cabine e motor.
+- **Exploração:** três cavernas, os cinco locais da missão Aurora e um sinal estranho para decifrar.
+- **Perigos:** tempestades solares, meteoros, tremores, fendas, poeira e defeitos no traje.
+- **Rejogar:** três dificuldades, cinco finais e 18 conquistas.
+
+| Superfície | Base à noite | Caverna |
+|---|---|---|
+| ![Astronauta ao lado da nave danificada](docs/superficie.png) | ![Base iluminada durante a noite lunar](docs/base.png) | ![Astronauta dentro de uma caverna](docs/caverna.png) |
+
+## Controles
+
+| Ação | Teclado | Controle (Xbox) | Celular |
+|---|---|---|---|
+| Andar e dirigir | W A S D | Alavanca esquerda | Arrastar no lado esquerdo |
+| Interagir e minerar | E (segure para minerar) | X | Ação |
+| Saltar, ou usar a broca do carro | Espaço | A | Saltar ou Broca |
+| Consertar o traje | R (segure) | LB | Consertar |
+| Fabricar e construir | C | Y | Fabricar |
+| Usar suprimentos | 1 a 4 | Direcional | Tocar no item |
+| Pausar | Esc | Start | Pausar |
+
+Controles de PlayStation e Nintendo também são reconhecidos, com os nomes dos próprios botões. No celular, o jogo roda só com a tela deitada.
+
+O progresso fica salvo no navegador de cada aparelho.
+
+## Rodar no computador
+
+Não há nada para instalar ou compilar. Abra o `index.html` no navegador ou, com Python, use um servidor local:
+
+```
+python -m http.server 8123
+```
+
+Depois, abra <http://localhost:8123>.
+
+## Como o projeto é feito
+
+HTML5 Canvas e JavaScript puro, sem bibliotecas. Os desenhos, os efeitos sonoros e a música são gerados por código, sem arquivos de imagem ou áudio.
+
+| Arquivos em `js/` | Conteúdo |
+|---|---|
+| `data.js` | Balanceamento, itens, receitas e textos |
+| `game.js`, `world.js`, `terrain.js` | Regras do jogo, geração do mundo e do terreno |
+| `render.js`, `fx.js`, `space.js`, `art*.js` | Desenho, luz e efeitos |
+| `rover.js`, `base.js`, `caves.js`, `sites.js` | Carro, base, cavernas e missão Aurora |
+| `hazards.js`, `mystery.js`, `endings.js` | Perigos, sinal estranho, finais e conquistas |
+| `audio.js`, `music.js` | Efeitos sonoros e música |
+| `ui.js`, `guide.js`, `enter.js` | Painéis, tutorial e entrada na nave |
+| `pad.js`, `touch.js` | Controle de videogame e toque |
+
+Os scripts são carregados em ordem pelo `index.html` e compartilham o mesmo escopo.
+
+## Branches
+
+A `main` é a versão publicada. Nenhuma mudança é feita direto nela:
+
+1. Crie uma branch a partir da `main`: `correcao/nome-do-bug` ou `melhoria/nome-da-ideia`.
+2. Faça e teste a mudança na branch.
+3. Abra um pull request para a `main`.
+4. Depois do merge, o site é atualizado sozinho.

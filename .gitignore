@@ -1,0 +1,9 @@
+# configurações locais
+.claude/
+.vscode/
+
+# sistema e Python
+Thumbs.db
+desktop.ini
+.DS_Store
+__pycache__/
