@@ -34,7 +34,7 @@ Jogo de sobrevivência isométrico em 2D. Você é um astronauta preso na Lua: j
 
 Controles de PlayStation e Nintendo também são reconhecidos, com os nomes dos próprios botões. No celular, o jogo roda só com a tela deitada.
 
-O progresso fica salvo no navegador de cada aparelho.
+O progresso fica salvo no navegador de cada aparelho, em até três partidas. Em **Partidas salvas**, no menu, dá para guardar uma cópia em arquivo e abri-la em outro navegador ou aparelho. A cópia leva também as conquistas.
 
 ## Rodar no computador
 
@@ -60,6 +60,7 @@ HTML5 Canvas e JavaScript puro, sem bibliotecas. Os desenhos, a música e a maio
 | `hazards.js`, `mystery.js`, `endings.js` | Perigos, sinal estranho, finais e conquistas |
 | `audio.js`, `sounds.js`, `music.js` | Efeitos sonoros, sons gravados e música |
 | `ui.js`, `guide.js`, `enter.js` | Painéis, tutorial e entrada na nave |
+| `saves.js` | Partidas salvas e cópia em arquivo |
 | `pad.js`, `touch.js` | Controle de videogame e toque |
 
 Os scripts são carregados em ordem pelo `index.html` e compartilham o mesmo escopo.

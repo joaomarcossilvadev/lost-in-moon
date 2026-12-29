@@ -7,7 +7,7 @@ const VITALS = [['o2', 'Oxigênio', maxO2, 25], ['en', 'Energia', maxEn, 20], ['
 const VERSION = +new URL(document.currentScript.src).searchParams.get('v') || 0;
 
 const UI = {
-  newer: 0, asked: 0,
+  newer: 0, asked: 0, into: 0, // into = espaço em que o jogo novo vai ficar
   // pergunta ao site se já saiu uma versão mais nova que a aberta (sem internet ou direto do arquivo, não faz nada)
   checkVersion() {
     if (!location.protocol.startsWith('http') || (this.asked && Date.now() - this.asked < 60000)) return; this.asked = Date.now();
@@ -159,16 +159,16 @@ const UI = {
   KEYS: '<dl class="keys"><dt>W A S D</dt><dd>Andar</dd><dt>E</dt><dd>Interagir (segure para minerar)</dd><dt>Espaço</dt><dd>Saltar. No carro com broca, segure para minerar</dd><dt>R</dt><dd>Consertar o traje (segure)</dd><dt>C</dt><dd>Fabricar (inclui o carro lunar)</dd><dt>1 a 4</dt><dd>Usar suprimentos</dd><dt>Esc</dt><dd>Pausar</dd></dl>',
   // cartões de dificuldade: no menu começam um jogo novo; na pausa trocam a da partida atual
   diff() {
-    const play = G.mode === 'play', cur = play ? G.S.diff : 'normal', s = play ? null : Save.read();
+    const play = G.mode === 'play', cur = play ? G.S.diff : 'normal', s = play ? null : Save.peek(this.into);
     const cards = Object.entries(DIFFS).map(([k, v]) => `<button data-act="${play ? 'setdiff' : 'start'}" data-id="${k}" class="${k === cur ? 'cur' : ''}" ${k === cur ? 'data-focus' : ''}><b>${v.n}${play && k === cur ? ' <em>atual</em>' : ''}</b><span>${v.d}</span></button>`).join('');
-    return `<section class="panel small" role="dialog" aria-label="Dificuldade"><h2>${play ? 'Dificuldade' : 'Novo jogo'}</h2>${s ? `<p class="warn">Escolher uma dificuldade apaga o jogo salvo (dia ${Math.floor(s.time / CYCLE) + 1}).</p>` : ''}<div class="diffs">${cards}</div>${play ? '<p>A troca vale a partir de agora.</p>' : '<p>Você pode trocar depois, na pausa.</p>'}<button data-act="${play ? 'open' : 'menu'}" data-id="pause">Voltar</button></section>`;
+    return `<section class="panel small" role="dialog" aria-label="Dificuldade"><h2>${play ? 'Dificuldade' : 'Novo jogo'}</h2>${s ? `<p class="warn">Escolher uma dificuldade apaga a ${saveName(this.into)}${s.bad ? '' : ` (dia ${saveDay(s)})`}.</p>` : ''}<div class="diffs">${cards}</div>${play ? '<p>A troca vale a partir de agora.</p>' : '<p>Você pode trocar depois, na pausa.</p>'}<button data-act="${play ? 'open' : 'menu'}" data-id="pause">Voltar</button></section>`;
   },
   pause() {
     return `<section class="panel small pausa" role="dialog" aria-label="Pausa"><h2>Pausa</h2>${Touch.on ? Touch.help() : Pad.on ? Pad.help() : this.KEYS}<p>O jogo salva sozinho quando você está na nave ou em um abrigo.</p><button class="go" data-act="close" data-focus>Continuar</button><div class="vols">${[['m', 'Música'], ['s', 'Efeitos']].map(([k, n]) => `<label>${n}<input type="range" min="0" max="10" step="1" value="${SFX.vol[k]}" data-vol="${k}"></label>`).join('')}<button data-act="mute">${SFX.muted ? 'Ligar o som' : 'Desligar o som'}</button></div><div class="duo"><button data-act="guide">Guia</button><button data-act="open" data-id="diff">Dificuldade: ${DIFFS[G.S.diff].n}</button><button data-act="open" data-id="logs">Diários e mensagens (${sitesFound() + G.S.marks})</button><button data-act="feats">Conquistas (${featCount()} de ${FEATS.length})</button><button data-act="gfx">Imagem: ${Quality.NAMES[Quality.pref]}</button>${canFull() ? '<button data-act="full">Tela cheia</button>' : ''}${tutOn() ? '<button data-act="skiptut">Pular tutorial</button>' : ''}</div><button data-act="menu">Sair para o menu</button></section>`;
   },
   title() {
-    this.checkVersion(); document.body.classList.remove('playing'); G.mode = 'title'; if (G.SW) G.W = G.SW; const s = Save.read();
-    this.show(`<div class="home"><h1>Lost in<br>Moon</h1><p>Sobreviva na Lua. Conserte a nave. Volte para casa.</p><nav>${this.newer ? `<button class="go" data-act="update">Atualizar o jogo (versão ${this.newer})</button>` : ''}${s ? `<button class="go" data-act="continue" data-focus>Continuar (dia ${Math.floor(s.time / CYCLE) + 1}${s.diff && s.diff !== 'normal' ? ', ' + DIFFS[s.diff].n.toLowerCase() : ''})</button>` : ''}<button class="${s ? '' : 'go'}" data-act="new">Novo jogo</button><button data-act="guide">Guia</button><button data-act="feats">Conquistas e finais</button>${canFull() ? '<button data-act="full">Tela cheia</button>' : ''}</nav><small>Versão ${VERSION}</small></div>`, 'clear');
+    this.checkVersion(); document.body.classList.remove('playing'); G.mode = 'title'; if (G.SW) G.W = G.SW; const s = Save.read() || Save.toLast(), many = Save.all().some((q) => q);
+    this.show(`<div class="home"><h1>Lost in<br>Moon</h1><p>Sobreviva na Lua. Conserte a nave. Volte para casa.</p><nav>${this.newer ? `<button class="go" data-act="update">Atualizar o jogo (versão ${this.newer})</button>` : ''}${s ? `<button class="go" data-act="continue" data-focus>Continuar (dia ${saveDay(s)}${s.diff && s.diff !== 'normal' ? ', ' + DIFFS[s.diff].n.toLowerCase() : ''})</button>` : ''}<button class="${s ? '' : 'go'}" data-act="new">Novo jogo</button><button data-act="saves">${many ? 'Partidas salvas' : 'Abrir partida salva'}</button><button data-act="guide">Guia</button><button data-act="feats">Conquistas e finais</button>${canFull() ? '<button data-act="full">Tela cheia</button>' : ''}</nav><small>Versão ${VERSION}</small></div>`, 'clear');
   },
   dead(cause) {
     document.body.classList.remove('playing');
@@ -180,12 +180,15 @@ const UI = {
 
   boot(state, intro) {
     this.show('<div class="home"><p>Preparando a superfície da Lua…</p></div>', 'clear');
-    setTimeout(() => { startGame(state); this.close(); if (intro) { save(); this.open('intro'); } }, 60);
+    setTimeout(() => {
+      try { startGame(state); } catch (e) { console.error(e); this.title(); this.toast('Não foi possível abrir esta partida.'); return; }
+      this.close(); if (intro) { save(); this.open('intro'); }
+    }, 60);
   },
   act(a, id) {
+    if (G.mode === 'title' && savesAct(a, id)) return;
     switch (a) {
-      case 'new': this.show(this.diff(), 'clear'); return;
-      case 'start': this.boot(newState(Save.read() ? (Math.random() * 1e9) | 0 : G.W.seed, id), true); return;
+      case 'start': { const seed = Save.all().some((q) => q) ? (Math.random() * 1e9) | 0 : G.W.seed; Save.slot = this.into; this.boot(newState(seed, id), true); return; }
       case 'setdiff': G.S.diff = id; noteDiff(id); SFX.play('craft'); this.open('pause'); return;
       case 'continue': { const s = Save.read(); if (s) this.boot(s); else this.title(); return; }
       case 'menu': if (G.mode === 'play' && G.S && inShip()) save(); this.close(); SFX.drill(false); this.title(); return;
@@ -248,7 +251,7 @@ function frame(now) {
 }
 
 addEventListener('DOMContentLoaded', () => {
-  const s = Save.read(); G.SW = G.W = makeWorld(s ? s.seed : (Math.random() * 1e9) | 0);
+  const s = Save.toLast(); G.SW = G.W = makeWorld(s ? s.seed : (Math.random() * 1e9) | 0);
   ART.init(); FX.init(); ART.initRover(); ART.initSites(); ART.initCaves(); ART.initMystery(); View.init(); Quality.init(); UI.init();
   View.cv.addEventListener('mousedown', (e) => { if (e.button === 0 && !Touch.on) { SFX.start(); G.mouse = true; if (!(G.S && G.S.riding)) pressInteract(); } });
   View.cv.addEventListener('wheel', (e) => { View.zoomUser = clamp(View.zoomUser * (e.deltaY > 0 ? 0.92 : 1.08), 0.7, 1.5); }, { passive: true });

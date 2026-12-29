@@ -128,12 +128,16 @@ aside { display: grid; gap: 6px; align-content: start; } aside h4 { margin: 10px
 .manual .grid li { align-items: start; } .manual .grid p { font-size: 15px; line-height: 1.4; }
 .diffs { display: grid; gap: 8px; } .diffs button { display: grid; gap: 2px; text-align: left; padding: 11px 14px; } .diffs b { font-size: 18px; } .diffs em { font-style: normal; font-size: 13px; color: #8be8a6; } .diffs span { font-weight: 400; font-size: 14px; color: #c3c7d2; } .diffs .cur { border-color: var(--orange); }
 .panel .warn { color: #ff9d86; }
+/* partidas salvas */
+.saves { width: min(760px, 94vw); } .slots { list-style: none; padding: 0; display: grid; gap: 8px; } .slot { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 92px; background: #171b26; border: 1px solid #262c3a; border-radius: 4px; padding: 12px 16px; } .slot.vazia { background: none; border-style: dashed; }
+.slot h3 { font-size: 18px; } .slot p { font-size: 14px; } .slot .acts { display: flex; gap: 8px; flex: none; } .slot .del { background: #8f2712; border-color: #c2452a; } .pips { display: flex; gap: 4px; margin: 5px 0 6px; } .pips i { width: 26px; height: 7px; border-radius: 2px; background: #2f3647; } .pips .on { background: #74f29a; }
+.saves > .note { background: #1d2a26; color: #c9f3d6; border-radius: 4px; padding: 8px 12px; margin-bottom: 10px; } .saves > .note.warn { background: #3a1d16; color: #ffc4b4; } .saves > p { margin-bottom: 10px; } .saves footer button { font-size: 16px; padding: 10px; } .saves .hint { font-size: 14px; margin: 10px 0 0; }
 
 /* abertura e final */
-.home { justify-self: start; align-self: center; padding: 0 7vw; max-width: 680px; display: grid; gap: 20px; }
-.home h1 { font-size: clamp(54px, 9.5vw, 132px); line-height: .88; font-weight: 700; font-stretch: 75%; letter-spacing: -.02em; }
+.home { justify-self: start; align-self: center; padding: 12px 7vw; max-width: 680px; max-height: 100%; overflow: auto; display: grid; gap: clamp(10px, 2.4vh, 20px); }
+.home h1 { font-size: clamp(54px, min(9.5vw, 15vh), 132px); line-height: .88; font-weight: 700; font-stretch: 75%; letter-spacing: -.02em; }
 .home p { font-size: 19px; color: #d3d5dc; max-width: 34ch; }
-.home > small { color: #f4f1ea; font-size: 14px; text-shadow: 0 0 6px #06070b, 0 0 3px #06070b; } .home nav { display: grid; gap: 10px; justify-items: start; } .home nav button { min-width: 230px; padding: 13px 20px; font-size: 17px; text-align: left; }
+.home > small { color: #f4f1ea; font-size: 14px; text-shadow: 0 0 6px #06070b, 0 0 3px #06070b; } .home nav { display: grid; gap: 10px; justify-items: start; } .home nav button { min-width: 230px; padding: clamp(9px, 1.8vh, 13px) 20px; font-size: 17px; text-align: left; }
 
 .fim { gap: 16px; } .fim h1 { font-size: clamp(44px, 6.4vw, 88px); line-height: .92; } .fim small { font-size: 16px; color: #ffb27a; } .fim p { max-width: 44ch; } .fim .nums { font-size: 15px; color: #aeb3c0; } .fim .chip { background: rgba(9, 11, 17, .84); }
 #toasts .feat { display: flex; align-items: center; gap: 8px; background: #ffd98a; padding: 4px 14px 4px 6px; } #toasts .feat img { width: 32px; height: 32px; background: #10131b; border-radius: 4px; }

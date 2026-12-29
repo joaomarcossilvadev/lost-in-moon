@@ -58,7 +58,9 @@ function hurt(n, cause) {
   p.hp = 0; G.mode = 'dead'; noteDeath(); G.drilling = false; SFX.drill(false); SFX.play('hurt'); G.place = null; UI.dead(cause);
 }
 
-function save(show) { if (Save.write(G.S) && show) UI.saved(); }
+function save(show) {
+  if (Save.write(G.S)) { G.noSave = false; if (show) UI.saved(); } else if (!G.noSave) { G.noSave = true; UI.toast('Não foi possível salvar. O armazenamento do navegador está cheio ou bloqueado.'); }
+}
 
 function startGame(state) {
   state.sites = state.sites || {}; if (state.rover) { state.rover.up = state.rover.up || {}; state.rover.bag = state.rover.bag || {}; }
