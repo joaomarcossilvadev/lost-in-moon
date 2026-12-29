@@ -52,7 +52,7 @@ const UI = {
     for (const k of QUICK) { const n = S.inv[k] || 0; if (this.cache['c' + k] !== n) { this.cache['c' + k] = n; $('q-' + k).textContent = n; $('q-' + k).parentElement.classList.toggle('none', !n); } }
     this.html('bag', `<span class="cap">Mochila <b>${load()}/${cap()}</b></span>` + (trunkNear() ? `<span class="cap">Baú <b>${trunkLoad()}/${CFG.rover.trunk}</b></span>` : '') + baseHud() + Object.keys(ITEMS).filter((k) => !QUICK.includes(k) && S.inv[k]).map((k) => `<span title="${ITEMS[k].n}"><img src="${ART.icon[k]}" alt="${ITEMS[k].n}">${S.inv[k]}</span>`).join(''));
     const nt = nightAt(S.time); this.set('clock', `Dia ${dayNum()}, ${inCave() ? 'caverna' : nt > 0.5 ? 'noite' : S.time % CYCLE > 128 ? 'anoitecendo' : 'sol'}`);
-    this.html('goal', this.goal()); this.html('pins', this.pins()); this.html('tut', tutCard()); tutHud(); radioHud(); mapHud(); Touch.hud(); const ft = faultHud(); this.html('fault', ft); $('fault').hidden = !ft;
+    this.html('goal', this.goal()); this.html('pins', this.pins()); this.html('tut', tutCard()); tutHud(); radioHud(); mapHud(); regionHud(); Touch.hud(); const ft = faultHud(); this.html('fault', ft); $('fault').hidden = !ft;
     const e = G.event, cv = inCave(); let al = '';
     if (e && e.type === 'sismo') al = e.t < 0 ? `Terremoto lunar em ${Math.ceil(-e.t)} s|O chão vai rachar. Fique atento às linhas vermelhas.` : 'Terremoto lunar|Saia de cima das linhas vermelhas. Salte para cruzar as fendas.';
     else if (e) al = e.type === 'meteor' ? (e.t < 0 ? `Chuva de meteoros em ${Math.ceil(-e.t)} s|Fuja dos círculos vermelhos no chão.` : inside() ? 'Chuva de meteoros|Você está protegido. Espere passar.' : 'Chuva de meteoros|Continue andando e evite os círculos vermelhos.') : (e.t < 0 ? `Tempestade solar em ${Math.ceil(-e.t)} s|Corra para a nave ou para um abrigo.` : S.sys.casco && inShip() || nearStruct('abrigo', 2.7) || inCabin() ? 'Tempestade solar|Você está protegido. Espere passar.' : inShip() ? 'Tempestade solar|O casco furado só bloqueia parte da radiação.' : 'Tempestade solar|A radiação está ferindo você. Procure abrigo.');
@@ -118,7 +118,7 @@ const UI = {
   depot(D, place) {
     const n0 = load() + (trunkNear() ? trunkLoad() : 0);
     const mv = (k, d, txt) => `<button data-act="${d > 0 ? 'take' : 'put'}" data-id="${k}" data-rep aria-label="${txt} ${ITEMS[k].n}" title="${txt} ${ITEMS[k].n}" ${canMove(k, d) ? '' : 'disabled'}>${d > 0 ? '→' : '←'}</button>`;
-    const store = RAW.map((k) => `<tr><th scope="row"><img src="${ART.icon[k]}" alt="">${ITEMS[k].n}</th><td>${D[k] || 0}</td><td>${mv(k, -1, 'Guardar')}${mv(k, 1, 'Pegar')}</td><td>${carried(k)}</td></tr>`).join('');
+    const store = RAW.filter((k) => !RARE.includes(k) || D[k] || carried(k)).map((k) => `<tr><th scope="row"><img src="${ART.icon[k]}" alt="">${ITEMS[k].n}</th><td>${D[k] || 0}</td><td>${mv(k, -1, 'Guardar')}${mv(k, 1, 'Pegar')}</td><td>${carried(k)}</td></tr>`).join('');
     const spare = takeRoom(), any = RAW.some((k) => D[k] > 0);
     return `<h4>Depósito</h4><table class="depot"><thead><tr><th scope="col">Material</th><th scope="col">${place}</th><td></td><th scope="col">Você</th></tr></thead><tbody>${store}</tbody></table>
       <p>${spare ? (spare > 1 ? `Cabem mais ${spare}.` : 'Cabe mais 1.') : trunkNear() ? 'Mochila e baú cheios.' : 'Mochila cheia.'}${any && spare ? ' Segure a seta para levar vários.' : ''}</p><button data-act="stash" ${n0 ? '' : 'disabled'}>Guardar tudo (${n0})</button>`;
@@ -143,7 +143,7 @@ const UI = {
     const group = (kind, title) => `<h4>${title}</h4><div class="recs">${RECIPES.filter((r) => r.kind === kind).map((r) => (known(r) ? tile(r) : '<div class="rec lock" title="O projeto está num local da missão Aurora"><span>?</span><b>Projeto perdido</b></div>')).join('')}</div>`;
     const q = this.recState(sel), pin = S.pins.includes(sel.id), verb = sel.kind === 'struct' ? 'Construir' : sel.kind === 'item' ? 'Fabricar' : 'Instalar';
     const need = Object.entries(sel.cost).map(([k, n]) => { const h = Math.min(have(k), 99); return `<li class="${h >= n ? 'ok' : ''}"><img src="${ART.icon[k]}" alt=""><b>${h}/${n}</b><span>${ITEMS[k].n}</span></li>`; }).join('');
-    const stock = RAW.filter((k) => k !== 'cristal' || have(k)).map((k) => `<span title="${ITEMS[k].n}"><img src="${ART.icon[k]}" alt="${ITEMS[k].n}">${have(k)}</span>`).join('');
+    const stock = RAW.filter((k) => !RARE.includes(k) || have(k)).map((k) => `<span title="${ITEMS[k].n}"><img src="${ART.icon[k]}" alt="${ITEMS[k].n}">${have(k)}</span>`).join('');
     return `<section class="panel wide" role="dialog" aria-label="Fabricar"><header><h2>Fabricar</h2><div class="stock">${stock}</div><button class="x" data-act="close">Fechar</button></header>
       <div class="craft"><div>${group('item', 'Suprimentos')}${group('struct', 'Estruturas')}${group('up', 'Traje')}${group('car', 'Carro')}</div>
       <aside class="recipe"><img src="${ART.icon[sel.id]}" alt=""><h3>${sel.n}</h3><p>${sel.d}</p>${q.own ? '<em>✓ Pronto</em>' : `<ul class="need">${need}</ul>${q.why ? `<p class="warn">${q.why}</p>` : ''}<button class="go" data-act="craft" data-id="${sel.id}" ${q.ok ? '' : 'disabled'}>${verb}</button><button data-act="pin" data-id="${sel.id}" class="${pin ? 'on' : ''}" aria-pressed="${pin}">${this.PIN}${pin ? 'Desfixar' : 'Fixar na tela'}</button>`}</aside></div></section>`;
@@ -260,7 +260,7 @@ function frame(now) {
 
 addEventListener('DOMContentLoaded', () => {
   const s = Save.toLast(); G.SW = G.W = makeWorld(s ? s.seed : (Math.random() * 1e9) | 0);
-  ART.init(); FX.init(); ART.initRover(); ART.initSites(); ART.initCaves(); ART.initMystery(); ART.initMap(); ART.initFarm(); View.init(); Quality.init(); UI.init();
+  ART.init(); FX.init(); ART.initRover(); ART.initSites(); ART.initCaves(); ART.initMystery(); ART.initMap(); ART.initFarm(); ART.initRegions(); View.init(); Quality.init(); UI.init();
   View.cv.addEventListener('mousedown', (e) => { if (e.button === 0 && !Touch.on) { SFX.start(); G.mouse = true; if (!(G.S && G.S.riding)) pressInteract(); } });
   View.cv.addEventListener('wheel', (e) => { View.zoomUser = clamp(View.zoomUser * (e.deltaY > 0 ? 0.92 : 1.08), 0.7, 1.5); }, { passive: true });
   Touch.init(); requestAnimationFrame(frame);

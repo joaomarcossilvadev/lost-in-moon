@@ -53,7 +53,7 @@ const DUST = ['#8d8b8a', '#b5b0a6', '#6a6a72'];
 
 function hurt(n, cause) {
   const p = G.S.p; if (G.mode !== 'play') return;
-  p.hp -= n * diff().dmg; if (p.hp > 0) { if (['meteoro', 'pedra', 'fenda'].includes(cause) && Math.random() < 0.4) setFault(); return; }
+  p.hp -= n * diff().dmg * armour(cause); if (p.hp > 0) { if (['meteoro', 'pedra', 'fenda'].includes(cause) && Math.random() < 0.4) setFault(); return; }
   if (G.S.riding) leaveRover(true); if (G.cut) endCut();
   p.hp = 0; G.mode = 'dead'; noteDeath(); G.drilling = false; SFX.drill(false); SFX.play('hurt'); G.place = null; UI.dead(cause);
 }
@@ -64,7 +64,7 @@ function save(show) {
 
 function startGame(state) {
   state.sites = state.sites || {}; if (state.rover) { state.rover.up = state.rover.up || {}; state.rover.bag = state.rover.bag || {}; }
-  if (!DIFFS[state.diff]) state.diff = 'normal'; state.caves = state.caves || {}; state.cracks = state.cracks || []; if (!FAULTS[state.fault]) state.fault = null; state.wear = state.wear ?? state.time + 150; state.marks = state.marks || 0; state.off = state.off || {}; state.deaths = state.deaths ?? 1; state.easiest = state.easiest ?? state.diff; state.tut = state.tut ?? -1; state.tips = state.tips || {}; state.made = state.made || {}; state.pins = (state.pins || []).filter((k) => RECIPES.some((r) => r.id === k)); if (!radioOk(state.radio)) state.radio = newRadio(); loadWorld(state); if (!seenOk(state.seen)) state.seen = seenFrom(state); if (!flagOk(state.flag)) state.flag = null; const found = loadFarm(state); // jogo antigo: mortes desconhecidas
+  if (!DIFFS[state.diff]) state.diff = 'normal'; state.caves = state.caves || {}; state.cracks = state.cracks || []; if (!FAULTS[state.fault]) state.fault = null; state.wear = state.wear ?? state.time + 150; state.marks = state.marks || 0; state.off = state.off || {}; state.deaths = state.deaths ?? 1; state.easiest = state.easiest ?? state.diff; state.tut = state.tut ?? -1; state.tips = state.tips || {}; state.made = state.made || {}; state.pins = (state.pins || []).filter((k) => RECIPES.some((r) => r.id === k)); if (!radioOk(state.radio)) state.radio = newRadio(); loadWorld(state); if (!seenOk(state.seen)) state.seen = seenFrom(state); if (!flagOk(state.flag)) state.flag = null; const found = loadFarm(state); loadRegions(state); // jogo antigo: mortes desconhecidas
   Object.assign(G, { S: state, mode: 'play', panel: null, place: null, target: null, prog: 0, parts: [], floats: [], prints: [], scars: [], meteors: [], rings: [], flashes: [], tracks: [], anim: {}, event: null, quake: null, quakeIn: 20, cut: null, auto: null, stayOut: false, idleT: 0, fix: 0, fixing: false, featT: 1.5, ending: null, tip: null, tutT: 0, tutAim: null, read: null, mapT: 0, safe: true, saveT: 0, lowT: 0, lowLv: 0, was: {}, lt: 0, fade: 1 });
   startMystery(); G.keys.clear(); G.mouse = false; document.getElementById('toasts').replaceChildren(); if (found) UI.toast('Havia sementes da missão Aurora embaixo de uma construção. Plante na estufa.');
   for (const n of G.SW.nodes) if (n.decor && !SITE_ART[n.type] && n.mark == null && state.structs.some((s) => dist(s.x, s.y, n.x, n.y) < STRUCTS[s.id].r + n.r + 0.2)) state.taken[n.id] = FOREVER;
@@ -137,7 +137,7 @@ function passNight() {
 }
 function placeSpot() {
   const p = G.S.p, [wx, wy] = facing(), st = STRUCTS[G.place], d = st.r + 0.95, x = p.x + wx * d, y = p.y + wy * d;
-  const ok = !baseRule(G.place, x, y) && dist(x, y, MID, MID) > 3 + st.r && crackFree(x, y, st.r + 0.6) && inBounds(x, y, inCave() ? st.r * 0.8 : 1) &&
+  const ok = !baseRule(G.place, x, y) && dist(x, y, MID, MID) > 3 + st.r && crackFree(x, y, st.r + 0.6) && ventFree(x, y, st.r + 0.8) && inBounds(x, y, inCave() ? st.r * 0.8 : 1) &&
     [...G.W.nodes, ...G.S.extra].every((n) => !isUp(n) || dist(x, y, n.x, n.y) > n.r + st.r * 0.85) &&
     G.S.structs.every((s) => dist(x, y, s.x, s.y) > STRUCTS[s.id].r + st.r + 0.15) &&
     (!G.S.rover || dist(x, y, G.S.rover.x, G.S.rover.y) > st.r + 0.8);
@@ -217,7 +217,7 @@ function finishNode(n) {
   if (n.type === 'caixa') { give('racao', 2); give(['cilindro', 'bateria', 'kit'][n.id % 3], 1); give('sucata', 2); }
   else if (n.type === 'semente') openSeed(n);
   else if (d.part) { give(n.type, 1); UI.toast(`${ITEMS[n.type].n}: recuperado. Leve para a nave.`); SFX.play('fix'); }
-  else { const b = diff().give, q = d.give[0] + ((Math.random() * (d.give[1] - d.give[0] + 1)) | 0); S.stats.mined += give(n.type, Math.max(1, b < 0 ? q - (Math.random() < -b ? 1 : 0) : q + b) + petBonus()); }
+  else { const b = diff().give, q = d.give[0] + ((Math.random() * (d.give[1] - d.give[0] + 1)) | 0); S.stats.mined += give(n.type, Math.max(1, b < 0 ? q - (Math.random() < -b ? 1 : 0) : q + b) + petBonus() + regionBonus(n)); }
   S.taken[n.id] = d.part || n.type === 'caixa' || n.type === 'semente' || n.id >= 100000 ? FOREVER : S.time + CFG.respawn * diff().respawn;
   if (n.id >= 100000) S.extra = S.extra.filter((e) => e !== n);
   burst(n.x, n.y, 16, { cols: [ITEMS[n.type] ? ITEMS[n.type].col : '#ff7a2f', '#6a6a72'], kind: 'chip', h: 0.5, r: 4, spd: 1.9, up: 2.1, life: 1.5 }); dustUp(n.x, n.y, 12, { spd: 1.3 }); flash(n.x, n.y, 60, 0.35, ITEMS[n.type] ? ITEMS[n.type].col : '#ffc070'); SFX.play('get');
@@ -284,7 +284,7 @@ function stepMove(dt) {
     const slope = (T.h(p.x + wx * 0.4, p.y + wy * 0.4) - T.h(p.x, p.y)) / 0.4;
     let v = CFG.walkSpeed * (S.up.botas ? 1.22 : 1) * clamp(1 - slope * 0.7, 0.5, 1.15);
     if (p.z > 0) v *= S.up.botas ? 1.6 : 1.35;
-    if (p.en <= 0) v *= 0.7; v *= faultMul('walk') * push1;
+    if (p.en <= 0) v *= 0.7; v *= faultMul('walk') * push1 * regionWalk();
     p.x += wx * v * dt; p.y += wy * v * dt; S.stats.dist += v * dt;
     if (p.z <= 0) {
       const a = Math.floor(G.walk / Math.PI); G.walk += v * dt * 3.1;
@@ -316,7 +316,7 @@ function hop() {
 function stepVitals(dt) {
   const S = G.S, p = S.p, cave = inCave(), night = cave ? 1 : nightAt(S.time), ship = inShip(), ab = nearStruct('abrigo', 2.7), warm = ship || ab;
   const cabin = inCabin(), dr = diff().drain; p.o2 -= dr * faultMul('o2') * CFG.o2Drain * (cabin ? CFG.rover.cabinO2 : 1) * (cave ? CAVE.o2 : 1) * (S.up.reciclador ? 0.67 : 1) * dt; p.food -= dr * CFG.foodDrain * dt;
-  let en = CFG.enDrain; if (!warm && !cabin && !cave) { en += night * CFG.nightCold; if (G.W.terrain.ice(p.x, p.y) > 0.25) en += CFG.iceCold; } if (G.drilling && !S.riding && !G.byHand) en += CFG.drillEnergy;
+  let en = CFG.enDrain; if (!warm && !cabin && !cave) { en += coldMul() * (night * CFG.nightCold + (G.reg === 'geada' ? CFG.regionCold : G.W.terrain.ice(p.x, p.y) > 0.25 ? CFG.iceCold : 0)); } if (G.drilling && !S.riding && !G.byHand) en += CFG.drillEnergy;
   p.en -= dr * faultMul('en') * en * dt;
   if (ship) {
     if (S.sys.vida) p.o2 += 28 * dt;
@@ -396,7 +396,7 @@ function step(dt) {
       }
       if (G.prog >= 1) { G.prog = 0; G.progId = null; finishNode(n); }
     } else { G.prog = 0; G.progId = null; }
-    autoShelter(dt); if (G.cut) stepCut(dt); else stepMove(dt); chargeRover(dt); stepBase(dt); stepVitals(dt); if (G.mode === 'play') stepEvent(dt); stepCracks(); stepDust(dt); if (G.mode === 'play') stepFault(dt); if (G.mode === 'play') stepMystery(dt); if (G.mode === 'play') stepRadio(dt); if (G.mode === 'play') stepMap(dt); if (G.mode === 'play') stepFeats(dt); stepMeteors(dt); stepParticles(dt);
+    autoShelter(dt); if (G.cut) stepCut(dt); else stepMove(dt); stepRegion(dt); if (G.mode !== 'play') return; chargeRover(dt); stepBase(dt); stepVitals(dt); if (G.mode === 'play') stepEvent(dt); stepCracks(); stepDust(dt); if (G.mode === 'play') stepFault(dt); if (G.mode === 'play') stepMystery(dt); if (G.mode === 'play') stepRadio(dt); if (G.mode === 'play') stepMap(dt); if (G.mode === 'play') stepFeats(dt); stepMeteors(dt); stepParticles(dt);
     if (!S.sys.casco && Math.random() < dt * 0.7) burst(MID + 0.7, MID - 0.3, 9, { cols: SPARK, kind: 'spark', h: 6.6, spd: 1.8, up: 1.1, life: 0.7, r: 1.4 });
   } else if (G.mode === 'dead') stepParticles(dt);
   else if (G.mode === 'launch') {

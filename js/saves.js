@@ -44,11 +44,11 @@ const Save = {
       if (s.v !== 1 || !num(s, ['seed', 'time']) || s.time < 0 || !obj(s.p) || !num(s.p, ['x', 'y', 'hp', 'o2', 'en', 'food'])) return err;
       const b = newState(s.seed, DIFFS[s.diff] ? s.diff : 'normal'), r = { ...b, tut: -1, ...s, diff: b.diff, p: { ...b.p, ...s.p } };
       for (const k of ['evt', 'stats']) { if (!nums(s[k] || {})) return err; r[k] = { ...b[k], ...s[k] }; }
-      if (!nums(r.inv) || !nums(r.store) || !['sys', 'up', 'taken', 'sites', 'caves', 'off', 'tips', 'made'].every((k) => obj(r[k])) || !['structs', 'extra', 'cracks', 'pins'].every((k) => Array.isArray(r[k]))) return err;
+      if (!nums(r.inv) || !nums(r.store) || !['sys', 'up', 'taken', 'sites', 'caves', 'off', 'tips', 'made', 'regs'].every((k) => obj(r[k])) || !['structs', 'extra', 'cracks', 'pins'].every((k) => Array.isArray(r[k]))) return err;
       if (!num(r, ['nid', 'reserve', 'dust', 'marks', 'wear']) || !r.structs.every((q) => obj(q) && Object.hasOwn(STRUCTS, q.id) && num(q, ['x', 'y']) && (q.store === undefined || nums(q.store)) && farmOk(q)) || !r.extra.every((q) => obj(q) && Object.hasOwn(NODES, q.type) && num(q, ['id', 'x', 'y', 'r']))) return err;
       if (!r.cracks.every((q) => obj(q) && Array.isArray(q.pts) && q.pts.every((c) => Array.isArray(c) && c.length > 1 && c.every(Number.isFinite)))) return err;
       if (r.rover && (!obj(r.rover) || !num(r.rover, ['x', 'y', 'a', 'bat']) || !nums(r.rover.bag || {}))) return err; if (r.cave !== null && !CAVES[r.cave]) return err;
-      if (!radioOk(r.radio) || (r.seen !== null && !seenOk(r.seen)) || !flagOk(r.flag) || !seedsOk(r.seeds)) return err;
+      if (!radioOk(r.radio) || (r.seen !== null && !seenOk(r.seen)) || !flagOk(r.flag) || !seedsOk(r.seeds) || !regsOk(r.regs)) return err;
       return { state: r, feitos: obj(d.feitos) ? d.feitos : {} };
     } catch { return err; }
   },

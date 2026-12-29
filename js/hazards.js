@@ -91,7 +91,7 @@ function wipe(o, x, y, h) { o.dust = 0; SFX.play('wipe'); burst(x, y, 26, { cols
 const faultMul = (k) => (G.S.fault && FAULTS[G.S.fault][k]) || 1;
 const freeFix = () => canWork() || !!nearStruct('abrigo', 2.7);
 function setFault(id) {
-  const S = G.S; if (S.fault) return; const all = Object.keys(FAULTS); S.fault = id || all[(Math.random() * all.length) | 0]; G.fix = 0;
+  const S = G.S; if (S.fault) return; const all = Object.keys(FAULTS).filter((k) => k !== 'curto' || !S.up.malha); if (id && !all.includes(id)) return; S.fault = id || all[(Math.random() * all.length) | 0]; G.fix = 0;
   SFX.play('warn'); UI.toast(`Defeito no traje: ${FAULTS[S.fault].n.toLowerCase()}.`);
 }
 function stepFault(dt) {
