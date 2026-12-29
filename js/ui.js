@@ -44,7 +44,7 @@ const UI = {
     for (const k of QUICK) { const n = S.inv[k] || 0; if (this.cache['c' + k] !== n) { this.cache['c' + k] = n; $('q-' + k).textContent = n; $('q-' + k).parentElement.classList.toggle('none', !n); } }
     this.html('bag', `<span class="cap">Mochila <b>${load()}/${cap()}</b></span>` + (trunkNear() ? `<span class="cap">Baú <b>${trunkLoad()}/${CFG.rover.trunk}</b></span>` : '') + baseHud() + Object.keys(ITEMS).filter((k) => !QUICK.includes(k) && S.inv[k]).map((k) => `<span title="${ITEMS[k].n}"><img src="${ART.icon[k]}" alt="${ITEMS[k].n}">${S.inv[k]}</span>`).join(''));
     const nt = nightAt(S.time); this.set('clock', `Dia ${dayNum()}, ${inCave() ? 'caverna' : nt > 0.5 ? 'noite' : S.time % CYCLE > 128 ? 'anoitecendo' : 'sol'}`);
-    this.html('goal', this.goal()); this.html('tut', tutCard()); tutHud(); Touch.hud(); const ft = faultHud(); this.html('fault', ft); $('fault').hidden = !ft;
+    this.html('goal', this.goal()); this.html('pins', this.pins()); this.html('tut', tutCard()); tutHud(); Touch.hud(); const ft = faultHud(); this.html('fault', ft); $('fault').hidden = !ft;
     const e = G.event, cv = inCave(); let al = '';
     if (e && e.type === 'sismo') al = e.t < 0 ? `Terremoto lunar em ${Math.ceil(-e.t)} s|O chão vai rachar. Fique atento às linhas vermelhas.` : 'Terremoto lunar|Saia de cima das linhas vermelhas. Salte para cruzar as fendas.';
     else if (e) al = e.type === 'meteor' ? (e.t < 0 ? `Chuva de meteoros em ${Math.ceil(-e.t)} s|Fuja dos círculos vermelhos no chão.` : inside() ? 'Chuva de meteoros|Você está protegido. Espere passar.' : 'Chuva de meteoros|Continue andando e evite os círculos vermelhos.') : (e.t < 0 ? `Tempestade solar em ${Math.ceil(-e.t)} s|Corra para a nave ou para um abrigo.` : S.sys.casco && inShip() || nearStruct('abrigo', 2.7) || inCabin() ? 'Tempestade solar|Você está protegido. Espere passar.' : inShip() ? 'Tempestade solar|O casco furado só bloqueia parte da radiação.' : 'Tempestade solar|A radiação está ferindo você. Procure abrigo.');
@@ -70,7 +70,7 @@ const UI = {
 
   show(html, cls) { const m = $('modal'); m.className = cls || ''; m.innerHTML = Pad.txt(html); m.hidden = false; const b = m.querySelector('[data-focus]'); if (b) b.focus({ preventScroll: true }); },
   open(name) {
-    if (G.mode !== 'play') return; G.panel = name; G.keys.clear(); G.mouse = false; G.drilling = false; SFX.drill(false); this.render();
+    if (G.mode !== 'play') return; G.panel = name; G.keys.clear(); G.mouse = false; G.drilling = false; SFX.drill(false); if (name === 'craft' && tutStep() && tutStep().id === 'fabricar') this.rec = 'cilindro'; this.render();
   },
   close() { G.panel = null; $('modal').hidden = true; },
   render() {
@@ -116,17 +116,36 @@ const UI = {
       <p>${spare ? (spare > 1 ? `Cabem mais ${spare}.` : 'Cabe mais 1.') : trunkNear() ? 'Mochila e baú cheios.' : 'Mochila cheia.'}${any && spare ? ' Segure a seta para levar vários.' : ''}</p><button data-act="stash" ${n0 ? '' : 'disabled'}>Guardar tudo (${n0})</button>`;
   },
 
+  // ---------- fabricar: grade de ícones; clicar numa receita mostra os detalhes ao lado ----------
+  rec: null,
+  PIN: '<svg class="pin" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 1h6v1.6l-1 .7v3.4l2.3 2V10H8.8v4.2L8 15.6l-.8-1.4V10H3.7V8.7l2.3-2V3.3l-1-.7z"/></svg>',
+  // situação da receita: own = já tem, ok = dá para fazer agora, why = o que impede além dos materiais
+  recState(r) {
+    const S = G.S, c = S.rover, own = r.kind === 'car' ? !!c && !!c.up[r.id] : r.id === 'rover' ? !!c : !!S.up[r.id];
+    const why = own ? '' : r.kind === 'car' ? (!c ? 'Construa o carro lunar antes.' : canWork() && roverHome() ? '' : 'Traga o carro para perto da nave ou da oficina.') : (r.ship || r.kind === 'up') && !canWork() ? 'Volte à nave ou a uma oficina.' : '';
+    return { own, why, ok: !own && !why && canPay(r.cost) };
+  },
   craft() {
-    const S = G.S, col = (kind, title, note) => `<div><h4>${title}</h4>${note ? `<p>${note}</p>` : ''}<ul class="list">` + RECIPES.filter((r) => r.kind === kind).map((r) => {
-      const own = r.id === 'rover' ? S.rover : S.up[r.id], here = canWork() || !(r.ship || kind === 'up'), ok = canPay(r.cost) && here;
-      return `<li class="${own ? 'done' : ''}"><img src="${ART.icon[r.id]}" alt=""><div><h3>${r.n}</h3><p>${r.ship && !here && !own ? 'Volte à nave ou a uma oficina.' : r.d}</p></div>${own ? `<em>${r.ship ? 'Construído' : 'Instalada'}</em>` : `<button data-act="craft" data-id="${r.id}" ${ok ? '' : 'disabled'}>${kind === 'struct' ? 'Construir' : 'Fabricar'}</button>${this.chips(r.cost)}`}</li>`;
-    }).join('') + '</ul></div>';
-    // melhorias do carro: só aparecem as que têm projeto encontrado
-    const cars = RECIPES.filter((r) => r.kind === 'car'), known = cars.filter((r) => hasPlan(r.id)), c = S.rover, ready = c && canWork() && roverHome();
-    const note = !sitesFound() ? 'Mais projetos estão nos locais da missão Aurora.' : !c ? 'Construa o carro lunar antes.' : !ready ? 'Traga o carro para perto da nave ou da oficina para instalar.' : known.length < cars.length ? `Faltam ${cars.length - known.length} projetos da missão Aurora.`.replace('Faltam 1 projetos', 'Falta 1 projeto') : '';
-    const car = `<div class="car"><h4>Melhorias do carro</h4>${note ? `<p>${note}</p>` : ''}<ul class="list">${known.map((r) => `<li class="${c && c.up[r.id] ? 'done' : ''}"><img src="${ART.icon[r.id]}" alt=""><div><h3>${r.n}</h3><p>${r.d}</p></div>${c && c.up[r.id] ? '<em>No carro</em>' : `<button data-act="craft" data-id="${r.id}" ${ready && canPay(r.cost) ? '' : 'disabled'}>Instalar</button>${this.chips(r.cost)}`}</li>`).join('')}</ul></div>`;
-    return `<section class="panel wide" role="dialog" aria-label="Fabricar"><header><h2>Fabricar</h2><span>${inShip() ? 'Usando a mochila e o depósito da nave' : depot() ? 'Usando a mochila e o depósito da base' : 'Usando só a mochila'}</span><button class="x" data-act="close">Fechar</button></header>
-      <div class="tri"><div>${col('item', 'Suprimentos')}${car}</div>${col('struct', 'Estruturas')}${col('up', 'Melhorias do traje', canWork() ? '' : 'Volte à nave ou a uma oficina para instalar.')}</div></section>`;
+    const S = G.S, known = (r) => r.kind !== 'car' || hasPlan(r.id), all = RECIPES.filter((r) => r.kind !== 'mod' && known(r));
+    const sel = all.find((r) => r.id === this.rec) || all.find((r) => this.recState(r).ok) || all[0]; this.rec = sel.id;
+    const tile = (r) => {
+      const q = this.recState(r), pin = S.pins.includes(r.id);
+      return `<button class="rec${r === sel ? ' cur' : ''}${q.own ? ' own' : q.ok ? ' can' : ''}" data-act="rec" data-id="${r.id}" aria-pressed="${r === sel}" aria-label="${r.n}${q.own ? ', pronto' : q.ok ? ', dá para fazer agora' : ''}${pin ? ', fixada' : ''}">${pin ? this.PIN : ''}<img src="${ART.icon[r.id]}" alt=""><b>${r.n}</b><span class="mini">${q.own ? '<i class="ok">✓</i>' : Object.entries(r.cost).map(([k, n]) => `<i class="${have(k) >= n ? 'ok' : ''}"><img src="${ART.icon[k]}" alt="">${n}</i>`).join('')}</span></button>`;
+    };
+    const group = (kind, title) => `<h4>${title}</h4><div class="recs">${RECIPES.filter((r) => r.kind === kind).map((r) => (known(r) ? tile(r) : '<div class="rec lock" title="O projeto está num local da missão Aurora"><span>?</span><b>Projeto perdido</b></div>')).join('')}</div>`;
+    const q = this.recState(sel), pin = S.pins.includes(sel.id), verb = sel.kind === 'struct' ? 'Construir' : sel.kind === 'item' ? 'Fabricar' : 'Instalar';
+    const need = Object.entries(sel.cost).map(([k, n]) => { const h = Math.min(have(k), 99); return `<li class="${h >= n ? 'ok' : ''}"><img src="${ART.icon[k]}" alt=""><b>${h}/${n}</b><span>${ITEMS[k].n}</span></li>`; }).join('');
+    const stock = RAW.filter((k) => k !== 'cristal' || have(k)).map((k) => `<span title="${ITEMS[k].n}"><img src="${ART.icon[k]}" alt="${ITEMS[k].n}">${have(k)}</span>`).join('');
+    return `<section class="panel wide" role="dialog" aria-label="Fabricar"><header><h2>Fabricar</h2><div class="stock">${stock}</div><button class="x" data-act="close">Fechar</button></header>
+      <div class="craft"><div>${group('item', 'Suprimentos')}${group('struct', 'Estruturas')}${group('up', 'Traje')}${group('car', 'Carro')}</div>
+      <aside class="recipe"><img src="${ART.icon[sel.id]}" alt=""><h3>${sel.n}</h3><p>${sel.d}</p>${q.own ? '<em>✓ Pronto</em>' : `<ul class="need">${need}</ul>${q.why ? `<p class="warn">${q.why}</p>` : ''}<button class="go" data-act="craft" data-id="${sel.id}" ${q.ok ? '' : 'disabled'}>${verb}</button><button data-act="pin" data-id="${sel.id}" class="${pin ? 'on' : ''}" aria-pressed="${pin}">${this.PIN}${pin ? 'Desfixar' : 'Fixar na tela'}</button>`}</aside></div></section>`;
+  },
+  // receitas fixadas, embaixo do radar; clicar abre a receita
+  pins() {
+    return G.S.pins.map((id) => {
+      const r = RECIPES.find((q) => q.id === id), got = (k) => Math.max(have(k), owned(k)), ok = Object.keys(r.cost).every((k) => got(k) >= r.cost[k]);
+      return `<button class="${ok ? 'ok' : ''}" data-act="seerec" data-id="${id}" title="${r.n}" aria-label="${r.n}, receita fixada"><img src="${ART.icon[id]}" alt="">${Object.entries(r.cost).map(([k, n]) => `<span class="${got(k) >= n ? 'ok' : ''}"><img src="${ART.icon[k]}" alt="${ITEMS[k].n}">${Math.min(got(k), n)}/${n}</span>`).join('')}</button>`;
+    }).join('');
   },
 
   KEYS: '<dl class="keys"><dt>W A S D</dt><dd>Andar</dd><dt>E</dt><dd>Interagir (segure para minerar)</dd><dt>Espaço</dt><dd>Saltar. No carro com broca, segure para minerar</dd><dt>R</dt><dd>Consertar o traje (segure)</dd><dt>C</dt><dd>Fabricar (inclui o carro lunar)</dd><dt>1 a 4</dt><dd>Usar suprimentos</dd><dt>Esc</dt><dd>Pausar</dd></dl>',
@@ -175,6 +194,9 @@ const UI = {
       case 'use': useItem(id); return;
       case 'repair': repair(id); break;
       case 'craft': craft(id); break;
+      case 'rec': this.rec = id; break;
+      case 'pin': togglePin(id); break;
+      case 'seerec': if (G.mode !== 'play' || G.panel) return; G.place = null; this.rec = id; this.open('craft'); return;
       case 'stash': stash(); break;
       case 'wipe': wipe(G.S, MID, MID, 5); break;
       case 'take': moveItem(id, 1); break;

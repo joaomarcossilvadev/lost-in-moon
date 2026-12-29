@@ -9,25 +9,25 @@ function limb(g, a, b, w, near) {
 
 /* o: fx, fy   direção na tela
       walk     fase da passada; t = relógio
-      a        pesos suaves de pose {walk, air, drill, tired, land, dead}
+      a        pesos suaves de pose {walk, air, drill, grab, tired, land, dead}
       up       melhorias instaladas; lamp = 0..1 */
 function drawAstroArt(g, o) {
-  const { fx, fy, t } = o, a = o.a || {}, up = o.up || {}, W = a.walk || 0, A = a.air || 0, D = a.drill || 0, T = a.tired || 0, K = a.land || 0, X = a.dead || 0, V = a.sit || 0, C = a.climb || 0, Q = a.fix || 0; // V: sentado no carro
+  const { fx, fy, t } = o, a = o.a || {}, up = o.up || {}, W = a.walk || 0, A = a.air || 0, D = a.drill || 0, T = a.tired || 0, K = a.land || 0, X = a.dead || 0, V = a.sit || 0, C = a.climb || 0, Q = a.fix || 0, B = a.grab || 0; // V: sentado no carro; B: agachado, pegando com as mãos
   const P = (f, s, u) => [f * fx - s * fy, (f * fy + s * fx) * 0.5 - u], Z = (f, s) => f * fy + s * fx;
-  const ax = Math.abs(fx), ay = Math.abs(fy), idle = (1 - W) * (1 - C) * (1 - D) * (1 - A) * (1 - X), ph = o.walk || 0;
+  const ax = Math.abs(fx), ay = Math.abs(fy), idle = (1 - W) * (1 - C) * (1 - D) * (1 - B) * (1 - A) * (1 - X), ph = o.walk || 0;
   const br = Math.sin(t * (1.7 + T * 3.2)) * (0.45 + T * 0.55) * (1 - X);
-  const hu = V ? 8.5 : 22.5 - K * 6 - D * 2.6 - T * 2 - X * 9 + W * Math.abs(Math.sin(ph)) * 2.4 + A * 0.8;
-  const lean = V * 1.5 + W * 2.6 + D * 5 + T * 4.5 + K * 3 - A * 0.8 + X * 6, shU = hu + 17.6 + br * 0.5;
+  const hu = V ? 8.5 : 22.5 - K * 6 - D * 2.6 - B * 7.5 - T * 2 - X * 9 + W * Math.abs(Math.sin(ph)) * 2.4 + A * 0.8;
+  const lean = V * 1.5 + W * 2.6 + D * 5 + B * 8 + T * 4.5 + K * 3 - A * 0.8 + X * 6, shU = hu + 17.6 - B * 5 + br * 0.5;
   const parts = [], add = (z, f) => parts.push([z, f]);
 
   // pernas
   const legs = [];
   for (const s of [-1, 1]) {
     const q = ph + (s > 0 ? 0 : Math.PI), near = Z(0, s) >= -0.15;
-    let ff = Math.cos(q) * 9.5 * W + (s > 0 ? 6 : -5) * D + (s > 0 ? 5 : -5) * A + idle * s * 0.8 - X * 6, fu = Math.max(0, -Math.sin(q)) * 6.5 * W + (s > 0 ? 8 : 4.5) * A;
+    let ff = Math.cos(q) * 9.5 * W + (s > 0 ? 6 : -5) * (D + B) + (s > 0 ? 5 : -5) * A + idle * s * 0.8 - X * 6, fu = Math.max(0, -Math.sin(q)) * 6.5 * W + (s > 0 ? 8 : 4.5) * A;
     if (V) { ff = 15; fu = 0.5; } if (C) { ff = lerp(ff, 3.5, C); fu = lerp(fu, 4.5 + Math.sin(q) * 4.5, C); }
     const hip = [lean * 0.1, hu], an = [ff - 0.6, fu + 4.6]; let df = an[0] - hip[0], du = an[1] - hip[1]; const d = Math.min(20.2, Math.hypot(df, du)), L = 10.3, b = Math.sqrt(Math.max(0.4, L * L - d * d / 4));
-    const m = [(hip[0] + an[0]) / 2 - du / d * b, (hip[1] + an[1]) / 2 + df / d * b], sd = s * (4.4 + D * 1.5);
+    const m = [(hip[0] + an[0]) / 2 - du / d * b, (hip[1] + an[1]) / 2 + df / d * b], sd = s * (4.4 + (D + B) * 1.5);
     const H = P(hip[0], s * 4.2, hip[1]), N = P(m[0], sd, m[1]), F = P(an[0], sd, an[1]), pitch = Math.max(0, -Math.sin(q)) * W * 2.2 + A * 2;
     legs.push([Z(ff * 0.4, s * 5), () => {
       const heel = P(ff - 3.6, sd, fu + 2 + pitch), toe = P(ff + 5.4, sd, fu + 2 - pitch * 0.4);
@@ -74,6 +74,7 @@ function drawAstroArt(g, o) {
     let h = [lean * 0.7 + 2 + Math.cos(q) * 8.5 * W, s * (12.6 + idle * 0.5), hu + 1.5 + W * (2 + Math.max(0, Math.cos(q)) * 4) + br * 0.4];
     h = mix(h, [3 + s * 3, s * 19, hu + 13 + Math.sin(t * 5 + s) * 1.2], A); if (s > 0) h = mix(h, [9, 1.5, hu + 11], T * (1 - D) * (1 - W * 0.6));
     h = mix(h, [s > 0 ? 17 : 11, s * 3.4, hu + (s > 0 ? 5.5 : 9) + Math.sin(t * 60) * 0.5], D);
+    if (B) { const m = Math.sin(t * 8.5 + s * 1.57); h = mix(h, [15 + m * 2.6, s * 4.4, 8 + Math.max(0, m) * 6], B); } // uma mão de cada vez
     if (Q) h = mix(h, [9.5, s * (3.4 + Math.sin(t * 9 + s) * 1.6), hu + 10 + Math.cos(t * 11 + s * 2) * 1.6], Q); // mexendo no painel do peito
     if (V) h = [16.5, s * 4, hu + 9]; if (C) h = mix(h, [6, s * 7, hu + 24 + Math.sin(q) * 5], C); // mãos nos degraus
     const S = [lean, s * 9.4, shU - 1.4], dd = Math.hypot(h[0] - S[0], h[1] - S[1], h[2] - S[2]), b = Math.sqrt(Math.max(0, 81 - dd * dd / 4)) * 0.85;
@@ -95,7 +96,7 @@ function drawAstroArt(g, o) {
   // capacete
   add(2.2, () => {
     const lk = Math.sin(t * 0.55) * 0.55 * idle * (1 - T), ca = Math.cos(lk), sa = Math.sin(lk), hx = fx * ca - fy * sa, hy = fx * sa + fy * ca;
-    const c = P(lean * 1.2 + 0.6 + X * 4, 0, shU + 10 - T * 1.6 - X * 3 + br * 0.3), x = c[0], y = c[1], R = 11.4, nk = P(lean, 0, shU + 1.2);
+    const c = P(lean * 1.2 + 0.6 + X * 4 + B * 2, 0, shU + 10 - B * 1.6 - T * 1.6 - X * 3 + br * 0.3), x = c[0], y = c[1], R = 11.4, nk = P(lean, 0, shU + 1.2);
     ell(g, nk[0], nk[1], 9, 4.6, '#6b7284'); ell(g, nk[0] - 0.5, nk[1] - 1, 8.4, 3.9, '#d9dbe0'); ell(g, nk[0], nk[1] - 1.4, 7, 3, '#ff7a2f');
     const m = g.createRadialGradient(x - 4.5, y - 5.5, 1, x, y, R * 1.08); m.addColorStop(0, '#ffffff'); m.addColorStop(0.5, '#eceae5'); m.addColorStop(0.82, '#aeb3c0'); m.addColorStop(1, '#6b7284'); ell(g, x, y, R, R * 0.97, m);
     const vis = clamp((hy + 0.62) / 0.5, 0, 1);

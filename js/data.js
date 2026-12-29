@@ -54,18 +54,19 @@ const ORE_BANDS = {
 };
 const METEOR_ORE = { ferro: 0.6, silicio: 0.28, titanio: 0.12 }; // chance de cada minério num meteoro
 
-// secs = tempo de mineração, give = [mín, máx]
+// secs = tempo de coleta (quanto mais raro, mais demorado), give = [mín, máx]
+// hand = pega com a mão, sem furadeira; pitch = tom da furadeira (minério duro soa mais grave)
 const NODES = {
-  sucata:  { verb: 'Recolher sucata', secs: 1.0, give: [2, 3], r: 0.45 },
-  ferro:   { verb: 'Minerar ferro',   secs: 1.6, give: [2, 3], r: 0.55 },
-  silicio: { verb: 'Minerar silício', secs: 1.8, give: [2, 3], r: 0.5 },
-  titanio: { verb: 'Minerar titânio', secs: 2.4, give: [2, 3], r: 0.55 },
-  gelo:    { verb: 'Extrair gelo',    secs: 1.3, give: [2, 3], r: 0.5 },
-  cristal: { verb: 'Extrair cristal', secs: 2.2, give: [1, 2], r: 0.5 },
-  caixa:   { verb: 'Abrir caixa',     secs: 0.9, r: 0.45 },
-  filtro:  { verb: 'Recuperar filtro de CO₂', secs: 1.2, r: 0.4, part: 1 },
-  modnav:  { verb: 'Recuperar módulo de navegação', secs: 1.6, r: 0.5, part: 1 },
-  bico:    { verb: 'Recuperar bico do motor', secs: 2.0, r: 0.6, part: 1 },
+  sucata:  { verb: 'Recolher sucata', secs: 0.8, give: [2, 3], r: 0.45, hand: 1 },
+  ferro:   { verb: 'Minerar ferro',   secs: 1.5, give: [2, 3], r: 0.55, pitch: 1 },
+  silicio: { verb: 'Minerar silício', secs: 2.1, give: [2, 3], r: 0.5, pitch: 0.95 },
+  titanio: { verb: 'Minerar titânio', secs: 3.3, give: [2, 3], r: 0.55, pitch: 0.84 },
+  gelo:    { verb: 'Extrair gelo',    secs: 1.1, give: [2, 3], r: 0.5, pitch: 1.12 },
+  cristal: { verb: 'Extrair cristal', secs: 2.7, give: [1, 2], r: 0.5, pitch: 0.9 },
+  caixa:   { verb: 'Abrir caixa',     secs: 0.9, r: 0.45, hand: 1 },
+  filtro:  { verb: 'Recuperar filtro de CO₂', secs: 1.2, r: 0.4, part: 1, hand: 1 },
+  modnav:  { verb: 'Recuperar módulo de navegação', secs: 1.6, r: 0.5, part: 1, hand: 1 },
+  bico:    { verb: 'Recuperar bico do motor', secs: 2.0, r: 0.6, part: 1, hand: 1 },
 };
 
 // A ordem é a sugerida pela missão, mas o jogador pode consertar em qualquer ordem.
@@ -119,6 +120,13 @@ const STRUCTS = {
   abrigo:  { n: 'Abrigo', r: 1.25 },
   baliza:  { n: 'Baliza', r: 0.25 },
   rover:   { n: 'Carro lunar', r: 0.8 },
+};
+
+// Avisos de recurso acabando: valor em que começa cada nível (1 a 3) e segundos entre um toque e outro.
+const ALARMS = {
+  o2:   { at: [25, 12, 5], gap: [6, 3.5, 2.2] },
+  en:   { at: [20, 10, 4], gap: [8, 4.5, 2.6] },
+  food: { at: [20, 10, 3], gap: [16, 9, 4] },
 };
 
 // Defeitos do traje. o2/en multiplicam o consumo, walk a velocidade; lock impede de saltar

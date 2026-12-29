@@ -76,7 +76,7 @@ function drawRover(g, o) {
   // banco
   add(Z(-19, 0) - 1, () => { bx(-20, -17, -10, 10, 18, 36, RV.white); });
   add(Z(-10, 0) - 3, () => { bx(-17, -4, -10, 10, 18.5, 24, RV.white); });
-  if (o.driver) add(Z(-8, 0) + 1, () => { const q = P(-9, 0, 18.5); g.save(); g.translate(q[0], q[1]); drawAstroArt(g, { ...o.driver, fx, fy, t, a: { ...o.driver.a, sit: 1, walk: 0, air: 0, drill: 0, land: 0 } }); g.restore(); });
+  if (o.driver) add(Z(-8, 0) + 1, () => { const q = P(-9, 0, 18.5); g.save(); g.translate(q[0], q[1]); drawAstroArt(g, { ...o.driver, fx, fy, t, a: { ...o.driver.a, sit: 1, walk: 0, air: 0, drill: 0, grab: 0, land: 0 } }); g.restore(); });
   // painel e manche
   add(Z(16, 0) + 2, () => {
     bx(14, 18, -9, 9, 18, 31, RV.grey); if (fy < -0.05) { const c = [P(13.8, -7, 22), P(13.8, 7, 22), P(13.8, 7, 29.5), P(13.8, -7, 29.5)]; poly(g, c, '#141722'); line(g, [P(13.6, -5, 25), P(13.6, -1, 28), P(13.6, 2, 24), P(13.6, 5, 27)], '#74f29a', 1.1); }

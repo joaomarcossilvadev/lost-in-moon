@@ -111,7 +111,7 @@ const View = {
       else if (STRUCT_ART[o.id]) {
         const nr = dist(o.x, o.y, p.x, p.y) < 2.8 && !(hid && G.cut.o === o);
         this.structImg(ctx, o, x, y, { t, night, s: o, near: nr, sun: c / CFG.dayLen, door: o.id === 'abrigo' ? ease(this.door, o, nr ? 1 : 0, 6) : 0 });
-      } else { const hot = G.drilling && G.target && G.target.o === o; blit(ctx, e.sp, x + (hot ? Math.sin(t * 60) * 0.9 : 0), y); const nd = NODES[o.type]; if (nd && nd.part) this.beacon(ctx, x, y); if (o.site != null) this.siteMark(ctx, o, x, y); }
+      } else { const hot = G.drilling && G.target && G.target.o === o; blit(ctx, e.sp, x + (hot ? (G.byHand ? Math.sin(t * 16) * 0.6 : Math.sin(t * 60) * 0.9) : 0), y); const nd = NODES[o.type]; if (nd && nd.part) this.beacon(ctx, x, y); if (o.site != null) this.siteMark(ctx, o, x, y); }
       ctx.globalAlpha = 1;
     }
     ctx.imageSmoothingQuality = 'low';
@@ -154,7 +154,7 @@ const View = {
     }
     baseGlow(ctx, at, seen, t, night); mysteryGlow(ctx, at, seen, list, t, night);
     for (const s of G.scars) if (s.t < 7) { const q = at(s); FX.glow(ctx, q[0], q[1], s.r * 62, '#ff5a1c', 0.9 * (1 - s.t / 7) ** 2, 0.5); }
-    if (G.drilling && G.target) { const o = G.target.o, q = at(o); FX.glow(ctx, lerp(pq[0], q[0], 0.7), lerp(pq[1], q[1], 0.7) - 11, 30 + Math.random() * 12, '#ffb25a', 0.55); }
+    if (G.drilling && !G.byHand && G.target) { const o = G.target.o, q = at(o); FX.glow(ctx, lerp(pq[0], q[0], 0.7), lerp(pq[1], q[1], 0.7) - 11, 30 + Math.random() * 12, '#ffb25a', 0.55); }
     for (const m of G.meteors) if (m.t < 0.6 && !m.rock) {
       const q = at(m), k = m.t / 0.6, x = q[0] - k * 330, y = q[1] - k * 620, tail = (l, wd, a) => { const g = ctx.createLinearGradient(x, y, x - l * 0.47, y - l * 0.88); g.addColorStop(0, `rgba(255,240,205,${a})`); g.addColorStop(0.2, `rgba(255,160,70,${a * 0.8})`); g.addColorStop(1, 'rgba(255,60,20,0)'); line(ctx, [[x, y], [x - l * 0.47, y - l * 0.88]], g, wd); };
       tail(260, 22, 0.3); tail(190, 9, 0.9); tail(90, 4, 1); FX.glow(ctx, x, y, 60, '#ffb050', 1); FX.glow(ctx, q[0], q[1], 130 * (1 - k), '#ff7a30', 0.6 * (1 - k), 0.5); ell(ctx, x, y, 5, 5, '#fff8e4');
