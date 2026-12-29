@@ -11,22 +11,27 @@ const SFX = {
     const d = this.noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     Music.init(ac, ac.destination); this.apply(); this.load();
   },
-  buf: {}, lastStep: -1, LOOP: [0.8, 4.3, 0.25], // trecho contínuo da furadeira e a emenda, em segundos
+  buf: {}, live: {}, lastStep: -1, LOOP: [0.8, 4.3, 0.25], ENG: [0.8, 3.55, 0.25], // trechos contínuos da furadeira e do motor, com a emenda, em segundos
   load() {
     for (const k in SOUNDS) {
       const s = atob(SOUNDS[k]), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
-      this.ac.decodeAudioData(b.buffer, (d) => { if (k === 'furadeira') this.seam(d); this.buf[k] = d; }, () => { /* sem o som gravado, fica o sintetizado */ });
+      this.ac.decodeAudioData(b.buffer, (d) => { if (k === 'furadeira') this.seam(d, this.LOOP); if (k === 'motor') this.seam(d, this.ENG); this.buf[k] = d; }, () => { /* sem o som gravado, fica o sintetizado */ });
     }
   },
   // mistura o fim do trecho com o que vem antes do começo: a repetição não dá estalo
-  seam(d) {
-    const x = d.getChannelData(0), [a, b, f] = this.LOOP.map((v) => Math.round(v * d.sampleRate));
+  seam(d, loop) {
+    const x = d.getChannelData(0), [a, b, f] = loop.map((v) => Math.round(v * d.sampleRate));
     for (let i = 0; i < f; i++) { const k = i / f; x[b - f + i] = x[b - f + i] * Math.sqrt(1 - k) + x[a - f + i] * Math.sqrt(k); }
   },
   clip(n, vol, at, dur, rate) {
     const d = this.buf[n]; if (!this.ac || !d) return false; const s = this.ac.createBufferSource(), g = this.ac.createGain();
-    s.buffer = d; s.playbackRate.value = rate || 1; g.gain.value = vol; s.connect(g).connect(this.out); s.start(0, at || 0, dur || d.duration); return true;
+    s.buffer = d; s.playbackRate.value = rate || 1; g.gain.value = vol; s.connect(g).connect(this.out); s.start(0, at || 0, dur || d.duration); return { s, g };
   },
+  // som que não se sobrepõe a ele mesmo: o novo corta o anterior, sem estalo
+  solo(n, vol, rate) { const c = this.clip(n, vol, 0, 0, rate); if (c) { this.hush(n, 0.04); this.live[n] = c; } return c; },
+  hush(n, fade) { const c = this.live[n]; if (!c) return; delete this.live[n]; const t = this.ac.currentTime; c.g.gain.setTargetAtTime(0, t, fade); c.s.stop(t + fade * 6); },
+  // o ronco do terremoto dura o que durar o tremor; com um painel aberto, silencia
+  rumble(on, open) { const c = this.live.terremoto; if (!c) return; if (!on) this.hush('terremoto', 0.4); else c.g.gain.setTargetAtTime(open ? 0 : 0.8, this.ac.currentTime, 0.15); },
   // recurso acabando: 1 = aviso, 2 = crítico, 3 = no fim
   alarm(lv) { if (!this.clip('alerta' + lv, [0.75, 0.75, 0.75][lv - 1])) this.play('low'); },
   toggle() { this.muted = !this.muted; try { localStorage.setItem('lim-mute', this.muted ? '1' : '0'); } catch { /* armazenamento indisponível */ } this.apply(); },
@@ -44,7 +49,8 @@ const SFX = {
     s.buffer = this.noise; s.loop = true; f.type = 'lowpass'; f.frequency.value = freq;
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(f).connect(g).connect(this.out); s.start(t, Math.random() * 0.5); s.stop(t + dur);
   },
-  play(n) {
+  // k: volume de 0 a 1, para o que acontece longe
+  play(n, k = 1) {
     switch (n) {
       case 'step': { let i = (Math.random() * 7) | 0; if (i >= this.lastStep) i++; this.lastStep = i; if (!this.clip('passos', 0.95, i * 0.45, 0.4, 0.95 + Math.random() * 0.1)) this.hiss(260, 0.09, 0.16); break; } // nunca a mesma pisada duas vezes seguidas
       case 'rustle': this.hiss(1800 + Math.random() * 1800, 0.13, 0.55); this.tone(1100 + Math.random() * 900, 620, 0.08, 0.13, 'triangle', 0.02); break;
@@ -56,31 +62,37 @@ const SFX = {
       case 'zap': this.hiss(5200, 0.22, 0.4); this.tone(1700, 60, 0.24, 0.2, 'sawtooth'); break;
       case 'off': this.tone(620, 70, 0.6, 0.13, 'triangle'); this.hiss(1100, 0.2, 0.12); break;
       case 'feat': [523, 659, 784, 1047].forEach((f, i) => this.tone(f, f, 0.32, 0.08, 'triangle', i * 0.09)); break;
-      case 'radio': this.hiss(3200, 0.5, 0.16); [988, 1245, 988, 1480].forEach((f, i) => this.tone(f, f, 0.11, 0.1, 'triangle', 0.18 + i * 0.13)); break;
+      case 'radio': if (!this.solo('chiado', 0.85)) this.hiss(3200, 0.5, 0.16); [988, 1245, 988, 1480].forEach((f, i) => this.tone(f, f, 0.11, 0.1, 'triangle', 0.18 + i * 0.13)); break;
       case 'wipe': this.hiss(1300, 0.35, 0.16); break;
       case 'rung': this.tone(420, 300, 0.06, 0.05, 'triangle'); this.hiss(700, 0.05, 0.07); break;
-      case 'door': this.hiss(1500, 0.45, 0.16); this.tone(120, 70, 0.3, 0.12); break;
+      case 'door': if (this.solo('porta', 0.5)) break; this.hiss(1500, 0.45, 0.16); this.tone(120, 70, 0.3, 0.12); break;
       case 'land': this.hiss(200, 0.16, 0.35); break;
-      case 'get': this.tone(520, 780, 0.12, 0.14, 'triangle'); this.tone(780, 1040, 0.14, 0.1, 'triangle', 0.07); break;
+      case 'get': if (this.clip('pegar', 0.7, 0, 0, 0.96 + Math.random() * 0.08)) break; this.tone(520, 780, 0.12, 0.14, 'triangle'); this.tone(780, 1040, 0.14, 0.1, 'triangle', 0.07); break;
       case 'use': this.hiss(2400, 0.4, 0.12); this.tone(300, 620, 0.3, 0.1); break;
       case 'craft': this.tone(330, 330, 0.1, 0.12, 'square'); this.tone(495, 495, 0.16, 0.1, 'square', 0.1); break;
       case 'fix': [262, 330, 392, 523].forEach((f, i) => this.tone(f, f, 0.5, 0.13, 'triangle', i * 0.11)); break;
       case 'cave': this.hiss(300, 1.4, 0.35); this.tone(130, 62, 1.6, 0.16); break;
-      case 'quake': this.hiss(110, 3.2, 1.1); this.tone(48, 30, 3, 0.4, 'triangle'); break;
+      case 'quake': if (this.solo('terremoto', 0.8)) break; this.hiss(110, 3.2, 1.1); this.tone(48, 30, 3, 0.4, 'triangle'); break;
       case 'site': [196, 294, 370, 440, 587].forEach((f, i) => this.tone(f, f, 1.1, 0.09, i % 2 ? 'sine' : 'triangle', i * 0.16)); this.hiss(1400, 0.5, 0.05); break;
       case 'no': this.tone(170, 130, 0.16, 0.13, 'square'); break;
       case 'warn': this.tone(740, 740, 0.14, 0.13, 'square'); this.tone(560, 560, 0.2, 0.13, 'square', 0.18); break;
       case 'low': this.tone(980, 980, 0.07, 0.08, 'square'); break;
-      case 'steam': this.hiss(2600, 1.3, 0.34); this.hiss(320, 0.9, 0.5); break;
-      case 'boom': this.hiss(170, 0.9, 0.9); this.tone(90, 28, 0.7, 0.5); break;
+      case 'steam': if (!this.clip('jato', 0.5 * k, 0, 0, 0.8 + Math.random() * 0.12)) this.hiss(2600, 1.3, 0.34 * k); this.hiss(320, 0.9, 0.5 * k); break;
+      case 'boom': if (this.clip('meteoro', 0.95 * k, 0, 0, 0.9 + Math.random() * 0.2)) break; this.hiss(170, 0.9, 0.9 * k); this.tone(90, 28, 0.7, 0.5 * k); break;
       case 'bump': this.hiss(420, 0.22, 0.5); this.tone(150, 55, 0.2, 0.3, 'square'); break;
       case 'hurt': this.tone(220, 80, 0.25, 0.2, 'sawtooth'); break;
-      case 'launch': this.hiss(420, 7, 1.2); this.tone(40, 95, 6, 0.4, 'sawtooth'); break;
+      case 'launch': if (this.solo('decolagem', 0.9)) { this.hiss(420, 7.4, 0.5); break; } this.hiss(420, 7, 1.2); this.tone(40, 95, 6, 0.4, 'sawtooth'); break;
     }
   },
-  // motor elétrico: v de 0 a 1 muda o tom; v < 0 desliga
-  motor(v) {
-    if (!this.ac) return; const t = this.ac.currentTime;
+  // motor elétrico: v de 0 a 1 muda o tom; v < 0 desliga. out = saiu do carro (e não só abriu um painel)
+  motor(v, out) {
+    if (!this.ac) return; const t = this.ac.currentTime, d = this.buf.motor;
+    if (d && !(this.eng && this.eng.o)) {
+      const e = this.eng, set = (e2) => { e2.s.playbackRate.setTargetAtTime(0.8 + Math.min(1.35, v) * 0.55, t, 0.12); e2.g.gain.setTargetAtTime(0.26 + Math.min(1, v) * 0.34, t, 0.1); };
+      if (v < 0) { if (e) { e.g.gain.setTargetAtTime(0, t, 0.06); e.s.stop(t + 0.4); this.eng = null; if (out) this.clip('motor', 0.45, 3.65, 1); } if (out) this.engOff = true; return; }
+      if (!e) { const s = this.ac.createBufferSource(), g = this.ac.createGain(); s.buffer = d; s.loop = true; [s.loopStart, s.loopEnd] = this.ENG; g.gain.value = this.engOff === false ? 0 : 0.3; s.connect(g).connect(this.out); s.start(0, this.engOff === false ? this.ENG[0] : 0); this.engOff = false; this.eng = { s, g }; }
+      set(this.eng); return;
+    }
     if (v < 0) { if (this.eng) { this.eng.g.gain.setTargetAtTime(0, t, 0.08); this.eng.o.stop(t + 0.5); this.eng.q.stop(t + 0.5); this.eng = null; } return; }
     if (!this.eng) {
       const o = this.ac.createOscillator(), q = this.ac.createOscillator(), f = this.ac.createBiquadFilter(), g = this.ac.createGain();

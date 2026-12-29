@@ -256,7 +256,7 @@ function stepMeteors(dt) {
   const S = G.S, p = S.p;
   for (const m of G.meteors) {
     m.t -= dt; if (m.t > 0) continue; if (m.rock) { landRock(m); continue; }
-    const d = dist(m.x, m.y, p.x, p.y); SFX.play('boom'); G.cam.shake = Math.max(G.cam.shake, clamp(13 - d, 2, 12));
+    const d = dist(m.x, m.y, p.x, p.y); SFX.play('boom', clamp(1.1 - d / 22, 0.25, 1)); G.cam.shake = Math.max(G.cam.shake, clamp(13 - d, 2, 12));
     dustUp(m.x, m.y, 26, { spd: 3, up: 2.6, r: 4.4, life: 2 }); burst(m.x, m.y, 20, { cols: ['#8d8b8a', '#4a4a54', '#b5b0a6'], kind: 'chip', spd: 3.6, up: 3.4, r: 3.6, life: 2 }); burst(m.x, m.y, 34, { cols: SPARK, kind: 'spark', spd: 5.5, up: 3.6, r: 2, life: 0.9 });
     addDust(m.x, m.y, 5, 0.2); flash(m.x, m.y, 230, 0.5); G.rings.push({ x: m.x, y: m.y, r: m.r * 1.3, t: 0, life: 0.7 });
     G.scars.push({ x: m.x, y: m.y, r: m.r * 0.75, t: 0 }); if (G.scars.length > 40) G.scars.shift();
@@ -372,7 +372,8 @@ function stepAnim(dt) {
 
 function step(dt) {
   if (G.S && G.mode !== 'title') stepAnim(dt);
-  SFX.motor(G.mode === 'play' && !G.panel && G.S.riding ? clamp((G.S.rover.v || 0) / CFG.rover.speed, 0, 1) : -1);
+  SFX.motor(G.mode === 'play' && !G.panel && G.S.riding ? clamp((G.S.rover.v || 0) / CFG.rover.speed, 0, 1.35) : -1, !G.S || !G.S.riding || G.mode !== 'play');
+  SFX.rumble(G.mode === 'play' && !!(G.quake || (G.event && G.event.type === 'sismo')), !!G.panel);
   Pad.tick(dt); Music.tick(); if (G.mode === 'play') stepTut(dt); G.t += dt; G.fade = Math.max(0, G.fade - dt * 0.9); G.cam.shake = Math.max(0, G.cam.shake - dt * 16);
   if (G.mode === 'play' && !G.panel) {
     const S = G.S, p = S.p; S.time += dt;
