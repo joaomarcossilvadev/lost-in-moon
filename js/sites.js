@@ -72,13 +72,13 @@ function fillTrunk() {
   for (const k of RAW) { const q = Math.min(S.inv[k] || 0, trunkFree()); if (q > 0) { S.inv[k] -= q; S.rover.bag[k] = (S.rover.bag[k] || 0) + q; n += q; } }
   if (n) floatTxt(`${n} no baú`, '#ffb98a');
 }
-// Broca do carro: mira a jazida mais próxima da frente, com o carro parado.
+// Broca do carro: mira a jazida mais próxima, de preferência a da frente, com o carro parado. Ao perfurar, o carro vira para ela.
 function roverTarget() {
   const S = G.S, p = S.p, r = S.rover; if (!roverUp('r_broca') || (r.v || 0) > 0.8 || p.z > 0) return null;
   const [wx, wy] = facing(); let best = null, bs = 1e9;
   for (const n of [...G.W.nodes, ...S.extra]) {
     if (!ITEMS[n.type] || !ITEMS[n.type].raw || !isUp(n)) continue; const dx = n.x - p.x, dy = n.y - p.y, d = Math.hypot(dx, dy), k = (dx * wx + dy * wy) / (d || 1);
-    if (d - n.r > CFG.rover.reach || k < 0.45) continue; const s = d - k; if (s < bs) { bs = s; best = n; }
+    if (d - n.r > CFG.rover.reach || k < -0.5) continue; const s = d - k; if (s < bs) { bs = s; best = n; }
   }
   return best && { kind: 'node', o: best };
 }

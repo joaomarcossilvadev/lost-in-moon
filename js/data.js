@@ -4,7 +4,8 @@
 const CFG = {
   walkSpeed: 3.5,
   // carro lunar: velocidades em tiles/s, consumo em bateria/s (a bateria vai de 0 a 100)
-  rover: { speed: 7.2, limp: 2.2, accel: 5.5, brake: 10, turn: 3.6, grip: 6.5, r: 0.6, drain: 1.1, lights: 0.15,
+  // turn = giro em rad/s [parado, no máximo]; coast = freada ao soltar, brake = ao inverter; grav = queda, mais forte que a de quem está a pé
+  rover: { speed: 7.2, limp: 2.2, accel: 9, coast: 11, brake: 18, turn: [8.5, 5], grip: 14, airGrip: 3.5, grav: 7, r: 0.5, drain: 1.1, lights: 0.15,
     bigBat: 220, trunk: 40, drill: 2.4, drillBat: 1.6, reach: 1.9, cabinO2: 0.4, home: 8, turbo: 1.35 },
   dayLen: 150, nightLen: 70,        // segundos
   o2Drain: 0.9, enDrain: 0.38, foodDrain: 0.16,

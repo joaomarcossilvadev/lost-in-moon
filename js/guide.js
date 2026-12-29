@@ -76,7 +76,7 @@ const GUIDE = [
   ['abrigo', 'Construções', 'Painel solar e gerador recarregam o traje. A estufa cultiva plantas. O abrigo protege de tudo e permite dormir. Limpe a poeira dos painéis.'],
   ['central', 'Base', 'A Central liga as construções próximas e divide energia e ar. Nela você constrói acumulador, depósito e oficina.'],
   ['p_limao', 'Plantio', 'Cápsulas amarelas no radar guardam sementes. Na estufa, cada planta rende algo diferente e devolve a semente na colheita. Regar gasta gelo.'],
-  ['rover', 'Carro lunar', 'Anda mais que o dobro da sua velocidade. Recarrega perto da nave ou de painéis solares. Depressa, ele salta fendas.'],
+  ['rover', 'Carro lunar', 'Aponte para onde quer ir: ele gira, desvia de pedras grandes e contorna obstáculos. Solte para frear. Recarrega perto da nave ou de painéis solares. Depressa, salta fendas.'],
   ['r_bau', 'Missão Aurora', 'O losango azul no radar leva a cinco locais antigos. Cada um tem um diário, materiais e projetos para o carro.'],
   ['cristal', 'Cavernas', 'São os sinais rosa no radar. Lá está o cristal de hélio, mas o ar acaba mais rápido e tremores derrubam pedras.'],
   ['farol', 'Sinal estranho', 'Aparece à noite, a partir do segundo dia. Siga os anéis verdes no radar e toque nas pedras, uma de cada vez.'],

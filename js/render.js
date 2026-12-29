@@ -27,7 +27,8 @@ const View = {
     cam.z = clamp(h / 680, Touch.on ? 0.78 : 1, 2) * this.zoomUser * (Lite.on ? 1 : 1 - this.pull * 0.14); const Z = cam.z;
     const lift = launch ? Math.max(0, G.lt - 1.4) ** 2 * 26 : 0;
     const cp = launch ? null : cutPose(), hid = !!cp && cp.a <= 0.01;
-    const gx = launch ? 0 : cp ? isoX(p.x, p.y) : isoX(p.x, p.y) + p.fx * (26 + this.pull * 100), gy = launch ? isoY(MID, MID, T.h(MID, MID)) - 70 - lift * 0.55 : cp ? lerp(isoY(p.x, p.y, T.h(p.x, p.y)), cp.y, 0.55) - 22 : isoY(p.x, p.y, T.h(p.x, p.y)) - 22 + p.fy * (16 + this.pull * 62);
+    const lk = ride ? [((ride.vx || 0) - (ride.vy || 0)) * 13, ((ride.vx || 0) + (ride.vy || 0)) * 9] : [p.fx * 26, p.fy * 16]; // no carro, a câmera olha para onde ele vai, não para onde aponta
+    const gx = launch ? 0 : cp ? isoX(p.x, p.y) : isoX(p.x, p.y) + lk[0], gy = launch ? isoY(MID, MID, T.h(MID, MID)) - 70 - lift * 0.55 : cp ? lerp(isoY(p.x, p.y, T.h(p.x, p.y)), cp.y, 0.55) - 22 : isoY(p.x, p.y, T.h(p.x, p.y)) - 22 + lk[1];
     const f = 1 - Math.exp(-dt * 5); cam.x = lerp(cam.x, gx, f); cam.y = lerp(cam.y, gy, f);
     const sx = (Math.random() - 0.5) * cam.shake, sy = (Math.random() - 0.5) * cam.shake;
     let ox = w / 2 - (cam.x + sx) * Z, oy = h / 2 - (cam.y + sy) * Z; if (Lite.on) { ox = Math.round(ox * this.dpr) / this.dpr; oy = Math.round(oy * this.dpr) / this.dpr; }
