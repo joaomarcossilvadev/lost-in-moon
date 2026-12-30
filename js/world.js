@@ -7,7 +7,7 @@ const SHIP_AT = { x: MID, y: MID };
 function makeWorld(seed) {
   const rng = makeRng(seed), a0 = rng() * TAU;
   const at = (d, a) => ({ x: MID + Math.cos(a) * d, y: MID + Math.sin(a) * d });
-  const iceCraters = [[17, 4.6, 0], [30, 6.2, 2.2], [42, 7.4, 4.3]].map(([d, r, a]) => ({ ...at(d, a0 + a), r, ice: true }));
+  const iceCraters = [[17, 4.6, 0], [30, 6.2, 2.2], [42, 7.4, 4.3]].map(([d, r, a]) => ({ ...at(d, a0 + a), r, ice: a === 4.3 })); // só a do Planalto Gelado tem gelo
   const parts = [['filtro', 13, 1.5, 2.2], ['modnav', 31, 3.4, 3], ['bico', 44, 5.5, 3.6]].map(([type, d, a, r]) => ({ type, ...at(d, a0 + a), r }));
   const terrain = new Terrain(seed, [...iceCraters, ...parts.map((p) => ({ x: p.x, y: p.y, r: p.r }))], a0);
 
@@ -47,7 +47,15 @@ function makeWorld(seed) {
   for (let k = 0; k < 22; k++) { o = find(10, 51, 2.1); if (o) deco('rochedo', o.x, o.y, 1); }
   spreadOres(nodes, seed); addSites(nodes, seed, [...iceCraters, ...parts]); addCaves(nodes, seed, [...iceCraters, ...parts]); addMarks(nodes, seed, [...iceCraters, ...parts]); addSeeds(nodes, seed, [...iceCraters, ...parts]);
   const vents = addRegionOres(nodes, seed, terrain); addRuin(nodes, seed, [...iceCraters, ...parts, ...vents.map((v) => ({ x: v.x, y: v.y, r: 0.8 }))]); // sempre por último, para não mudar os ids antigos
-  return { seed, terrain, nodes, iceCraters, vents };
+  settleOres(nodes, seed, terrain); return { seed, terrain, nodes, iceCraters, vents };
+}
+
+// Última palavra sobre o que existe na superfície: titânio nenhum, gelo só no Planalto Gelado. O resto vira rocha comum.
+// Troca só o tipo, sem mexer em posições e ids; o gelo a mais entra no fim da lista.
+function settleOres(nodes, seed, T) {
+  for (const n of nodes) if (n.type === 'titanio' || (n.type === 'gelo' && regionOf(T, n.x, n.y) !== 'geada')) { n.type = 'pedra'; n.r = NODES.pedra.r; }
+  const rng = makeRng(seed ^ 0x4be3), spot = regionSpot(nodes, rng, T), done = nodes.filter((n) => n.type === 'gelo');
+  for (let k = 0; k < REG.ice; k++) { const o = spot('geada', NODES.gelo.r, 0.9, done); if (!o) break; done.push(o); nodes.push({ id: nodes.length + 1, type: 'gelo', ...o, v: (rng() * 28) | 0, r: NODES.gelo.r }); }
 }
 
 // Decide qual minério fica em cada jazida. Posições e ids não mudam, então jogos salvos continuam valendo.

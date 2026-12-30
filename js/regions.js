@@ -4,11 +4,11 @@
 
 // a = direção no mapa, somada ao giro sorteado do mundo; ore = material só dela; more = minério que rende 1 a mais ali
 const REGIONS = {
-  geada:  { n: 'Planalto Gelado', a: 4.3, col: '#a9d8ff', ore: 'azul', more: 'gelo', tip: 'O frio daqui gasta muita energia, até de dia.' },
+  geada:  { n: 'Planalto Gelado', a: 4.3, col: '#a9d8ff', ore: 'azul', more: 'gelo', tip: 'Só aqui há gelo. O frio gasta muita energia, até de dia.' },
   fumo:   { n: 'Campo de Fumarolas', a: 0.1, col: '#ff9d78', ore: 'obsidiana', more: 'ferro', tip: 'Jatos quentes saem do chão. Afaste-se quando um buraco brilhar.' },
   poeira: { n: 'Mar de Poeira', a: 2.2, col: '#f0d08c', ore: 'vidro', more: 'silicio', tip: 'A poeira funda atrasa o passo, e os redemoinhos dão choque.' },
 };
-const REG_IDS = Object.keys(REGIONS), REG = { ores: 8, vents: 13, devils: 5, walk: 0.7 };
+const REG_IDS = Object.keys(REGIONS), REG = { ores: 8, rare: 4, ice: 9, vents: 13, devils: 5, walk: 0.7 };
 const VENT = { r: 0.95, warn: 1.6, jet: 1.5, dmg: 14, bat: 10 };
 const DEVIL = { r: 0.75, spd: 0.95, en: 14, dmg: 6, bat: 12, rest: 3 };
 Object.assign(NODES, {
@@ -51,8 +51,9 @@ const regionAt = (x, y) => (inCave() ? null : regionOf(G.SW.terrain, x, y));
 
 // ---------- jazidas e fumarolas ----------
 // entram no fim da lista: os jogos já salvos ganham as jazidas sem mudar o resto
-function addRegionOres(nodes, seed, T) {
-  const rng = makeRng(seed ^ 0x2c9f), spot = (id, r, gap, done) => {
+// sorteia um lugar livre dentro de uma região, longe dos já escolhidos
+function regionSpot(nodes, rng, T) {
+  return (id, r, gap, done) => {
     let best = null, score = -1;
     for (let t = 0, ok = 0; t < 900 && ok < 14; t++) {
       const a = rng() * TAU, d = Math.sqrt(rng()) * (PLAY_R - 2.5), x = MID + Math.cos(a) * d, y = MID + Math.sin(a) * d;
@@ -61,13 +62,17 @@ function addRegionOres(nodes, seed, T) {
     }
     return best;
   };
+}
+function addRegionOres(nodes, seed, T) {
+  const rng = makeRng(seed ^ 0x2c9f), spot = regionSpot(nodes, rng, T);
   for (const id of REG_IDS) { const type = REGIONS[id].ore, done = []; for (let k = 0; k < REG.ores; k++) { const o = spot(id, NODES[type].r, 0.55, done); if (!o) break; done.push(o); nodes.push({ id: nodes.length + 1, type, ...o, v: (rng() * 28) | 0, r: NODES[type].r }); } }
   const vents = []; for (let k = 0; k < REG.vents; k++) { const o = spot('fumo', 0.5, 0.75, vents); if (!o || vents.some((v) => dist(v.x, v.y, o.x, o.y) < 3.4)) continue; vents.push({ ...o, ph: rng() * 9, per: 7 + rng() * 4 }); }
+  let k = 0; for (const n of nodes) if (n.type === 'obsidiana' && k++ >= REG.rare) { n.type = 'ferro'; n.r = NODES.ferro.r; } // obsidiana é rara: as outras jazidas do campo são de ferro
   return vents;
 }
 // onde achar um material que só existe em um lugar; norte = parte de cima da tela
 function rareTip(k) {
-  if (!ITEMS[k].reg) return `${ITEMS[k].n}: só existe nas cavernas. A entrada é o arco rosa no radar.`;
+  if (!ITEMS[k].reg) return `${ITEMS[k].n}: raro, só nas cavernas. A entrada é o arco rosa no radar.`;
   const r = REGIONS[ITEMS[k].reg], m = regionMid(ITEMS[k].reg), dx = m.x - MID, dy = m.y - MID, i = Math.round(Math.atan2(dx + dy, dx - dy) / (Math.PI / 4));
   return `${ITEMS[k].n}: ${r.n}, ${['a leste', 'a sudeste', 'ao sul', 'a sudoeste', 'a oeste', 'a noroeste', 'ao norte', 'a nordeste'][(i + 8) % 8]} da nave.`;
 }

@@ -3,11 +3,12 @@
 // S.cave guarda em qual delas o jogador está (null = superfície). Cada uma fica bem longe do mapa
 // principal (300 tiles), então tudo que mede distância até a nave, o carro ou a base continua certo.
 
-// n = nome, d = [distância mínima, máxima da nave], rooms = salões, ore = jazidas de cada tipo
+// n = nome, d = [distância mínima, máxima da nave], rooms = salões, ore = lugares sorteados para cada tipo,
+// keep = quantos deles valem mesmo; o resto vira rocha comum (assim nada muda de lugar nos jogos já salvos)
 const CAVES = [
-  { n: 'Caverna do Eco', d: [14, 20], rooms: 5, tint: [1.12, 0.98, 0.88], ore: { cristal: 4, titanio: 2, silicio: 3, ferro: 4 } },
-  { n: 'Caverna Azul', d: [26, 32], rooms: 7, tint: [0.86, 0.99, 1.2], ore: { cristal: 6, titanio: 3, silicio: 3, ferro: 4, gelo: 3 } },
-  { n: 'Caverna Funda', d: [39, 46], rooms: 9, tint: [1.12, 0.88, 1.1], ore: { cristal: 8, titanio: 3, silicio: 3, ferro: 4, gelo: 2 } },
+  { n: 'Caverna do Eco', d: [14, 20], rooms: 5, tint: [1.12, 0.98, 0.88], ore: { cristal: 4, titanio: 2, silicio: 3, ferro: 4 }, keep: { cristal: 2, titanio: 2 } },
+  { n: 'Caverna Azul', d: [26, 32], rooms: 7, tint: [0.86, 0.99, 1.2], ore: { cristal: 6, titanio: 3, silicio: 3, ferro: 4, gelo: 3 }, keep: { cristal: 3, titanio: 2, gelo: 0 } },
+  { n: 'Caverna Funda', d: [39, 46], rooms: 9, tint: [1.12, 0.88, 1.1], ore: { cristal: 8, titanio: 3, silicio: 3, ferro: 4, gelo: 2 }, keep: { cristal: 5, titanio: 3, gelo: 0 } },
   // câmara dos Construtores (js/ruin.js): planta fixa, só abre depois do sinal estranho e não conta como caverna
   { n: 'Câmara dos Construtores', d: [30, 42], rooms: 4, tint: [0.8, 1.05, 1], rough: 0.5, plan: [[0, 0, 3.2], [10, -4, 4.6], [20.5, -9, 4.6], [28, -18, 4.8]], ore: {} },
 ];
@@ -97,6 +98,7 @@ function makeCave(seed, i) {
   for (const k in c.ore) for (let n = 0; n < c.ore[k]; n++) put(k, NODES[k].r, {}, k === 'cristal' || k === 'titanio' ? deep : far);
   for (let k = 0; k < c.rooms + 2; k++) put('estalagmite', 0.55, { decor: 1, tall: true }, far);
   for (let k = 0; k < c.rooms * 3; k++) put('pedra', 0.42, {}, rooms);
+  for (const k in c.keep) nodes.filter((n) => n.type === k).slice(c.keep[k]).forEach((n) => { n.type = 'pedra'; n.r = NODES.pedra.r; });
   // aberturas no teto por onde entra sol
   const lights = [{ x: rooms[0].x - 1.1, y: rooms[0].y - 1.1, r: 1.5, exit: 1 }, ...far.filter((_, k) => k % 3 === 1).map((q) => ({ x: q.x, y: q.y, r: 1.2 }))];
   return { seed, cave: i, terrain, nodes, iceCraters: [], lights };

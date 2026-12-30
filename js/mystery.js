@@ -6,10 +6,10 @@ const MARKS = [
   { n: 'Marco das Batidas', d: [15, 20], drones: 1, give: { bateria: 1, kit: 1 }, log: [
     'Três batidas, cinco, oito. Depois, uma voz no rádio do seu capacete: "Aqui é Helena, comandante da Aurora. Pousamos. Respondam, por favor."',
     'O chamado é do dia em que eles chegaram à Lua. A Terra nunca recebeu essa mensagem. A pedra recebeu.'] },
-  { n: 'Marco das Vozes', d: [26, 32], drones: 2, give: { titanio: 4, cilindro: 1 }, log: [
+  { n: 'Marco das Vozes', d: [26, 32], drones: 2, give: { titanio: 2, cilindro: 1 }, log: [
     'Agora são dezenas de vozes, em línguas que você nem sempre reconhece. Todas fazem a mesma pergunta: tem alguém aí?',
     'No meio delas há um registro de máquina: "Sonda Vésper. Drones mapeando as pedras. Base não responde. Aguardando ordem para parar." Eles ainda estão aguardando.'] },
-  { n: 'Marco do Eco', d: [36, 42], drones: 2, give: { cristal: 3, kit: 1 }, log: [
+  { n: 'Marco do Eco', d: [36, 42], drones: 2, give: { cristal: 2, kit: 1 }, log: [
     'A voz é a sua. É o pedido de socorro que você fez durante a queda, inteiro, até o instante em que o rádio quebrou.',
     'As pedras guardam todo sinal que passa por perto. Só uma tempestade solar forte consegue calar todas por algumas horas. As batidas mudam: três, cinco, oito, silêncio. Parece uma pergunta. Mais perto da nave, um último marco acabou de se erguer.'] },
   { n: 'A Origem', d: [18, 24], drones: 3, give: {}, log: [
