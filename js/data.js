@@ -153,6 +153,7 @@ const DEATHS = {
   fome: 'Você ficou tempo demais sem comer.',
   meteoro: 'Um meteoro acertou você.',
   garra: 'Um rastejador pegou você no escuro.',
+  bote: 'Um espreitador saltou sobre você na noite.',
   drone: 'A descarga de um drone parou o seu traje.',
   fenda: 'O chão se abriu embaixo de você.',
   vapor: 'Um jato quente acertou você.',

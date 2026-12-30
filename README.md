@@ -15,12 +15,12 @@ Jogo de sobrevivência isométrico em 2D. Você é um astronauta preso na Lua: j
 - **Regiões:** o Planalto Gelado, o Campo de Fumarolas e o Mar de Poeira têm perigos e materiais próprios.
 - **Carro lunar:** construa o carro e melhore bateria, baú, broca, cabine e motor.
 - **Exploração:** três cavernas, os cinco locais da missão Aurora e um sinal estranho para decifrar.
-- **Criaturas:** nas cavernas, rastejadores cegos caçam pelo barulho, e um enxame de luz mostra os cristais.
+- **Criaturas:** nas cavernas, rastejadores cegos caçam pelo barulho, e um enxame de luz mostra os cristais. Na superfície, os espreitadores só saem à noite, chegam pelas costas e temem a lanterna.
 - **Perigo crescente:** cada conserto deixa os alertas mais fortes, e a decolagem só sai depois de abastecer a nave sob uma chuva de meteoros.
 - **Os Construtores:** quem responde às quatro pedras do sinal abre uma câmara com enigmas de luz e som.
 - **Rádio:** pedidos com prazo e recompensa, como mandar amostras, medir pontos do mapa e passar a noite fora.
 - **Perigos:** tempestades solares, meteoros, tremores, fendas, poeira e defeitos no traje.
-- **Rejogar:** três dificuldades, que mudam o consumo, os alertas e os materiais que a nave pede, seis finais e 24 conquistas.
+- **Rejogar:** três dificuldades, que mudam o consumo, os alertas e os materiais que a nave pede, seis finais e 25 conquistas.
 
 | Superfície | Base à noite | Caverna |
 |---|---|---|
@@ -68,7 +68,7 @@ HTML5 Canvas e JavaScript puro, sem bibliotecas. Os desenhos, a música e a maio
 | `rover.js`, `base.js`, `caves.js`, `sites.js` | Carro, base, cavernas e missão Aurora |
 | `hazards.js`, `mystery.js`, `endings.js` | Perigos, sinal estranho, finais e conquistas |
 | `audio.js`, `sounds.js`, `music.js` | Efeitos sonoros, sons gravados e música |
-| `ruin.js`, `creatures.js` | Câmara dos Construtores e criaturas das cavernas |
+| `ruin.js`, `creatures.js`, `stalker.js` | Câmara dos Construtores, criaturas das cavernas e aliens da noite |
 | `ignition.js` | Abastecimento da nave, o último desafio |
 | `ui.js`, `guide.js`, `enter.js` | Painéis, tutorial e entrada na nave |
 | `regions.js` | Regiões, fumarolas e redemoinhos |
