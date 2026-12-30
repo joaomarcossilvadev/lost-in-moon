@@ -26,6 +26,7 @@ const TIPS = [
   { id: 'ar', now: 1, n: 'O ar está acabando', d: () => (G.S.inv.cilindro ? 'Volte para a nave ou aperte <kbd>1</kbd> para usar um cilindro.' : 'Volte para a nave agora. A seta mostra o caminho.'), when: (p) => p.o2 < 45 && !inShip() && !inCave(), at: () => SHIP_AT, until: (p) => p.o2 > 60 },
   { id: 'reserva', now: 1, n: 'O ar da nave está acabando', d: 'Era só uma reserva de emergência. Conserte o suporte de vida para ter ar sem limite.', when: (p, S) => !S.sys.vida && S.reserve < 130 && inShip() },
   { id: 'central', n: 'Monte uma base', d: 'Junte ferro, silício e sucata para a Central da base, em Fabricar. Ela libera as estruturas e o carro lunar.', when: (p, S) => S.sys.vida && !hasCentral() && !inCave() },
+  { id: 'gelo', n: 'Onde há gelo', d: () => `Cilindros de ar levam gelo. ${rareTip('gelo')}`, when: (p, S) => S.sys.vida && !owned('gelo') && !S.regs.geada && !inCave() },
   { id: 'pecas', n: 'Conserte aos poucos', d: 'Na nave, você pode colocar as peças que já tem em um sistema e trazer o resto depois.', when: (p, S) => S.sys.vida && !allFixed() && inShip() && SYSTEMS.some((s) => canFeed(s) && !canPay(leftOf(s))) },
   { id: 'oficina', n: 'Construa uma oficina', d: 'Ela fica em Fabricar, na parte da base, e libera as melhorias do traje e do carro. Precisa de energia.', when: () => hasCentral() && !hasShop() && owned('titanio') > 0 },
   { id: 'fabricar', n: 'Leve ar de reserva', d: 'Você já pode fazer um cilindro de O₂: aperte <kbd>C</kbd>. Longe da nave, use com <kbd>1</kbd>.', when: (p, S) => S.sys.vida && !S.made.cilindro && !inCave() && canPay(RECIPES[0].cost) },
@@ -85,7 +86,7 @@ function tutArrow(ctx, px, py, ox, oy, Z, at, w, h) {
 // ---------- guia de consulta ----------
 const GUIDE = [
   ['cilindro', 'Ar e energia', 'O ar acaba em cerca de dois minutos longe da nave. A energia segura o frio, que piora à noite e no gelo. Zerar qualquer um dos dois fere você.'],
-  ['sucata', 'Materiais', 'Sucata e ferro ficam por perto. O silício, verde, aparece mais longe. O titânio, roxo, é o mais raro. As crateras azuis têm gelo.'],
+  ['sucata', 'Materiais', 'Sucata e ferro ficam por perto. Rochas comuns também podem ter ferro: quebre com a furadeira. O silício, verde, aparece mais longe. O gelo só existe no Planalto Gelado, e o titânio, roxo, nas cavernas.'],
   ['filtro', 'Nave', 'Conserte os seis sistemas e depois abasteça a nave para decolar. Três pedem peças que caíram longe: siga os sinais laranja no radar. Coloque as peças aos poucos: o que já está na nave fica lá.'],
   ['kit', 'Alertas', 'Meteoros caem nos círculos vermelhos. Na tempestade solar, entre na nave ou num abrigo. No terremoto, saia de cima das linhas vermelhas.'],
   ['mochila', 'Traje', 'Pancadas e o tempo causam defeitos. Segure R para consertar com 1 sucata, ou de graça na nave, no abrigo ou na oficina.'],
@@ -94,12 +95,12 @@ const GUIDE = [
   ['p_limao', 'Plantio', 'Cápsulas amarelas no radar guardam sementes. Na estufa, cada planta rende algo diferente e devolve a semente na colheita. Regar gasta gelo.'],
   ['rover', 'Carro lunar', 'Aponte para onde quer ir: ele gira, desvia de pedras grandes e contorna obstáculos. Solte para frear. Recarrega perto da nave ou de painéis solares. Depressa, salta fendas.'],
   ['r_bau', 'Missão Aurora', 'O losango azul no radar leva a cinco locais antigos. Cada um tem um diário, materiais e projetos para o carro.'],
-  ['cristal', 'Cavernas', 'São os sinais rosa no radar. Lá está o cristal de hélio, mas o ar acaba mais rápido e tremores derrubam pedras.'],
+  ['cristal', 'Cavernas', 'São os sinais rosa no radar. Só lá existem titânio e cristal de hélio, e são raros. O ar acaba mais rápido e tremores derrubam pedras.'],
   ['fogo', 'Criaturas', 'Nas cavernas, o rastejador é cego e segue o barulho, sobretudo o da furadeira. Fique parado, saia da frente do bote ou acenda um sinalizador. O enxame de luz é manso e mostra os cristais.'],
   ['espreita', 'Espreitadores', 'Saem do chão à noite e chegam pelas costas. A lanterna os segura: vire-se e mantenha a luz neles até fugirem. Não entram na luz da nave, do abrigo ou da baliza.'],
   ['farol', 'Sinal estranho', 'Aparece à noite, a partir do segundo dia. Siga os anéis verdes no radar e toque nas pedras, uma de cada vez. Depois da quarta, uma passagem se abre: é o hexágono verde.'],
   ['modnav', 'Rádio', 'Com a energia da nave funcionando, chegam pedidos com prazo e recompensa. Aperte T para ouvir. Falhar não tem castigo.'],
-  ['azul', 'Regiões', 'Longe da nave há um planalto gelado, um campo de fumarolas e um mar de poeira. Cada um tem um perigo e um material para a melhoria que protege dele.'],
+  ['azul', 'Regiões', 'Longe da nave há um planalto gelado, um campo de fumarolas e um mar de poeira. Cada um tem um perigo e um material próprio. O gelo fica no planalto. A obsidiana, rara, nas fumarolas.'],
   ['mapa', 'Mapa', 'Aperte M para abrir. Ele guarda os lugares que você já viu. Ponha uma marca em qualquer ponto e siga a bandeira vermelha no radar.'],
   ['baliza', 'Drones', 'Patrulham à noite. A luz da nave, do abrigo, da baliza e da Central afasta. Chegue por trás e aperte E para desligar.'],
 ];

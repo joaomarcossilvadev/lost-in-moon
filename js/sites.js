@@ -19,7 +19,7 @@ const SITES = [
     day: 'Dia 27, Davi, mecânico', log: [
       'A tempestade solar chegou sem aviso enquanto eu consertava a antena. Fiquei nove horas trancado na cabine do guindaste. O vidro blindado segurou tudo. Se eu tivesse ido de carro aberto, este diário acabava aqui.',
       'A antena voltou a funcionar e a Terra respondeu: não existe nave de resgate. Helena desligou o rádio, olhou para nós e perguntou quanto gelo faltava.'] },
-  { id: 'plataforma', type: 's_plataforma', n: 'Plataforma de retorno', d: [43, 48], r: 1.5, give: { titanio: 8, gelo: 6, kit: 1 },
+  { id: 'plataforma', type: 's_plataforma', n: 'Plataforma de retorno', d: [43, 48], r: 1.5, give: { titanio: 4, gelo: 6, kit: 1 },
     day: 'Dia 41, Helena, comandante', log: [
       'Os tanques estão cheios. A nave só levanta o nosso peso, então fica tudo aqui: as ferramentas, as amostras da Inês e o titânio que sobrou.',
       'Se você está lendo isto, também precisa voltar para casa. O combustível sai do gelo e a conta está certa, eu conferi. Leve o que quiser. Boa viagem.'] },

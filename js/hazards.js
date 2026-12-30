@@ -48,7 +48,7 @@ function stepCracks() {
     // minério exposto na borda
     for (let k = 0, t = 0; k < 2 && t < 20 && S.extra.length < 25; t++) {
       const i = 1 + (Math.random() * (c.pts.length - 2) | 0), [x0, y0] = c.pts[i], [x1, y1] = c.pts[i + 1], l = dist(x0, y0, x1, y1), s = Math.random() < 0.5 ? 1.15 : -1.15, x = x0 - (y1 - y0) / l * s, y = y0 + (x1 - x0) / l * s;
-      const r = Math.random(), type = r < METEOR_ORE.titanio ? 'titanio' : r < METEOR_ORE.titanio + METEOR_ORE.silicio ? 'silicio' : 'ferro';
+      const type = Math.random() < QUAKE_ORE.silicio ? 'silicio' : 'ferro';
       if (dist(x, y, p.x, p.y) < 1 || !crackFree(x, y, 0.95) || [...G.SW.nodes, ...S.extra].some((n) => isUp(n) && dist(n.x, n.y, x, y) < n.r + 0.8)) continue;
       S.extra.push({ id: S.nid++, type, x, y, v: (Math.random() * 28) | 0, r: NODES[type].r }); k++;
     }

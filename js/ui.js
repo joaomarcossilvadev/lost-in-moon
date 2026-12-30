@@ -84,7 +84,7 @@ const UI = {
     if (!s) return head + '<b>Entre na nave e decole</b>' + sub;
     const got = (k) => owned(k) + fedOf(s, k), miss = Object.keys(s.cost).filter((k) => got(k) < s.cost[k]), part = miss.find((k) => ITEMS[k].part);
     const rare = miss.find((k) => RARE.includes(k)), plain = miss.some((k) => k !== rare && !RARE.includes(k)); // o que só existe em um lugar ganha a dica quando o resto já está na mão
-    const tip = !miss.length ? 'Você já tem tudo. Leve para a nave.' : part && (miss.length === 1 || part === 'filtro') ? `${ITEMS[part].n}: siga o sinal laranja no radar.` : rare && (!plain || s.id === 'nav') ? rareTip(rare) : { vida: '', energia: 'O silício é verde e fica mais longe da nave.', casco: 'O titânio é roxo e fica longe da nave. Construa um abrigo no caminho.', nav: '', motor: 'O bico caiu na borda da região. Leve cilindros de O₂.', comb: 'As crateras azuis do radar têm gelo.' }[s.id];
+    const tip = !miss.length ? 'Você já tem tudo. Leve para a nave.' : part && (miss.length === 1 || part === 'filtro') ? `${ITEMS[part].n}: siga o sinal laranja no radar.` : rare && (!plain || s.id === 'nav') ? rareTip(rare) : { vida: '', energia: 'O silício é verde e fica mais longe da nave.', casco: 'O titânio só existe nas cavernas, no arco rosa do radar. Rochas comuns podem ter ferro.', nav: '', motor: 'O bico caiu na borda da região. Leve cilindros de O₂.', comb: rareTip('gelo') }[s.id];
     const chips = Object.entries(s.cost).map(([k, q]) => { const h = Math.min(got(k), q); return `<span class="chip ${h >= q ? 'ok' : ''}" title="${ITEMS[k].n}"><img src="${ART.icon[k]}" alt=""><em>${ITEMS[k].n}</em><b>${h}/${q}</b></span>`; }).join('');
     return head + `<b>Consertar: ${s.n}</b><span class="chips">${chips}</span>${tip ? `<p>${tip}</p>` : ''}${sub}`;
   },
@@ -169,10 +169,11 @@ const UI = {
       (hasShop() ? group('Melhorias do traje', up) + group('Melhorias do carro', car) : locked('Melhorias do traje e do carro', (r) => up(r) || car(r), C ? 'Construa uma <b>oficina</b> para liberar.' : 'Construa a Central e depois uma <b>oficina</b> para liberar.'));
     const q = this.recState(sel), pin = S.pins.includes(sel.id), verb = sel.kind === 'struct' || sel.kind === 'mod' ? 'Construir' : sel.kind === 'item' ? 'Fabricar' : 'Instalar';
     const need = Object.entries(sel.cost).map(([k, n]) => { const h = Math.min(have(k), 99); return `<li class="${h >= n ? 'ok' : ''}"><img src="${ART.icon[k]}" alt=""><b>${h}/${n}</b><span>${ITEMS[k].n}</span></li>`; }).join('');
+    const where = Object.keys(sel.cost).find((k) => have(k) < sel.cost[k] && (k === 'gelo' || RARE.includes(k))); // onde achar o que falta
     const stock = RAW.filter((k) => !RARE.includes(k) || have(k)).map((k) => `<span title="${ITEMS[k].n}"><img src="${ART.icon[k]}" alt="${ITEMS[k].n}">${have(k)}</span>`).join('');
     return `<section class="panel wide" role="dialog" aria-label="Fabricar"><header><h2>Fabricar</h2><div class="stock">${stock}</div><button class="x" data-act="close">Fechar</button></header>
       <div class="craft"><div>${groups}</div>
-      <aside class="recipe"><img src="${ART.icon[sel.id]}" alt=""><h3>${sel.n}</h3><p>${sel.d}</p>${q.own ? '<em>✓ Pronto</em>' : `<ul class="need">${need}</ul>${q.why ? `<p class="warn">${q.why}</p>` : ''}<button class="go" data-act="craft" data-id="${sel.id}" ${q.ok ? '' : 'disabled'}>${verb}</button><button data-act="pin" data-id="${sel.id}" class="${pin ? 'on' : ''}" aria-pressed="${pin}">${this.PIN}${pin ? 'Desfixar' : 'Fixar na tela'}</button>`}</aside></div></section>`;
+      <aside class="recipe"><img src="${ART.icon[sel.id]}" alt=""><h3>${sel.n}</h3><p>${sel.d}</p>${q.own ? '<em>✓ Pronto</em>' : `<ul class="need">${need}</ul>${q.why ? `<p class="warn">${q.why}</p>` : where ? `<p class="where">${rareTip(where)}</p>` : ''}<button class="go" data-act="craft" data-id="${sel.id}" ${q.ok ? '' : 'disabled'}>${verb}</button><button data-act="pin" data-id="${sel.id}" class="${pin ? 'on' : ''}" aria-pressed="${pin}">${this.PIN}${pin ? 'Desfixar' : 'Fixar na tela'}</button>`}</aside></div></section>`;
   },
   // receitas fixadas, embaixo do radar; clicar abre a receita
   pins() {

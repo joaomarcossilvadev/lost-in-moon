@@ -33,10 +33,10 @@ const ITEMS = {
   sucata:   { n: 'Sucata',   raw: 1, col: '#b9bec9' },
   ferro:    { n: 'Ferro',    raw: 1, col: '#e07a45' },
   silicio:  { n: 'Silício',  raw: 1, col: '#56d6a8' },
-  titanio:  { n: 'Titânio',  raw: 1, col: '#a596ff' },
-  gelo:     { n: 'Gelo',     raw: 1, col: '#a9e4ff' },
+  titanio:  { n: 'Titânio',  raw: 1, col: '#a596ff' }, // só existe nas cavernas
+  gelo:     { n: 'Gelo',     raw: 1, col: '#a9e4ff', reg: 'geada' }, // reg = só existe nessa região (js/regions.js)
   cristal:  { n: 'Cristal de hélio', raw: 1, col: '#ff7ac0' }, // só existe nas cavernas
-  azul:      { n: 'Gelo azul', raw: 1, col: '#5f8dff', reg: 'geada' }, // reg = só existe nessa região (js/regions.js)
+  azul:      { n: 'Gelo azul', raw: 1, col: '#5f8dff', reg: 'geada' },
   obsidiana: { n: 'Obsidiana', raw: 1, col: '#f0646e', reg: 'fumo' },
   vidro:     { n: 'Vidro lunar', raw: 1, col: '#ffc75a', reg: 'poeira' },
   cilindro: { n: 'Cilindro de O₂', col: '#7fd4e8' },
@@ -49,16 +49,20 @@ const ITEMS = {
   bico:     { n: 'Bico do motor', part: 1, col: '#ff9a4d' },
 };
 const RAW = Object.keys(ITEMS).filter((k) => ITEMS[k].raw);
-const RARE = RAW.filter((k) => k === 'cristal' || ITEMS[k].reg); // só aparecem nas listas depois de encontrados
+const DEEP = ['titanio', 'cristal']; // só nas cavernas
+const RARE = RAW.filter((k) => DEEP.includes(k) || (ITEMS[k].reg && k !== 'gelo')); // só aparecem nas listas depois de encontrados
 const QUICK = ['cilindro', 'bateria', 'racao', 'kit', 'fogo'];
 
 // Raridade dos minérios. Cada faixa é [distância mínima, máxima da nave, jazidas].
-// As jazidas que sobram viram ferro, o mais comum.
+// As jazidas que sobram viram ferro. As de titânio só reservam o lugar e viram rocha comum (settleOres, em world.js):
+// assim as outras ficam onde estavam nos jogos já salvos.
 const ORE_BANDS = {
   titanio: [[21, 32, 5], [32, 42, 6], [42, 52, 7]],              // 18: o mais raro, só longe da nave
   silicio: [[11, 20, 6], [20, 32, 8], [32, 42, 8], [42, 52, 8]], // 30: intermediário
 };
-const METEOR_ORE = { ferro: 0.6, silicio: 0.28, titanio: 0.12 }; // chance de cada minério num meteoro
+const METEOR = { each: 10, ore: ['ferro', 'silicio'] };   // um minério sorteado a cada 10 meteoros
+const QUAKE_ORE = { silicio: 0.3 };                      // fendas do terremoto: o resto é ferro
+const ROCK = { iron: 0.5, give: [1, 2] };                // chance de haver ferro numa rocha comum
 
 // secs = tempo de coleta (quanto mais raro, mais demorado), give = [mín, máx]
 // hand = pega com a mão, sem furadeira; pitch = tom da furadeira (minério duro soa mais grave)
@@ -69,6 +73,7 @@ const NODES = {
   titanio: { verb: 'Minerar titânio', secs: 3.3, give: [2, 3], r: 0.55, pitch: 0.84 },
   gelo:    { verb: 'Extrair gelo',    secs: 1.1, give: [2, 3], r: 0.5, pitch: 1.12 },
   cristal: { verb: 'Extrair cristal', secs: 2.7, give: [1, 2], r: 0.5, pitch: 0.9 },
+  pedra:   { verb: 'Quebrar rocha',   secs: 1.6, r: 0.42, pitch: 0.92 },
   caixa:   { verb: 'Abrir caixa',     secs: 0.9, r: 0.45, hand: 1, n: 'Caixa', col: '#fff' },
   filtro:  { verb: 'Recuperar filtro de CO₂', secs: 1.2, r: 0.4, part: 1, hand: 1 },
   modnav:  { verb: 'Recuperar módulo de navegação', secs: 1.6, r: 0.5, part: 1, hand: 1 },
@@ -82,11 +87,11 @@ const SYSTEMS = [
     fx: 'A nave passa a encher seu tanque de O₂ sem limite.' },
   { id: 'energia', n: 'Energia', cost: { silicio: 10, sucata: 8, ferro: 8 }, old: { silicio: 6, sucata: 5, ferro: 4 },
     fx: 'Recarrega o traje na nave, de dia e de noite.' },
-  { id: 'casco', n: 'Casco', cost: { ferro: 24, titanio: 12, obsidiana: 5 }, old: { ferro: 16, titanio: 8 },
+  { id: 'casco', n: 'Casco', cost: { ferro: 24, titanio: 6, obsidiana: 3 }, old: { ferro: 16, titanio: 5 },
     fx: 'Protege de meteoros e radiação. Permite dormir e curar.' },
   { id: 'nav', n: 'Navegação', cost: { modnav: 1, silicio: 16, sucata: 10, vidro: 5 }, old: { modnav: 1, silicio: 9, sucata: 6 },
     fx: 'O radar mostra recursos a longa distância.' },
-  { id: 'motor', n: 'Motor', cost: { bico: 1, titanio: 18, ferro: 18, cristal: 8 }, old: { bico: 1, titanio: 12, ferro: 10 },
+  { id: 'motor', n: 'Motor', cost: { bico: 1, titanio: 8, ferro: 18, cristal: 5 }, old: { bico: 1, titanio: 7, ferro: 10 },
     fx: 'Necessário para decolar.' },
   { id: 'comb', n: 'Combustível', cost: { gelo: 32, azul: 5 }, old: { gelo: 20 }, needs: 'energia',
     fx: 'Separa o gelo em hidrogênio e oxigênio líquidos.' },
@@ -108,21 +113,21 @@ const RECIPES = [
 
   { id: 'mochila', kind: 'up', n: 'Mochila reforçada', cost: { sucata: 6, ferro: 4 }, d: 'Carrega 44 materiais' },
   { id: 'broca', kind: 'up', n: 'Broca de titânio', cost: { titanio: 3, ferro: 4 }, d: 'Minera duas vezes mais rápido' },
-  { id: 'tanque', kind: 'up', n: 'Tanque duplo', cost: { titanio: 4, ferro: 4 }, d: 'Oxigênio máximo 160' },
+  { id: 'tanque', kind: 'up', n: 'Tanque duplo', cost: { titanio: 3, ferro: 4 }, d: 'Oxigênio máximo 160' },
   { id: 'ions', kind: 'up', n: 'Bateria de íons', cost: { silicio: 4, titanio: 3 }, d: 'Energia máxima 160' },
   { id: 'botas', kind: 'up', n: 'Botas propulsoras', cost: { titanio: 3, silicio: 3 }, d: 'Anda mais rápido e salta mais longe' },
   { id: 'reciclador', kind: 'up', n: 'Reciclador de ar', cost: { cristal: 4, titanio: 2 }, d: 'Gasta um terço a menos de oxigênio' },
   { id: 'farol', kind: 'up', n: 'Lanterna potente', cost: { cristal: 3, silicio: 3 }, d: 'Ilumina bem mais longe' },
   { id: 'forro', kind: 'up', n: 'Forro térmico', cost: { azul: 5, sucata: 4 }, d: 'O frio gasta só um quarto da energia' },
-  { id: 'placas', kind: 'up', n: 'Placas de obsidiana', cost: { obsidiana: 5, ferro: 6 }, d: 'Pancadas e jatos quentes ferem 40% menos' },
+  { id: 'placas', kind: 'up', n: 'Placas de obsidiana', cost: { obsidiana: 3, ferro: 6 }, d: 'Pancadas e jatos quentes ferem 40% menos' },
   { id: 'malha', kind: 'up', n: 'Malha antiestática', cost: { vidro: 5, silicio: 3 }, d: 'Barra choques e curtos e não afunda na poeira' },
 
   // Melhorias do carro: cada projeto está num local da missão Aurora (js/sites.js)
   { id: 'r_bau', kind: 'car', n: 'Baú de carga', cost: { sucata: 6, ferro: 6 }, d: 'O carro leva mais 40 materiais' },
   { id: 'r_broca', kind: 'car', n: 'Broca frontal', cost: { titanio: 3, ferro: 5 }, d: 'Minera sem descer: segure Espaço' },
   { id: 'r_bateria', kind: 'car', n: 'Bateria dupla', cost: { silicio: 6, sucata: 3 }, d: 'Mais que o dobro de autonomia' },
-  { id: 'r_cabine', kind: 'car', n: 'Cabine blindada', cost: { titanio: 4, silicio: 5, sucata: 3 }, d: 'Barra radiação e frio, poupa O₂' },
-  { id: 'r_motor', kind: 'car', n: 'Motor de hélio', cost: { cristal: 6, titanio: 3 }, d: 'O carro corre 35% mais rápido' },
+  { id: 'r_cabine', kind: 'car', n: 'Cabine blindada', cost: { titanio: 3, silicio: 5, sucata: 3 }, d: 'Barra radiação e frio, poupa O₂' },
+  { id: 'r_motor', kind: 'car', n: 'Motor de hélio', cost: { cristal: 4, titanio: 2 }, d: 'O carro corre 35% mais rápido' },
 ];
 
 const STRUCTS = {
