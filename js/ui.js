@@ -68,7 +68,8 @@ const UI = {
     const S = G.S, s = SYSTEMS.find((q) => !S.sys[q.id]), n = SYSTEMS.filter((q) => S.sys[q.id]).length, head = `<small>Nave: ${n} de ${SYSTEMS.length} sistemas</small>`;
     if (!s) return head + '<b>Entre na nave e decole</b>' + sub;
     const miss = Object.keys(s.cost).filter((k) => owned(k) < s.cost[k]), part = miss.find((k) => ITEMS[k].part);
-    const tip = !miss.length ? 'Você já tem tudo. Volte para a nave.' : part && (miss.length === 1 || part === 'filtro') ? `${ITEMS[part].n}: siga o sinal laranja no radar.` : { vida: '', energia: 'O silício é verde e fica mais longe da nave.', casco: 'O titânio é roxo e fica longe da nave. Construa um abrigo no caminho.', nav: '', motor: 'O bico caiu na borda da região. Leve cilindros de O₂.', comb: 'As crateras azuis do radar têm gelo.' }[s.id];
+    const rare = miss.find((k) => RARE.includes(k)), plain = miss.some((k) => k !== rare && !RARE.includes(k)); // o que só existe em um lugar ganha a dica quando o resto já está na mão
+    const tip = !miss.length ? 'Você já tem tudo. Volte para a nave.' : part && (miss.length === 1 || part === 'filtro') ? `${ITEMS[part].n}: siga o sinal laranja no radar.` : rare && (!plain || s.id === 'nav') ? rareTip(rare) : { vida: '', energia: 'O silício é verde e fica mais longe da nave.', casco: 'O titânio é roxo e fica longe da nave. Construa um abrigo no caminho.', nav: '', motor: 'O bico caiu na borda da região. Leve cilindros de O₂.', comb: 'As crateras azuis do radar têm gelo.' }[s.id];
     const chips = Object.entries(s.cost).map(([k, q]) => { const h = Math.min(owned(k), q); return `<span class="chip ${h >= q ? 'ok' : ''}" title="${ITEMS[k].n}"><img src="${ART.icon[k]}" alt="${ITEMS[k].n}"><b>${h}/${q}</b></span>`; }).join('');
     return head + `<b>Consertar: ${s.n}</b><span class="chips">${chips}</span>${tip ? `<p>${tip}</p>` : ''}${sub}`;
   },

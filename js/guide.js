@@ -92,6 +92,6 @@ function guidePanel() {
 }
 function introPanel() {
   const seen = Log.get().tut, a = (cls, act, txt, f) => `<button class="${cls}" data-act="${act}" ${f ? 'data-focus' : ''}>${txt}</button>`;
-  return `<section class="panel small" role="dialog" aria-label="Início"><h2>O pouso falhou</h2><p>A nave está quebrada e o resgate não vem. Recolha materiais, ache as três peças que caíram longe e conserte os seis sistemas para voltar à Terra.</p><p>Seu oxigênio acaba em ${diff().air} longe da nave. Fique de olho nele.</p>
+  return `<section class="panel small" role="dialog" aria-label="Início"><h2>O pouso falhou</h2><p>A nave está quebrada e o resgate não vem. Recolha materiais, ache as três peças que caíram longe e conserte os seis sistemas para voltar à Terra.</p><p>Alguns consertos pedem materiais que só existem nas cavernas e em regiões distantes. Os alertas pioram a cada dia.</p><p>Seu oxigênio acaba em ${diff().air} longe da nave. Fique de olho nele.</p>
     ${seen ? a('go', 'notut', 'Começar', 1) + a('', 'close', 'Começar com o tutorial') : a('go', 'close', 'Começar com o tutorial', 1) + a('', 'notut', 'Já sei jogar')}</section>`;
 }
