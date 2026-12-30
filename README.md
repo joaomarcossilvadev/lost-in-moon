@@ -16,9 +16,10 @@ Jogo de sobrevivência isométrico em 2D. Você é um astronauta preso na Lua: j
 - **Carro lunar:** construa o carro e melhore bateria, baú, broca, cabine e motor.
 - **Exploração:** três cavernas, os cinco locais da missão Aurora e um sinal estranho para decifrar.
 - **Criaturas:** nas cavernas, rastejadores cegos caçam pelo barulho, e um enxame de luz mostra os cristais.
+- **Os Construtores:** quem responde às quatro pedras do sinal abre uma câmara com enigmas de luz e som.
 - **Rádio:** pedidos com prazo e recompensa, como mandar amostras, medir pontos do mapa e passar a noite fora.
 - **Perigos:** tempestades solares, meteoros, tremores, fendas, poeira e defeitos no traje.
-- **Rejogar:** três dificuldades, que mudam o consumo, os alertas e os materiais que a nave pede, cinco finais e 23 conquistas.
+- **Rejogar:** três dificuldades, que mudam o consumo, os alertas e os materiais que a nave pede, seis finais e 24 conquistas.
 
 | Superfície | Base à noite | Caverna |
 |---|---|---|

@@ -114,7 +114,7 @@ function signalSub() {
 }
 function markPanel() {
   const { mark, first } = G.log, m = MARKS[mark], got = Object.entries(m.give).map(([k, n]) => `<span class="chip"><img src="${ART.icon[k]}" alt="">${ITEMS[k].n} <b>${n}</b></span>`).join('');
-  const after = mark === MARKS.length - 1 ? 'O drone segue você, ilumina o caminho e rende 1 material a mais por jazida. Os outros não atacam mais.' : 'O próximo marco já aparece no radar enquanto for noite.';
+  const after = mark === MARKS.length - 1 ? 'O drone segue você, ilumina o caminho e rende 1 material a mais por jazida. Os outros não atacam mais. As pedras também abriram uma passagem: ela já aparece no radar.' : 'O próximo marco já aparece no radar enquanto for noite.';
   return `<section class="panel small log" role="dialog" aria-label="${m.n}"><h2>${m.n}</h2><div class="diary sig">${m.log.map((t) => `<p>${t}</p>`).join('')}</div>${first ? `${got ? `<div class="chips got">${got}</div>` : ''}<p>${after}</p>` : ''}<button class="go" data-act="close" data-focus>Fechar</button></section>`;
 }
 

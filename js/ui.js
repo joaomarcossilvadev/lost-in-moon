@@ -66,7 +66,7 @@ const UI = {
 
   goal() {
     if (inCave()) return caveGoal() + radioSub();
-    const nx = nextSite(); let sub = nx ? `<p class="sub">Missão Aurora: ${sitesFound()} de ${SITES.length} locais. Siga o losango azul no radar.</p>` : ''; sub = radioSub() + (signalSub() || sub);
+    const nx = nextSite(); let sub = nx ? `<p class="sub">Missão Aurora: ${sitesFound()} de ${SITES.length} locais. Siga o losango azul no radar.</p>` : ''; sub = radioSub() + (ruinSub() || signalSub() || sub);
     const S = G.S, s = SYSTEMS.find((q) => !S.sys[q.id]), n = SYSTEMS.filter((q) => S.sys[q.id]).length, head = `<small>Nave: ${n} de ${SYSTEMS.length} sistemas</small>`;
     if (!s) return head + '<b>Entre na nave e decole</b>' + sub;
     const miss = Object.keys(s.cost).filter((k) => owned(k) < s.cost[k]), part = miss.find((k) => ITEMS[k].part);
@@ -86,7 +86,7 @@ const UI = {
   close() { G.panel = null; $('modal').hidden = true; },
   render() {
     const old = $('modal').querySelector('.panel'), top = old ? old.scrollTop : 0;
-    this.show({ ship: () => this.ship(), craft: () => this.craft(), pause: () => this.pause(), diff: () => this.diff(), intro: introPanel, site: () => this.site(), mark: markPanel, base: basePanel, farm: farmPanel, feats: featPanel, guide: guidePanel, logs: () => this.logs(), radio: radioPanel, map: mapPanel }[G.panel]()); if (G.panel === 'map') MapUI.draw(); const n = $('modal').querySelector('.panel'); if (n) n.scrollTop = top;
+    this.show({ ship: () => this.ship(), craft: () => this.craft(), pause: () => this.pause(), diff: () => this.diff(), intro: introPanel, site: () => this.site(), mark: markPanel, ruin: ruinPanel, base: basePanel, farm: farmPanel, feats: featPanel, guide: guidePanel, logs: () => this.logs(), radio: radioPanel, map: mapPanel }[G.panel]()); if (G.panel === 'map') MapUI.draw(); const n = $('modal').querySelector('.panel'); if (n) n.scrollTop = top;
   },
 
   site() {
@@ -99,7 +99,7 @@ const UI = {
   },
   logs() {
     const done = SITES.filter(siteDone);
-    return `<section class="panel" role="dialog" aria-label="Diários"><header><h2>Diários</h2><span>Aurora: ${done.length} de ${SITES.length}</span><button class="x" data-act="close" data-focus>Fechar</button></header>${done.map((s) => `<div class="diary"><h3>${s.n}</h3><b>${s.day}</b>${s.log.map((t) => `<p>${t}</p>`).join('')}</div>`).join('') || '<p>Nada da Aurora por enquanto. Conserte o suporte de vida e siga o losango azul no radar.</p>'}${MARKS.slice(0, G.S.marks).map((m) => `<div class="diary sig"><h3>${m.n}</h3>${m.log.map((t) => `<p>${t}</p>`).join('')}</div>`).join('')}</section>`;
+    return `<section class="panel" role="dialog" aria-label="Diários"><header><h2>Diários</h2><span>Aurora: ${done.length} de ${SITES.length}</span><button class="x" data-act="close" data-focus>Fechar</button></header>${done.map((s) => `<div class="diary"><h3>${s.n}</h3><b>${s.day}</b>${s.log.map((t) => `<p>${t}</p>`).join('')}</div>`).join('') || '<p>Nada da Aurora por enquanto. Conserte o suporte de vida e siga o losango azul no radar.</p>'}${MARKS.slice(0, G.S.marks).map((m) => `<div class="diary sig"><h3>${m.n}</h3>${m.log.map((t) => `<p>${t}</p>`).join('')}</div>`).join('')}${G.S.ruin.met ? `<div class="diary sig"><h3>O Construtor</h3>${RUIN_LOG.map((t) => `<p>${t}</p>`).join('')}</div>` : ''}</section>`;
   },
 
   ship() {
@@ -115,7 +115,7 @@ const UI = {
       ${S.sys.vida ? '' : `<h4>O₂ de emergência</h4><p>Restam ${Math.round(S.reserve)} unidades. Depois disso, só consertando o suporte de vida.</p>`}
       <h4>Descanso</h4><p>${sleepNote}</p><button data-act="sleep" ${S.sys.casco && canSleep() ? '' : 'disabled'}>Dormir até amanhecer</button>
       ${radioShip()}<h4>Traje</h4><p>Melhorias são feitas aqui ou numa oficina da base.</p><button data-act="open" data-id="craft">Fabricar e melhorar</button>
-      </aside></div>${allFixed() ? '<footer><button class="go" data-act="launch" data-focus>Decolar para a Terra</button>' + (canStay() ? '<button data-act="stay">Ficar na Lua e cuidar da base</button>' : '') + '</footer>' : ''}</section>`;
+      </aside></div>${allFixed() ? '<footer><button class="go" data-act="launch" data-focus>Decolar para a Terra</button>' + (S.ruin.met ? '<button data-act="launch" data-id="pedra">Decolar levando a pedra viva</button>' : '') + (canStay() ? '<button data-act="stay">Ficar na Lua e cuidar da base</button>' : '') + '</footer>' : ''}</section>`;
   },
   // tabela de materiais, usada na nave e na base
   depot(D, place) {
@@ -222,7 +222,7 @@ const UI = {
       case 'plant': plant(id); break;
       case 'uproot': uproot(); break;
       case 'sleep': sleep(); return;
-      case 'launch': launch(); return;
+      case 'launch': launch(id === 'pedra'); return;
       case 'mute': SFX.toggle(); break;
       case 'gfx': Quality.cycle(); break;
     }
@@ -263,7 +263,7 @@ function frame(now) {
 
 addEventListener('DOMContentLoaded', () => {
   const s = Save.toLast(); G.SW = G.W = makeWorld(s ? s.seed : (Math.random() * 1e9) | 0);
-  ART.init(); FX.init(); ART.initRover(); ART.initSites(); ART.initCaves(); ART.initMystery(); ART.initLife(); ART.initMap(); ART.initFarm(); ART.initRegions(); View.init(); Quality.init(); UI.init();
+  ART.init(); FX.init(); ART.initRover(); ART.initSites(); ART.initCaves(); ART.initMystery(); ART.initLife(); ART.initRuin(); ART.initMap(); ART.initFarm(); ART.initRegions(); View.init(); Quality.init(); UI.init();
   View.cv.addEventListener('mousedown', (e) => { if (e.button === 0 && !Touch.on) { SFX.start(); G.mouse = true; if (!(G.S && G.S.riding)) pressInteract(); } });
   View.cv.addEventListener('wheel', (e) => { View.zoomUser = clamp(View.zoomUser * (e.deltaY > 0 ? 0.92 : 1.08), 0.7, 1.5); }, { passive: true });
   Touch.init(); requestAnimationFrame(frame);

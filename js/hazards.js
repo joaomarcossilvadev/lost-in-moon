@@ -33,7 +33,7 @@ function openCrack(cx, cy) {
   return false;
 }
 function stepQuake(e, dt) {
-  const p = G.S.p; if (inCave()) { if (!G.quake && !e.cave) { e.cave = 1; G.quake = { t: 0, next: 0 }; } return; }
+  const p = G.S.p; if (inRuin()) return; if (inCave()) { if (!G.quake && !e.cave) { e.cave = 1; G.quake = { t: 0, next: 0 }; } return; }
   G.cam.shake = Math.max(G.cam.shake, 3); if (Math.random() < dt * 9) { const a = Math.random() * TAU, d = Math.random() * 7; dustUp(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, 3, { spd: 0.6, up: 0.7 }); }
   e.next -= dt; if (e.next > 0 || e.t > e.end - CRACK.warn) return;
   // a primeira nasce embaixo do jogador; as outras, em volta

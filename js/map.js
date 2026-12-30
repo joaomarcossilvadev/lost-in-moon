@@ -43,7 +43,8 @@ function mapItems() {
   }
   for (const n of G.SW.nodes) {
     const vis = isSeen(n.x, n.y);
-    if (n.cave != null) { const d = !!S.caves[n.cave]; if (d || vis) add('cave', n, d ? CAVES[n.cave].n : 'Caverna não visitada', { dim: d }); }
+    if (n.cave === RUIN) { if (isUp(n)) add('sig', n, S.caves[RUIN] ? CAVES[RUIN].n : 'Passagem aberta pelas pedras', { dim: !!S.ruin.met }); }
+    else if (n.cave != null) { const d = !!S.caves[n.cave]; if (d || vis) add('cave', n, d ? CAVES[n.cave].n : 'Caverna não visitada', { dim: d }); }
     else if (n.site != null) { const s = siteOf(n), d = siteDone(s); if (d || vis || s === nx) add('site', n, d ? s.n : 'Local da missão Aurora', { dim: d }); }
     else if (n.mark != null) { const d = markDone(n); if (d || (sig && n.mark === S.marks)) add('sig', n, d ? MARKS[n.mark].n : 'Sinal estranho', { dim: d }); }
   }
