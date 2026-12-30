@@ -12,21 +12,21 @@ const CFG = {
   nightCold: 0.55, iceCold: 0.35, regionCold: 0.45, drillEnergy: 1.0, hopEnergy: 0.7,
   baseCap: 24, bigCap: 44,          // capacidade da mochila (só materiais)
   shipRange: 3.4,
-  shipReserve: 400,                 // O₂ de emergência antes de consertar o suporte de vida
+  shipReserve: 350,                 // O₂ de emergência antes de consertar o suporte de vida
   respawn: 660,
   firstEvent: 100, eventGap: [75, 125],
 };
 const CYCLE = CFG.dayLen + CFG.nightLen;
 
 // Dificuldade: multiplicadores sobre CFG. drain = consumo do traje, dmg = todo dano, gap = tempo entre alertas e tremores,
-// respawn = tempo para um minério voltar, give = bônus por jazida (negativo = chance de vir um a menos). inv, reserve e first só valem no início.
+// respawn = tempo para um minério voltar, give = bônus por jazida (negativo = chance de vir um a menos), ship = quantidade que a nave pede. inv, reserve e first só valem no início.
 const DIFFS = {
-  facil:   { n: 'Fácil', d: 'Ar, energia e comida duram mais. Alertas são raros e cada jazida rende mais.', air: 'pouco menos de três minutos',
-    drain: 0.65, dmg: 0.6, gap: 1.6, respawn: 0.6, give: 1, first: 170, reserve: 600, inv: { cilindro: 2, bateria: 2, racao: 3, kit: 1 } },
-  normal:  { n: 'Normal', d: 'O equilíbrio original do jogo.', air: 'cerca de dois minutos',
-    drain: 1, dmg: 1, gap: 1, respawn: 1, give: 0, first: CFG.firstEvent, reserve: CFG.shipReserve, inv: { cilindro: 1, bateria: 1, racao: 2 } },
-  dificil: { n: 'Difícil', d: 'Tudo acaba mais rápido. Alertas são frequentes e cada jazida pode render menos.', air: 'menos de um minuto e meio',
-    drain: 1.3, dmg: 1.35, gap: 0.7, respawn: 1.5, give: -0.4, first: 80, reserve: 250, inv: { cilindro: 1, racao: 1 } },
+  facil:   { n: 'Fácil', d: 'Ar, energia e comida duram mais. Alertas são raros, cada jazida rende mais e a nave pede menos materiais.', air: 'pouco menos de três minutos',
+    ship: 0.75, drain: 0.65, dmg: 0.6, gap: 1.6, respawn: 0.6, give: 1, first: 170, reserve: 600, inv: { cilindro: 2, bateria: 2, racao: 3, kit: 1 } },
+  normal:  { n: 'Normal', d: 'A nave pede materiais das três regiões e das cavernas, e os alertas pioram com os dias.', air: 'pouco mais de um minuto e meio',
+    ship: 1, drain: 1.1, dmg: 1.15, gap: 1, respawn: 1, give: 0, first: CFG.firstEvent, reserve: CFG.shipReserve, inv: { cilindro: 1, bateria: 1, racao: 2 } },
+  dificil: { n: 'Difícil', d: 'Tudo acaba mais rápido, os alertas são frequentes, cada jazida pode render menos e a nave pede mais materiais.', air: 'pouco mais de um minuto',
+    ship: 1.3, drain: 1.4, dmg: 1.5, gap: 0.6, respawn: 1.5, give: -0.4, first: 80, reserve: 220, inv: { cilindro: 1, racao: 1 } },
 };
 
 const ITEMS = {
@@ -75,18 +75,19 @@ const NODES = {
 };
 
 // A ordem é a sugerida pela missão, mas o jogador pode consertar em qualquer ordem.
+// cost = no Normal (js/game.js ajusta pela dificuldade); old = partidas começadas antes da versão 17, que mantêm o custo antigo.
 const SYSTEMS = [
-  { id: 'vida', n: 'Suporte de vida', cost: { filtro: 1, sucata: 4, ferro: 2 },
+  { id: 'vida', n: 'Suporte de vida', cost: { filtro: 1, sucata: 6, ferro: 4 }, old: { filtro: 1, sucata: 4, ferro: 2 },
     fx: 'A nave passa a encher seu tanque de O₂ sem limite.' },
-  { id: 'energia', n: 'Energia', cost: { silicio: 6, sucata: 5, ferro: 4 },
+  { id: 'energia', n: 'Energia', cost: { silicio: 10, sucata: 8, ferro: 8 }, old: { silicio: 6, sucata: 5, ferro: 4 },
     fx: 'Recarrega o traje na nave, de dia e de noite.' },
-  { id: 'casco', n: 'Casco', cost: { ferro: 16, titanio: 8 },
+  { id: 'casco', n: 'Casco', cost: { ferro: 24, titanio: 12, obsidiana: 5 }, old: { ferro: 16, titanio: 8 },
     fx: 'Protege de meteoros e radiação. Permite dormir e curar.' },
-  { id: 'nav', n: 'Navegação', cost: { modnav: 1, silicio: 9, sucata: 6 },
+  { id: 'nav', n: 'Navegação', cost: { modnav: 1, silicio: 16, sucata: 10, vidro: 5 }, old: { modnav: 1, silicio: 9, sucata: 6 },
     fx: 'O radar mostra recursos a longa distância.' },
-  { id: 'motor', n: 'Motor', cost: { bico: 1, titanio: 12, ferro: 10 },
+  { id: 'motor', n: 'Motor', cost: { bico: 1, titanio: 18, ferro: 18, cristal: 8 }, old: { bico: 1, titanio: 12, ferro: 10 },
     fx: 'Necessário para decolar.' },
-  { id: 'comb', n: 'Combustível', cost: { gelo: 20 }, needs: 'energia',
+  { id: 'comb', n: 'Combustível', cost: { gelo: 32, azul: 5 }, old: { gelo: 20 }, needs: 'energia',
     fx: 'Separa o gelo em hidrogênio e oxigênio líquidos.' },
 ];
 

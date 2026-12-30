@@ -72,7 +72,7 @@ function spreadOres(nodes, seed) {
 function newState(seed, diff = 'normal') {
   const D = DIFFS[diff];
   return {
-    v: 1, seed, diff, time: 4,
+    v: 1, ship: 2, seed, diff, time: 4,
     p: { x: MID + 2.2, y: MID + 1.9, z: 0, vz: 0, fx: 0.4, fy: 0.92, hp: 100, o2: 100, en: 100, food: 85 },
     inv: { ...D.inv }, store: {}, sys: {}, up: {}, reserve: D.reserve,
     structs: [], extra: [], taken: {}, sites: {}, cave: null, caves: {}, cracks: [], dust: 0, fault: null, wear: 300 * D.gap, marks: 0, off: {}, nid: 100000, deaths: 0, easiest: diff, tut: 0, tips: {}, made: {}, pins: [], radio: newRadio(), seen: null, flag: null, seeds: {}, regs: {},

@@ -65,6 +65,12 @@ function addRegionOres(nodes, seed, T) {
   const vents = []; for (let k = 0; k < REG.vents; k++) { const o = spot('fumo', 0.5, 0.75, vents); if (!o || vents.some((v) => dist(v.x, v.y, o.x, o.y) < 3.4)) continue; vents.push({ ...o, ph: rng() * 9, per: 7 + rng() * 4 }); }
   return vents;
 }
+// onde achar um material que só existe em um lugar; norte = parte de cima da tela
+function rareTip(k) {
+  if (!ITEMS[k].reg) return `${ITEMS[k].n}: só existe nas cavernas. A entrada é o arco rosa no radar.`;
+  const r = REGIONS[ITEMS[k].reg], m = regionMid(ITEMS[k].reg), dx = m.x - MID, dy = m.y - MID, i = Math.round(Math.atan2(dx + dy, dx - dy) / (Math.PI / 4));
+  return `${ITEMS[k].n}: ${r.n}, ${['a leste', 'a sudeste', 'ao sul', 'a sudoeste', 'a oeste', 'a noroeste', 'ao norte', 'a nordeste'][(i + 8) % 8]} da nave.`;
+}
 const regionBonus = (n) => { const r = REGIONS[regionAt(n.x, n.y)]; return r && r.more === n.type ? 1 : 0; };
 const ventsNow = () => (inCave() ? [] : G.SW.vents.filter((v) => !G.S.structs.some((s) => dist(s.x, s.y, v.x, v.y) < STRUCTS[s.id].r + 0.6)));
 const ventFree = (x, y, m) => inCave() || G.SW.vents.every((v) => dist(v.x, v.y, x, y) > m);

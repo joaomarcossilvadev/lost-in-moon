@@ -20,6 +20,13 @@ const nearStruct = (id, r) => G.S.structs.find((s) => s.id === id && dist(s.x, s
 const have = (id) => (G.S.inv[id] || 0) + (trunkNear() ? G.S.rover.bag[id] || 0 : 0) + ((depot() || {})[id] || 0);
 const owned = (id) => (G.S.inv[id] || 0) + (roverUp('r_bau') ? G.S.rover.bag[id] || 0 : 0) + (G.S.store[id] || 0);
 const canPay = (cost) => Object.keys(cost).every((k) => have(k) >= cost[k]);
+// custo de cada sistema na partida atual: muda com a dificuldade; partidas antigas (sem S.ship) ficam com o custo de quando começaram
+for (const s of SYSTEMS) {
+  const base = s.cost, memo = {}, make = (m) => Object.fromEntries(Object.entries(base).map(([k, n]) => [k, n > 1 ? Math.round(n * m) : n]));
+  Object.defineProperty(s, 'cost', { get() { const S = G.S; if (!S) return base; if (!(S.ship >= 2)) return s.old; return memo[S.diff] || (memo[S.diff] = make(diff().ship)); } });
+}
+// a Lua fica mais perigosa com os dias: 0 no primeiro, 1 do oitavo em diante
+const heat = () => (G.S.ship >= 2 ? clamp((dayNum() - 1) / 7, 0, 1) : 0);
 const allFixed = () => SYSTEMS.every((s) => G.S.sys[s.id]);
 const dayNum = () => Math.floor(G.S.time / CYCLE) + 1;
 const facing = () => { const p = G.S.p; return [(p.fx + p.fy) * Math.SQRT1_2, (p.fy - p.fx) * Math.SQRT1_2]; };
@@ -234,6 +241,7 @@ function stepEvent(dt) {
     if (S.time < S.evt.next) return;
     const c = S.time % CYCLE, k = S.evt.n % 3, solar = k === 1 && dayNum() >= 2 && c < CFG.dayLen - 50, sismo = k === 2 && dayNum() >= 2;
     G.event = { type: solar ? 'solar' : sismo ? 'sismo' : 'meteor', t: solar ? -14 : -7, end: solar ? 16 : sismo ? 11 : 14, next: 0 }; SFX.play('warn');
+    if (heat() > 0.4 && !S.tips.heat) { S.tips.heat = 1; UI.toast('Os alertas estão mais fortes e mais frequentes a cada dia.'); }
   }
   const e = G.event, was = e.t; e.t += dt;
   if (was < 0 && Math.floor(was) !== Math.floor(e.t) && Math.floor(e.t) % 2 === 0) SFX.play('warn');
@@ -241,16 +249,16 @@ function stepEvent(dt) {
   if (e.type === 'meteor' && e.t > 0 && e.t < e.end) {
     e.next -= dt;
     if (e.next <= 0 && !cave) {
-      e.next = 0.35 + Math.random() * 0.35;
+      e.next = (0.35 + Math.random() * 0.35) * (1 - 0.35 * heat());
       const a = Math.random() * TAU, d = Math.random() * 8.5, x = p.x + Math.cos(a) * d, y = p.y + Math.sin(a) * d;
       if (!shielded(x, y) && dist(x, y, MID, MID) < PLAY_R + 3) G.meteors.push({ x, y, t: 1.7, r: 1 + Math.random() * 0.5 });
     }
   }
   if (e.type === 'solar' && e.t > 0 && e.t < e.end) {
     const safe = nearStruct('abrigo', 2.7) || (inShip() && S.sys.casco) || inCabin() || cave;
-    if (!safe) hurt((inShip() ? 1.2 : 4) * dt, 'radiacao');
+    if (!safe) hurt((inShip() ? 1.2 : 4) * (1 + 0.4 * heat()) * dt, 'radiacao');
   }
-  if (e.t >= e.end) { G.event = null; S.evt.n++; S.evt.next = S.time + lerp(CFG.eventGap[0], CFG.eventGap[1], Math.random()) * diff().gap; }
+  if (e.t >= e.end) { G.event = null; S.evt.n++; S.evt.next = S.time + lerp(CFG.eventGap[0], CFG.eventGap[1], Math.random()) * diff().gap * (1 - 0.4 * heat()); }
 }
 function stepMeteors(dt) {
   const S = G.S, p = S.p;

@@ -17,7 +17,7 @@ Jogo de sobrevivência isométrico em 2D. Você é um astronauta preso na Lua: j
 - **Exploração:** três cavernas, os cinco locais da missão Aurora e um sinal estranho para decifrar.
 - **Rádio:** pedidos com prazo e recompensa, como mandar amostras, medir pontos do mapa e passar a noite fora.
 - **Perigos:** tempestades solares, meteoros, tremores, fendas, poeira e defeitos no traje.
-- **Rejogar:** três dificuldades, cinco finais e 22 conquistas.
+- **Rejogar:** três dificuldades, que mudam o consumo, os alertas e os materiais que a nave pede, cinco finais e 22 conquistas.
 
 | Superfície | Base à noite | Caverna |
 |---|---|---|
