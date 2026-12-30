@@ -42,7 +42,7 @@ const Save = {
       const d = JSON.parse(text); if (!d || d.jogo !== 'lost-in-moon' || !d.partida) return err; if (d.partida.v > 1) return { err: 'Esta cópia é de uma versão mais nova do jogo. Atualize a página e tente de novo.' };
       const s = this.clean(d.partida, 0), num = (o, ks) => ks.every((k) => Number.isFinite(o[k])), obj = (o) => !!o && typeof o === 'object' && !Array.isArray(o), nums = (o) => obj(o) && Object.values(o).every(Number.isFinite);
       if (s.v !== 1 || !num(s, ['seed', 'time']) || s.time < 0 || !obj(s.p) || !num(s.p, ['x', 'y', 'hp', 'o2', 'en', 'food'])) return err;
-      const b = newState(s.seed, DIFFS[s.diff] ? s.diff : 'normal'), r = { ...b, tut: -1, ...s, diff: b.diff, ship: s.ship === 2 ? 2 : 1, p: { ...b.p, ...s.p } };
+      const b = newState(s.seed, DIFFS[s.diff] ? s.diff : 'normal'), r = { ...b, tut: -1, ...s, diff: b.diff, ship: s.ship === 2 || s.ship === 3 ? s.ship : 1, p: { ...b.p, ...s.p } };
       for (const k of ['evt', 'stats']) { if (!nums(s[k] || {})) return err; r[k] = { ...b[k], ...s[k] }; }
       if (!nums(r.inv) || !nums(r.store) || !['sys', 'up', 'taken', 'sites', 'caves', 'off', 'tips', 'made', 'regs'].every((k) => obj(r[k])) || !['structs', 'extra', 'cracks', 'pins'].every((k) => Array.isArray(r[k]))) return err;
       if (!num(r, ['nid', 'reserve', 'dust', 'marks', 'wear']) || !r.structs.every((q) => obj(q) && Object.hasOwn(STRUCTS, q.id) && num(q, ['x', 'y']) && (q.store === undefined || nums(q.store)) && farmOk(q)) || !r.extra.every((q) => obj(q) && Object.hasOwn(NODES, q.type) && num(q, ['id', 'x', 'y', 'r']))) return err;

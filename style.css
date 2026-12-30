@@ -183,7 +183,7 @@ body:not(.touch) #goal .chips { display: grid; gap: 3px; } body:not(.touch) #goa
 /* primeiros passos do tutorial: só o que o passo usa */
 :is([data-early="1"], [data-early="2"]) :is(#quick, #menu [data-id=craft], .vital:not(.o2):not(.rv)), [data-early="2"] :is(#nav, #bag) { display: none !important; }
 body:not(.touch):is([data-early="1"], [data-early="2"]) #vitals { bottom: 20px; }
-#tut .count { width: 100%; display: grid; grid-template-columns: 26px 1fr auto; align-items: center; gap: 8px; margin: 2px 0; } #tut .count img { width: 26px; height: 26px; } #tut .count i { display: block; height: 8px; border-radius: 2px; background: #cfcabd; overflow: hidden; } #tut .count i i { background: var(--orange); transition: width .3s; } #tut .count b { font-size: 15px; font-variant-numeric: tabular-nums; }
+.count { width: 100%; display: grid; grid-template-columns: 26px 1fr auto; align-items: center; gap: 8px; margin: 2px 0; } .count img { width: 26px; height: 26px; } .count i { display: block; height: 8px; border-radius: 2px; background: #cfcabd; overflow: hidden; } .count i i { background: var(--orange); transition: width .3s; } .count b { font-size: 15px; font-variant-numeric: tabular-nums; }
 .how { list-style: none; padding: 0; display: grid; gap: 10px; } .how li { display: grid; grid-template-columns: 40px 1fr; column-gap: 12px; align-items: center; } .how img { width: 40px; height: 40px; grid-row: span 2; } .how b { line-height: 1.2; } .how span { color: var(--dim); }
 
 /* ---------- toque ---------- */

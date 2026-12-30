@@ -63,13 +63,14 @@ const View = {
     // anéis azuis em volta dos locais ainda não investigados
     for (const n of G.W.nodes) if (n.site != null && !siteDone(siteOf(n))) { const [x, y] = at(n); if (seen([x, y], 140)) for (const q of [0, 0.5]) { const k = (t * 0.4 + q) % 1; ctx.strokeStyle = `rgba(110,190,255,${(1 - k) * 0.7})`; ctx.lineWidth = 2.6 * (1 - k) + 0.4; ctx.beginPath(); ctx.ellipse(x, y, 70 + k * 60, 35 + k * 30, 0, 0, TAU); ctx.stroke(); } }
 
-    if (!launch) { radioGround(ctx, at, seen, t); mapGround(ctx, at, seen, t); ruinGround(ctx, at); lifeGround(ctx, at, seen); }
+    if (!launch) { radioGround(ctx, at, seen, t); mapGround(ctx, at, seen, t); ruinGround(ctx, at); ignGround(ctx, at); lifeGround(ctx, at, seen); }
 
     // entidades
     const list = [], push = (o, sp, m) => { const q = at(o); if (seen(q, m || 170)) list.push({ d: o.x + o.y, q, sp, o }); };
     for (const n of G.W.nodes) if (isUp(n)) { const a = ART.node[n.type]; push(n, a[n.v % a.length], n.site != null ? 290 : n.tall ? 210 : 110); }
     for (const n of S.extra) push(n, ART.node[n.type][n.v % ART.node[n.type].length], 110);
     for (const s of S.structs) push(s, ART.struct[s.id], 190);
+    if (ign()) for (const v of G.ign.v) push(v, ART.valve[v.leak], 110);
     push(SHIP_AT, ART.shipSprite(S.sys), 420);
     if (!cave && !launch) for (const d of G.drones) if (d.up) push(d, null, 330); if (!cave && !launch) for (const d of G.devils || []) push(d, null, 130); if (G.pet && !launch && !hid) push(G.pet, null, 200); if (cave && G.life) for (const c of G.life.bugs) push(c, null, 100);
     const dead = an.dead || 0;
@@ -156,7 +157,7 @@ const View = {
       if (S.sys.vida) FX.glow(ctx, x - 17, sy2 - 130, 13, '#74f29a', 0.25 + 0.25 * night);
       if (launch && G.lt > 0.5) { const k = Math.min(1, (G.lt - 0.5) * 1.5); FX.glow(ctx, x, sy2 + 30, 300, '#ff9a3a', 0.75 * k); FX.glow(ctx, x, y, 420, '#ffb050', 0.6 * k * Math.max(0, 1 - lift / 700), 0.5); }
     }
-    if (!launch) regionGlow(ctx, at, seen, t, night); baseGlow(ctx, at, seen, t, night); mysteryGlow(ctx, at, seen, list, t, night); if (!launch) { ruinGlow(ctx, at, seen, t, night); lifeGlow(ctx, at, seen, t); radioGlow(ctx, at, seen, t); mapGlow(ctx, at, seen, night); }
+    if (!launch) regionGlow(ctx, at, seen, t, night); baseGlow(ctx, at, seen, t, night); mysteryGlow(ctx, at, seen, list, t, night); if (!launch) { ruinGlow(ctx, at, seen, t, night); ignGlow(ctx, at, t); lifeGlow(ctx, at, seen, t); radioGlow(ctx, at, seen, t); mapGlow(ctx, at, seen, night); }
     for (const s of G.scars) if (s.t < 7) { const q = at(s); FX.glow(ctx, q[0], q[1], s.r * 62, '#ff5a1c', 0.9 * (1 - s.t / 7) ** 2, 0.5); }
     if (G.drilling && !G.byHand && G.target) { const o = G.target.o, q = at(o); FX.glow(ctx, lerp(pq[0], q[0], 0.7), lerp(pq[1], q[1], 0.7) - 11, 30 + Math.random() * 12, '#ffb25a', 0.55); }
     for (const m of G.meteors) if (m.t < 0.6 && !m.rock) {
