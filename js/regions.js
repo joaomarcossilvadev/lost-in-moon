@@ -86,7 +86,7 @@ function loadRegions(S) {
 // ---------- regras ----------
 const coldMul = () => (G.S.up.forro ? 0.25 : 1);
 const regionWalk = () => (G.reg === 'poeira' && !G.S.up.malha && G.S.p.z <= 0 ? REG.walk : 1);
-const armour = (cause) => (G.S.up.placas && ['meteoro', 'pedra', 'fenda', 'vapor'].includes(cause) ? 0.6 : G.S.up.malha && cause === 'drone' ? 0.5 : 1);
+const armour = (cause) => (G.S.up.placas && ['meteoro', 'pedra', 'fenda', 'vapor', 'garra'].includes(cause) ? 0.6 : G.S.up.malha && cause === 'drone' ? 0.5 : 1);
 
 function stepRegion(dt) {
   const S = G.S, p = S.p; if (inCave()) { G.reg = null; return; }

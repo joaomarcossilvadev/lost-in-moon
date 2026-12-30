@@ -60,7 +60,7 @@ const DUST = ['#8d8b8a', '#b5b0a6', '#6a6a72'];
 
 function hurt(n, cause) {
   const p = G.S.p; if (G.mode !== 'play') return;
-  p.hp -= n * diff().dmg * armour(cause); if (p.hp > 0) { if (['meteoro', 'pedra', 'fenda'].includes(cause) && Math.random() < 0.4) setFault(); return; }
+  p.hp -= n * diff().dmg * armour(cause); if (p.hp > 0) { if (['meteoro', 'pedra', 'fenda', 'garra'].includes(cause) && Math.random() < 0.4) setFault(); return; }
   if (G.S.riding) leaveRover(true); if (G.cut) endCut();
   p.hp = 0; G.mode = 'dead'; noteDeath(); G.drilling = false; SFX.drill(false); SFX.play('hurt'); G.place = null; UI.dead(cause);
 }
@@ -72,7 +72,7 @@ function save(show) {
 function startGame(state) {
   state.sites = state.sites || {}; if (state.rover) { state.rover.up = state.rover.up || {}; state.rover.bag = state.rover.bag || {}; }
   if (!DIFFS[state.diff]) state.diff = 'normal'; state.caves = state.caves || {}; state.cracks = state.cracks || []; if (!FAULTS[state.fault]) state.fault = null; state.wear = state.wear ?? state.time + 150; state.marks = state.marks || 0; state.off = state.off || {}; state.deaths = state.deaths ?? 1; state.easiest = state.easiest ?? state.diff; state.tut = state.tut ?? -1; state.tips = state.tips || {}; state.made = state.made || {}; state.pins = (state.pins || []).filter((k) => RECIPES.some((r) => r.id === k)); if (!radioOk(state.radio)) state.radio = newRadio(); loadWorld(state); if (!seenOk(state.seen)) state.seen = seenFrom(state); if (!flagOk(state.flag)) state.flag = null; const found = loadFarm(state); loadRegions(state); // jogo antigo: mortes desconhecidas
-  Object.assign(G, { S: state, mode: 'play', panel: null, place: null, target: null, prog: 0, parts: [], floats: [], prints: [], scars: [], meteors: [], rings: [], flashes: [], tracks: [], anim: {}, event: null, quake: null, quakeIn: 20, cut: null, auto: null, stayOut: false, idleT: 0, fix: 0, fixing: false, featT: 1.5, ending: null, tip: null, tutT: 0, tutAim: null, read: null, mapT: 0, safe: true, saveT: 0, lowT: 0, lowLv: 0, was: {}, lt: 0, fade: 1 });
+  Object.assign(G, { S: state, mode: 'play', panel: null, place: null, target: null, prog: 0, parts: [], floats: [], prints: [], scars: [], meteors: [], flares: [], life: null, rings: [], flashes: [], tracks: [], anim: {}, event: null, quake: null, quakeIn: 20, cut: null, auto: null, stayOut: false, idleT: 0, fix: 0, fixing: false, featT: 1.5, ending: null, tip: null, tutT: 0, tutAim: null, read: null, mapT: 0, safe: true, saveT: 0, lowT: 0, lowLv: 0, was: {}, lt: 0, fade: 1 });
   startMystery(); G.keys.clear(); G.mouse = false; document.getElementById('toasts').replaceChildren(); if (found) UI.toast('Havia sementes da missão Aurora embaixo de uma construção. Plante na estufa.');
   for (const n of G.SW.nodes) if (n.decor && !SITE_ART[n.type] && n.mark == null && state.structs.some((s) => dist(s.x, s.y, n.x, n.y) < STRUCTS[s.id].r + n.r + 0.2)) state.taken[n.id] = FOREVER;
   const p = state.p; G.cam.x = isoX(p.x, p.y); G.cam.y = isoY(p.x, p.y, G.W.terrain.h(p.x, p.y));
@@ -83,6 +83,7 @@ function useItem(id) {
   const { inv, p } = G.S; if (G.mode !== 'play') return;
   const fail = (m) => { SFX.play('no'); UI.toast(m); };
   if (!inv[id]) return fail(`Você não tem ${ITEMS[id].n.toLowerCase()}.`);
+  if (id === 'fogo') { if (G.S.riding || G.cut) return fail('Saia para acender o sinalizador.'); return lightFlare(); }
   const [stat, amt, max, msg] = { cilindro: ['o2', 60, maxO2(), 'O tanque de oxigênio já está cheio.'], bateria: ['en', 60, maxEn(), 'A energia já está cheia.'], racao: ['food', 45, 100, 'Você está sem fome.'], kit: ['hp', 50, 100, 'Sua saúde já está cheia.'] }[id];
   if (p[stat] > max - 5) return fail(msg);
   p[stat] = Math.min(max, p[stat] + amt); inv[id]--; SFX.play('use'); floatTxt(`+${amt} ${{ o2: 'oxigênio', en: 'energia', food: 'comida', hp: 'saúde' }[stat]}`, ITEMS[id].col);
@@ -94,7 +95,7 @@ function craft(id) {
   const build = r.kind === 'struct' || r.kind === 'mod'; if (build && G.S.riding) { SFX.play('no'); UI.toast('Saia do carro para construir.'); return; }
   if (build) { G.place = id; UI.close(); return; }
   pay(r.cost); SFX.play('craft');
-  if (r.kind === 'item') { give(id, 1); G.S.made[id] = 1; }
+  if (r.kind === 'item') { give(id, r.qty || 1); G.S.made[id] = 1; }
   else { G.S.up[id] = 1; unpin(id); UI.toast(`${r.n}: instalada no traje.`); if (id === 'tanque') G.S.p.o2 += 60; if (id === 'ions') G.S.p.en += 60; }
 }
 // receitas fixadas: ficam na tela com os materiais que faltam
@@ -405,7 +406,7 @@ function step(dt) {
       }
       if (G.prog >= 1) { G.prog = 0; G.progId = null; finishNode(n); }
     } else { G.prog = 0; G.progId = null; }
-    autoShelter(dt); if (G.cut) stepCut(dt); else stepMove(dt); stepRegion(dt); if (G.mode !== 'play') return; chargeRover(dt); stepBase(dt); stepVitals(dt); if (G.mode === 'play') stepEvent(dt); stepCracks(); stepDust(dt); if (G.mode === 'play') stepFault(dt); if (G.mode === 'play') stepMystery(dt); if (G.mode === 'play') stepRadio(dt); if (G.mode === 'play') stepMap(dt); if (G.mode === 'play') stepFeats(dt); stepMeteors(dt); stepParticles(dt);
+    autoShelter(dt); if (G.cut) stepCut(dt); else stepMove(dt); stepRegion(dt); if (G.mode !== 'play') return; chargeRover(dt); stepBase(dt); stepVitals(dt); if (G.mode === 'play') stepEvent(dt); stepCracks(); stepDust(dt); if (G.mode === 'play') stepFault(dt); if (G.mode === 'play') stepMystery(dt); if (G.mode === 'play') stepLife(dt); if (G.mode === 'play') stepRadio(dt); if (G.mode === 'play') stepMap(dt); if (G.mode === 'play') stepFeats(dt); stepMeteors(dt); stepParticles(dt);
     if (!S.sys.casco && Math.random() < dt * 0.7) burst(MID + 0.7, MID - 0.3, 9, { cols: SPARK, kind: 'spark', h: 6.6, spd: 1.8, up: 1.1, life: 0.7, r: 1.4 });
   } else if (G.mode === 'dead') stepParticles(dt);
   else if (G.mode === 'launch') {

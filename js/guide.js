@@ -79,6 +79,7 @@ const GUIDE = [
   ['rover', 'Carro lunar', 'Aponte para onde quer ir: ele gira, desvia de pedras grandes e contorna obstáculos. Solte para frear. Recarrega perto da nave ou de painéis solares. Depressa, salta fendas.'],
   ['r_bau', 'Missão Aurora', 'O losango azul no radar leva a cinco locais antigos. Cada um tem um diário, materiais e projetos para o carro.'],
   ['cristal', 'Cavernas', 'São os sinais rosa no radar. Lá está o cristal de hélio, mas o ar acaba mais rápido e tremores derrubam pedras.'],
+  ['fogo', 'Criaturas', 'Nas cavernas, o rastejador é cego e segue o barulho, sobretudo o da furadeira. Fique parado, saia da frente do bote ou acenda um sinalizador. O enxame de luz é manso e mostra os cristais.'],
   ['farol', 'Sinal estranho', 'Aparece à noite, a partir do segundo dia. Siga os anéis verdes no radar e toque nas pedras, uma de cada vez.'],
   ['modnav', 'Rádio', 'Com a energia da nave funcionando, chegam pedidos com prazo e recompensa. Aperte T para ouvir. Falhar não tem castigo.'],
   ['azul', 'Regiões', 'Longe da nave há um planalto gelado, um campo de fumarolas e um mar de poeira. Cada um tem um perigo e um material para a melhoria que protege dele.'],

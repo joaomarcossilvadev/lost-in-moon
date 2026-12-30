@@ -22,6 +22,7 @@ const FEATS = [
   { id: 'alertas', n: 'Tempo ruim', d: 'Sobreviva a 12 alertas', ic: 'kit', ok: (S) => S.evt.n >= 12 },
   { id: 'aurora', n: 'Cinco diários', d: 'Encontre todos os locais da Aurora', ic: 'abrigo', ok: () => sitesFound() === SITES.length },
   { id: 'fundo', n: 'Fundo da Lua', d: 'Desça às três cavernas', ic: 'cristal', ok: (S) => Object.keys(S.caves).length >= CAVES.length },
+  { id: 'susto', n: 'Luz no escuro', d: 'Espante 5 rastejadores com sinalizadores', ic: 'fogo', ok: (S) => S.stats.susto >= 5 },
   { id: 'sinal', n: 'Três, cinco, oito', d: 'Responda ao sinal estranho', ic: 'farol', ok: () => allMarks() },
   { id: 'radio', n: 'Câmbio, desligo', d: 'Cumpra 5 pedidos do rádio', ic: 'modnav', ok: (S) => S.radio.n >= 5 },
   { id: 'drones', n: 'Sucata voadora', d: 'Desligue 5 drones', ic: 'sucata', ok: (S) => S.stats.drones >= 5 },

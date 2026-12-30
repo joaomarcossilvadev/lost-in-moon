@@ -110,12 +110,13 @@ function loadWorld(S) {
 }
 function goTo(cave, x, y) {
   const S = G.S, p = S.p; S.cave = cave; loadWorld(S); p.x = x; p.y = y; p.z = p.vz = 0;
-  Object.assign(G, { target: null, prog: 0, meteors: [], parts: [], rings: [], flashes: [], quake: null, quakeIn: lerp(...CAVE.quake, Math.random()) * 0.7 * diff().gap, fade: 1 });
+  Object.assign(G, { target: null, prog: 0, meteors: [], flares: [], life: null, parts: [], rings: [], flashes: [], quake: null, quakeIn: lerp(...CAVE.quake, Math.random()) * 0.7 * diff().gap, fade: 1 });
   G.cam.x = isoX(x, y); G.cam.y = isoY(x, y, G.W.terrain.h(x, y)); SFX.play('cave');
 }
 function enterCave(n) {
   const S = G.S; goTo(n.cave, MID + 300 * (n.cave + 1) + 0.4, MID + 0.4); S.p.fx = 0; S.p.fy = 1; S.caves[n.cave] = 1; UI.toast(CAVES[n.cave].n);
   if (!S.caveTip) { S.caveTip = 1; UI.toast('Aqui o ar acaba mais rápido. A saída aparece no radar.'); }
+  firstFlares();
 }
 function exitCave() { const n = G.SW.nodes.find((q) => q.cave === G.S.cave); goTo(null, n.x + 1.25, n.y + 1.25); }
 
