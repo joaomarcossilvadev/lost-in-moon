@@ -4,25 +4,29 @@
 // S.tips = dicas já mostradas; S.made = suprimentos já fabricados.
 
 const nearNode = (type) => { const p = G.S.p; let b = null, bd = 1e9; for (const n of [...G.W.nodes, ...G.S.extra]) if (n.type === type && isUp(n)) { const d = dist(n.x, n.y, p.x, p.y); if (d < bd) { bd = d; b = n; } } return b; };
-const count = (id, n) => `${Math.min(owned(id), n)} de ${n}`;
-// ok = quando o passo está cumprido; at = lugar para onde a seta aponta; hud = parte da tela que fica em destaque
+// o tutorial pede exatamente o que o primeiro conserto custa na dificuldade escolhida
+const tutNeed = (k) => SYSTEMS[0].cost[k] || 0;
+const tutHas = (k) => owned(k) >= tutNeed(k);
+const tutMiss = () => Object.keys(SYSTEMS[0].cost).find((k) => !tutHas(k));
+// ok = quando o passo está cumprido; at = lugar para onde a seta aponta; bar = material que a barra do cartão conta.
+// Cada passo pede uma coisa só. O que não faz falta no primeiro conserto (saltar, guardar, fabricar) virou dica, na hora em que serve.
 const TUT = [
-  { id: 'andar', n: 'Dê alguns passos', d: 'Ande com <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>.', ok: (S) => S.stats.dist > 3 },
-  { id: 'salto', n: 'Salte', d: 'Aperte <kbd>Espaço</kbd>. A gravidade é fraca, então dá para passar por cima de pedras e buracos.', ok: (S) => S.p.z > 0.05 || S.sys.vida },
-  { id: 'sucata', n: 'Recolha sucata', d: () => `Siga a seta até os destroços e segure <kbd>E</kbd>. Você tem ${count('sucata', 4)}.`, ok: (S) => S.sys.vida || owned('sucata') >= 4, at: () => nearNode('sucata') },
-  { id: 'ferro', n: 'Minere ferro', d: () => `O ferro fica nas pedras alaranjadas. Segure <kbd>E</kbd> perto de uma. Você tem ${count('ferro', 2)}.`, ok: (S) => S.sys.vida || owned('ferro') >= 2, at: () => nearNode('ferro') },
-  { id: 'filtro', n: 'Busque o filtro de CO₂', d: 'Ele caiu numa cratera e é o sinal laranja mais perto no radar, no canto direito.', ok: (S) => S.sys.vida || owned('filtro') > 0, at: () => nearNode('filtro'), hud: 'radar' },
-  { id: 'voltar', n: 'Volte para a nave', d: 'Perto dela, seu traje enche de ar.', ok: (S) => S.sys.vida || inShip(), at: () => SHIP_AT },
-  { id: 'consertar', n: 'Conserte o suporte de vida', d: 'Aperte <kbd>E</kbd> na nave e escolha Consertar. Com ele, a nave enche seu tanque sem limite.', ok: (S) => S.sys.vida, at: () => SHIP_AT },
-  { id: 'guardar', n: 'Guarde os materiais', d: () => `A mochila leva só ${cap()}. No painel da nave, use Guardar tudo. O que fica lá também vale para fabricar.`, ok: () => load() === 0, at: () => SHIP_AT },
-  { id: 'fabricar', n: 'Fabrique um cilindro de O₂', d: () => (canPay(RECIPES[0].cost) ? 'Você já tem tudo. Aperte <kbd>C</kbd> e fabrique o cilindro.' : `Ele pede 2 gelos e 1 ferro. O gelo é azul. Você tem ${count('gelo', 2)} e ${count('ferro', 1)}. O que está na nave só vale perto dela.`), ok: (S) => S.made && S.made.cilindro, at: () => (canPay(RECIPES[0].cost) ? null : owned('gelo') < 2 ? nearNode('gelo') : owned('ferro') < 1 ? nearNode('ferro') : SHIP_AT) },
-  { id: 'fim', n: 'Agora é com você', d: 'Use o cilindro com <kbd>1</kbd> quando o ar baixar longe da nave. O próximo conserto aparece sempre no quadro acima, e o Guia fica na pausa.', ok: () => G.tutT > 14 },
+  { id: 'andar', n: 'Siga a seta laranja', d: 'Ande com <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> até os destroços.', ok: (S) => { if (S.sys.vida || owned('sucata')) return true; const n = nearNode('sucata'); return S.stats.dist > 1 && (!n || dist(n.x, n.y, S.p.x, S.p.y) < n.r + 0.95); }, at: () => nearNode('sucata') },
+  { id: 'sucata', n: 'Recolha sucata', d: 'Segure <kbd>E</kbd> perto dos destroços. Depois vá aos próximos.', bar: 'sucata', ok: (S) => S.sys.vida || tutHas('sucata'), at: () => nearNode('sucata') },
+  { id: 'ferro', n: 'Minere ferro', d: 'O ferro fica nas pedras alaranjadas. Segure <kbd>E</kbd> perto de uma.', bar: 'ferro', ok: (S) => S.sys.vida || tutHas('ferro'), at: () => nearNode('ferro') },
+  { id: 'filtro', n: 'Busque a peça que caiu', d: 'É o filtro de CO₂. No radar, as peças da nave são os sinais laranja.', bar: 'filtro', ok: (S) => S.sys.vida || tutHas('filtro'), at: () => nearNode('filtro') },
+  { id: 'voltar', n: 'Leve tudo para a nave', d: 'Perto dela, o seu oxigênio enche.', ok: (S) => S.sys.vida || inShip(), at: () => SHIP_AT },
+  { id: 'consertar', n: 'Conserte o suporte de vida', d: () => { const k = tutMiss(); return k ? `Falta ${ITEMS[k].n.toLowerCase()}: ${owned(k)} de ${tutNeed(k)}. Siga a seta.` : 'Aperte <kbd>E</kbd> na nave e depois o botão Consertar.'; }, ok: (S) => S.sys.vida, at: () => { const k = tutMiss(); return k ? nearNode(k) : SHIP_AT; } },
+  { id: 'fim', n: 'É assim que se joga', d: 'Faltam cinco consertos. O quadro acima mostra o que juntar para o próximo. Se esquecer algo, abra o Guia na pausa.', ok: () => G.tutT > 14 },
 ];
 
 // dicas de uma vez só, no momento em que servem. Só uma por vez; a de ar tem prioridade e aponta a nave. now = aparece até no meio do tutorial
 const TIPS = [
   { id: 'ar', now: 1, n: 'O ar está acabando', d: () => (G.S.inv.cilindro ? 'Volte para a nave ou aperte <kbd>1</kbd> para usar um cilindro.' : 'Volte para a nave agora. A seta mostra o caminho.'), when: (p) => p.o2 < 45 && !inShip() && !inCave(), at: () => SHIP_AT, until: (p) => p.o2 > 60 },
   { id: 'reserva', now: 1, n: 'O ar da nave está acabando', d: 'Era só uma reserva de emergência. Conserte o suporte de vida para ter ar sem limite.', when: (p, S) => !S.sys.vida && S.reserve < 130 && inShip() },
+  { id: 'guardar', n: 'Guarde os materiais', d: 'Aperte <kbd>E</kbd> na nave e use Guardar tudo. O que fica lá também vale para fabricar e consertar.', when: (p, S) => S.sys.vida && inShip() && load() >= 6 },
+  { id: 'fabricar', n: 'Leve ar de reserva', d: 'Você já pode fazer um cilindro de O₂: aperte <kbd>C</kbd>. Longe da nave, use com <kbd>1</kbd>.', when: (p, S) => S.sys.vida && !S.made.cilindro && !inCave() && canPay(RECIPES[0].cost) },
+  { id: 'salto', n: 'Salte os obstáculos', d: 'Aperte <kbd>Espaço</kbd>. A gravidade é fraca, então dá para passar por cima de pedras e buracos.', when: (p, S) => S.sys.vida && !S.riding && !inCave() && !inShip() && dist(p.x, p.y, MID, MID) > 9 },
   { id: 'energia', n: 'A energia está baixa', d: 'Sem energia, o frio fere você. Recarregue perto da nave de dia, ou use uma bateria com <kbd>2</kbd>.', when: (p) => p.en < 35 },
   { id: 'fome', n: 'Hora de comer', d: 'Aperte <kbd>3</kbd> para comer uma ração. Caixas pelo mapa trazem mais, e a estufa produz com o tempo.', when: (p) => p.food < 45 },
   { id: 'saude', n: 'Você está ferido', d: 'A saúde volta aos poucos com ar, energia e comida. Um kit médico, com <kbd>4</kbd>, cura na hora.', when: (p) => p.hp < 60 },
@@ -30,7 +34,8 @@ const TIPS = [
   { id: 'noite', n: 'A noite vem aí', d: 'O frio gasta mais energia, e fica difícil enxergar. Fique perto da nave. Com o casco consertado ou um abrigo, dá para dormir até amanhecer.', when: () => !inCave() && G.S.time % CYCLE > 128 },
   { id: 'base', n: 'Suas construções podem se ligar', d: 'Uma Central da base, em Fabricar, une as que estão por perto e divide energia e ar entre elas.', when: (p, S) => S.structs.filter((s) => canLink(s.id)).length >= 2 && !S.structs.some((s) => s.id === 'central') },
 ];
-const TIP_LEN = 11;
+const TIP_LEN = 11, TIP_GAP = 14; // segundos que uma dica fica, e o descanso até a próxima
+
 const tutOn = () => G.S.tut >= 0 && G.S.tut < TUT.length;
 const tutStep = () => (tutOn() ? TUT[G.S.tut] : null);
 
@@ -42,24 +47,33 @@ function stepTut(dt) {
     if (moved) { SFX.play('use'); if (!tutOn()) { Log.get().tut = 1; Log.save(); } }
   }
   if (G.panel) return; const c = G.tip;
-  if (c) { c.t += dt; if (c.q.until ? c.q.until(p) || inShip() : c.t > TIP_LEN) G.tip = null; else if (c.q.id !== 'ar' && !S.tips.ar && TIPS[0].when(p, S)) G.tip = null; else return; }
-  if (G.cut || G.event) return; const q = TIPS.find((k) => !S.tips[k.id] && (k.now || !tutOn()) && k.when(p, S)); if (q) { S.tips[q.id] = 1; G.tip = { q, t: 0 }; }
+  if (c) { c.t += dt; if (c.q.until ? c.q.until(p) || inShip() : c.t > TIP_LEN) G.tip = null; else if (c.q.id !== 'ar' && !S.tips.ar && TIPS[0].when(p, S)) G.tip = null; else return; G.tipT = TIP_GAP; }
+  G.tipT = Math.max(0, (G.tipT || 0) - dt);
+  if (G.cut || G.event) return; const q = TIPS.find((k) => !S.tips[k.id] && (k.now || (!tutOn() && !G.tipT)) && k.when(p, S)); if (q) { S.tips[q.id] = 1; G.tip = { q, t: 0 }; }
 }
 function skipTut() { const S = G.S; if (tutOn()) { S.tut = TUT.length; Log.get().tut = 1; Log.save(); } G.tip = null; }
 
 const say = (v) => (typeof v === 'function' ? v() : v);
+const tutBar = (k) => { const n = tutNeed(k), h = Math.min(owned(k), n); return `<div class="count"><img src="${ART.icon[k]}" alt=""><i><i style="width:${h / n * 100}%"></i></i><b>${h} de ${n}</b></div>`; };
 function tutCard() {
   if (G.S.tut < 0 || G.cut && G.cut.launch) return ''; if (G.tip) return `<div class="card tip"><b>${G.tip.q.n}</b><p>${say(G.tip.q.d)}</p></div>`;
-  const s = tutStep(); return s ? `<div class="card" data-k="${s.id}"><small>Tutorial, passo ${G.S.tut + 1} de ${TUT.length}</small><b>${s.n}</b><p>${say(s.d)}</p>${s.id === 'fim' ? '' : '<button data-act="skiptut">Pular tutorial</button>'}</div>` : '';
+  const s = tutStep(); return s ? `<div class="card" data-k="${s.id}"><small>${s.id === 'fim' ? 'Tutorial completo' : `Tutorial, passo ${G.S.tut + 1} de ${TUT.length - 1}`}</small><b>${s.n}</b><p>${say(s.d)}</p>${s.bar ? tutBar(s.bar) : ''}${s.id === 'fim' ? '' : '<button data-act="skiptut">Pular tutorial</button>'}</div>` : '';
 }
 // destaque do botão ou da parte da tela que o passo pede
-function tutHud() { const s = tutStep(), k = s && !G.tip ? s.id : ''; if (document.body.dataset.tut !== k) document.body.dataset.tut = k; }
+// Nos primeiros passos a tela mostra só o que o passo usa: 2 = cartão e oxigênio; 1 = mais o radar; 0 = tudo.
+// Se algo ficar baixo antes da hora, tudo aparece e não some mais.
+function tutHud() {
+  const s = tutStep(), k = s && !G.tip ? s.id : '', p = G.S.p; if (document.body.dataset.tut !== k) document.body.dataset.tut = k;
+  if (p.o2 < 45 || p.en < 50 || p.food < 50 || p.hp < 75 || G.event) G.hudAll = G.S;
+  const e = String(!s || s.id === 'fim' || G.hudAll === G.S ? 0 : G.S.tut < 3 ? 2 : 1); if (document.body.dataset.early !== e) document.body.dataset.early = e;
+  const hide = !!s && s.id !== 'fim'; if ($('goal').hidden !== hide) $('goal').hidden = hide; // uma ordem de cada vez
+}
 
 // seta sobre o destino; se ele está fora da tela, a seta gira em volta do jogador e mostra a distância
 function tutArrow(ctx, px, py, ox, oy, Z, at, w, h) {
   const src = G.tip ? G.tip.q : tutStep(); if (!src || !src.at || inCave() || G.cut || G.place) return;
   const now = G.t; if (!G.tutAim || G.tutAim.src !== src || now - G.tutAim.t > 0.25) G.tutAim = { src, t: now, o: src.at() }; const o = G.tutAim.o; if (!o) return;
-  const d = dist(o.x, o.y, G.S.p.x, G.S.p.y), ship = o === SHIP_AT; if (ship && inShip()) return; const q = at(o), x = q[0] * Z + ox, y = (q[1] - (ship ? 150 : 44)) * Z + oy, bob = Math.sin(now * 4.5) * 5, [L, T, RT, BT] = Touch.on ? [215, 56, 130, 90] : [320, 90, 210, 170];
+  const d = dist(o.x, o.y, G.S.p.x, G.S.p.y), ship = o === SHIP_AT; if (ship && inShip()) return; const q = at(o), x = q[0] * Z + ox, y = (q[1] - (ship ? 150 : 44)) * Z + oy, bob = Math.sin(now * 4.5) * 5, [L, T, RT, BT] = Touch.on ? [215, 56, 130, 90] : [320, 90, 210, 225];
   const tip = (x0, y0, a) => { ctx.save(); ctx.translate(x0, y0); ctx.rotate(a); ctx.beginPath(); ctx.moveTo(15, 0); ctx.lineTo(-10, -13); ctx.lineTo(-4, 0); ctx.lineTo(-10, 13); ctx.closePath(); ctx.lineWidth = 5; ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(6,7,11,.85)'; ctx.stroke(); ctx.fillStyle = '#ff7a2f'; ctx.fill(); ctx.restore(); };
   if (x > L && x < w - RT && y > T && y < h - BT) { if (d > 1.7 || ship) tip(x, y + bob - 12, Math.PI / 2); return; }
   const a = Math.atan2(q[1] * Z + oy - py, q[0] * Z + ox - px), R = Math.min(w, h) * 0.27 + bob * 0.6, cx = px, cy = py - 24, ax = cx + Math.cos(a) * R, ay = cy + Math.sin(a) * R * 0.86; tip(ax, ay, a);
@@ -93,6 +107,7 @@ function guidePanel() {
 }
 function introPanel() {
   const seen = Log.get().tut, a = (cls, act, txt, f) => `<button class="${cls}" data-act="${act}" ${f ? 'data-focus' : ''}>${txt}</button>`;
-  return `<section class="panel small" role="dialog" aria-label="Início"><h2>O pouso falhou</h2><p>A nave está quebrada e o resgate não vem. Recolha materiais, ache as três peças que caíram longe e conserte os seis sistemas para voltar à Terra.</p><p>Alguns consertos pedem materiais que só existem nas cavernas e em regiões distantes. Os alertas pioram a cada dia.</p><p>Seu oxigênio acaba em ${diff().air} longe da nave. Fique de olho nele.</p>
+  return `<section class="panel small" role="dialog" aria-label="Início"><h2>O pouso falhou</h2><p>O resgate não vem. Conserte os seis sistemas da nave para voltar à Terra.</p>
+    <ul class="how"><li><img src="${ART.icon.sucata}" alt=""><b>Recolha</b><span>Materiais e as três peças que caíram.</span></li><li><img src="${ART.icon.cilindro}" alt=""><b>Respire</b><span>Longe da nave, seu ar dura ${diff().air}.</span></li><li><img src="${ART.icon.filtro}" alt=""><b>Conserte</b><span>Um sistema de cada vez, na nave.</span></li></ul>
     ${seen ? a('go', 'notut', 'Começar', 1) + a('', 'close', 'Começar com o tutorial') : a('go', 'close', 'Começar com o tutorial', 1) + a('', 'notut', 'Já sei jogar')}</section>`;
 }
