@@ -71,7 +71,7 @@ function tutHud() {
 
 // seta sobre o destino; se ele está fora da tela, a seta gira em volta do jogador e mostra a distância
 function tutArrow(ctx, px, py, ox, oy, Z, at, w, h) {
-  const src = G.tip ? G.tip.q : tutStep(); if (!src || !src.at || inCave() || G.cut || G.place) return;
+  const src = ign() ? IGN_AIM : G.tip ? G.tip.q : tutStep(); if (!src || !src.at || inCave() || G.cut || G.place) return;
   const now = G.t; if (!G.tutAim || G.tutAim.src !== src || now - G.tutAim.t > 0.25) G.tutAim = { src, t: now, o: src.at() }; const o = G.tutAim.o; if (!o) return;
   const d = dist(o.x, o.y, G.S.p.x, G.S.p.y), ship = o === SHIP_AT; if (ship && inShip()) return; const q = at(o), x = q[0] * Z + ox, y = (q[1] - (ship ? 150 : 44)) * Z + oy, bob = Math.sin(now * 4.5) * 5, [L, T, RT, BT] = Touch.on ? [215, 56, 130, 90] : [320, 90, 210, 225];
   const tip = (x0, y0, a) => { ctx.save(); ctx.translate(x0, y0); ctx.rotate(a); ctx.beginPath(); ctx.moveTo(15, 0); ctx.lineTo(-10, -13); ctx.lineTo(-4, 0); ctx.lineTo(-10, 13); ctx.closePath(); ctx.lineWidth = 5; ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(6,7,11,.85)'; ctx.stroke(); ctx.fillStyle = '#ff7a2f'; ctx.fill(); ctx.restore(); };
@@ -84,7 +84,7 @@ function tutArrow(ctx, px, py, ox, oy, Z, at, w, h) {
 const GUIDE = [
   ['cilindro', 'Ar e energia', 'O ar acaba em cerca de dois minutos longe da nave. A energia segura o frio, que piora à noite e no gelo. Zerar qualquer um dos dois fere você.'],
   ['sucata', 'Materiais', 'Sucata e ferro ficam por perto. O silício, verde, aparece mais longe. O titânio, roxo, é o mais raro. As crateras azuis têm gelo.'],
-  ['filtro', 'Nave', 'Conserte os seis sistemas para decolar. Três pedem peças que caíram longe: siga os sinais laranja no radar. O depósito da nave guarda sem limite.'],
+  ['filtro', 'Nave', 'Conserte os seis sistemas e depois abasteça a nave para decolar. Três pedem peças que caíram longe: siga os sinais laranja no radar. O depósito da nave guarda sem limite.'],
   ['kit', 'Alertas', 'Meteoros caem nos círculos vermelhos. Na tempestade solar, entre na nave ou num abrigo. No terremoto, saia de cima das linhas vermelhas.'],
   ['mochila', 'Traje', 'Pancadas e o tempo causam defeitos. Segure R para consertar com 1 sucata, ou de graça na nave, no abrigo ou na oficina.'],
   ['abrigo', 'Construções', 'Painel solar e gerador recarregam o traje. A estufa cultiva plantas. O abrigo protege de tudo e permite dormir. Limpe a poeira dos painéis.'],

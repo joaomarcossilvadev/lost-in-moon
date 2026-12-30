@@ -67,6 +67,7 @@ const UI = {
     const e = G.event, cv = inCave(); let al = '';
     if (e && e.type === 'sismo') al = e.t < 0 ? `Terremoto lunar em ${Math.ceil(-e.t)} s|O chão vai rachar. Fique atento às linhas vermelhas.` : 'Terremoto lunar|Saia de cima das linhas vermelhas. Salte para cruzar as fendas.';
     else if (e) al = e.type === 'meteor' ? (e.t < 0 ? `Chuva de meteoros em ${Math.ceil(-e.t)} s|Fuja dos círculos vermelhos no chão.` : inside() ? 'Chuva de meteoros|Você está protegido. Espere passar.' : 'Chuva de meteoros|Continue andando e evite os círculos vermelhos.') : (e.t < 0 ? `Tempestade solar em ${Math.ceil(-e.t)} s|Corra para a nave ou para um abrigo.` : S.sys.casco && inShip() || nearStruct('abrigo', 2.7) || inCabin() ? 'Tempestade solar|Você está protegido. Espere passar.' : inShip() ? 'Tempestade solar|O casco furado só bloqueia parte da radiação.' : 'Tempestade solar|A radiação está ferindo você. Procure abrigo.');
+    if (!al) al = ignAlert();
     if (!al && G.hunted && inCave()) al = 'Rastejador caçando você|Ele segue o barulho. Fique parado longe dele, saia da frente do bote ou acenda um sinalizador.';
     if (!al && G.hunted) al = 'Drone atrás de você|Fuja para perto da nave ou salte na hora da descarga. Depois, desligue o drone caído com E.';
     if (cv) al = G.quake && G.quake.t < CAVE.quakeLen ? 'Tremor|Pedras estão caindo do teto. Fuja dos círculos vermelhos.' : e && e.t > 0 && e.type !== 'sismo' ? `${e.type === 'meteor' ? 'Chuva de meteoros' : 'Tempestade solar'} na superfície|Aqui embaixo você está protegido.` : '';
@@ -78,6 +79,7 @@ const UI = {
     if (inCave()) return caveGoal() + radioSub();
     const nx = nextSite(); let sub = nx ? `<p class="sub">Missão Aurora: ${sitesFound()} de ${SITES.length} locais. Siga o losango azul no radar.</p>` : ''; sub = radioSub() + (ruinSub() || signalSub() || sub);
     const S = G.S, s = SYSTEMS.find((q) => !S.sys[q.id]), n = SYSTEMS.filter((q) => S.sys[q.id]).length, head = `<small>Nave: ${n} de ${SYSTEMS.length} sistemas</small>`;
+    if (ign()) return ignGoal(); if (needIgn()) return head + '<b>Abasteça a nave</b><p>Leve cilindros e kits. As válvulas ficam fora da nave, e os meteoros não param.</p>' + sub;
     if (!s) return head + '<b>Entre na nave e decole</b>' + sub;
     const miss = Object.keys(s.cost).filter((k) => owned(k) < s.cost[k]), part = miss.find((k) => ITEMS[k].part);
     const rare = miss.find((k) => RARE.includes(k)), plain = miss.some((k) => k !== rare && !RARE.includes(k)); // o que só existe em um lugar ganha a dica quando o resto já está na mão
@@ -125,7 +127,7 @@ const UI = {
       ${S.sys.vida ? '' : `<h4>O₂ de emergência</h4><p>Restam ${Math.round(S.reserve)} unidades. Depois disso, só consertando o suporte de vida.</p>`}
       <h4>Descanso</h4><p>${sleepNote}</p><button data-act="sleep" ${S.sys.casco && canSleep() ? '' : 'disabled'}>Dormir até amanhecer</button>
       ${radioShip()}<h4>Traje</h4><p>Melhorias são feitas aqui ou numa oficina da base.</p><button data-act="open" data-id="craft">Fabricar e melhorar</button>
-      </aside></div>${allFixed() ? '<footer><button class="go" data-act="launch" data-focus>Decolar para a Terra</button>' + (S.ruin.met ? '<button data-act="launch" data-id="pedra">Decolar levando a pedra viva</button>' : '') + (canStay() ? '<button data-act="stay">Ficar na Lua e cuidar da base</button>' : '') + '</footer>' : ''}</section>`;
+      </aside></div>${allFixed() ? '<footer>' + (ign() ? '<button disabled>Abastecendo: cuide das válvulas lá fora</button>' : needIgn() ? '<button class="go" data-act="launch" data-focus>Abastecer a nave</button>' : '<button class="go" data-act="launch" data-focus>Decolar para a Terra</button>') + (S.ruin.met && !needIgn() ? '<button data-act="launch" data-id="pedra">Decolar levando a pedra viva</button>' : '') + (canStay() ? '<button data-act="stay">Ficar na Lua e cuidar da base</button>' : '') + '</footer>' : ''}</section>`;
   },
   // tabela de materiais, usada na nave e na base
   depot(D, place) {
@@ -273,7 +275,7 @@ function frame(now) {
 
 addEventListener('DOMContentLoaded', () => {
   const s = Save.toLast(); G.SW = G.W = makeWorld(s ? s.seed : (Math.random() * 1e9) | 0);
-  ART.init(); FX.init(); ART.initRover(); ART.initSites(); ART.initCaves(); ART.initMystery(); ART.initLife(); ART.initRuin(); ART.initMap(); ART.initFarm(); ART.initRegions(); View.init(); Quality.init(); UI.init();
+  ART.init(); FX.init(); ART.initRover(); ART.initSites(); ART.initCaves(); ART.initMystery(); ART.initLife(); ART.initRuin(); ART.initIgn(); ART.initMap(); ART.initFarm(); ART.initRegions(); View.init(); Quality.init(); UI.init();
   View.cv.addEventListener('mousedown', (e) => { if (e.button === 0 && !Touch.on) { SFX.start(); G.mouse = true; if (!(G.S && G.S.riding)) pressInteract(); } });
   View.cv.addEventListener('wheel', (e) => { View.zoomUser = clamp(View.zoomUser * (e.deltaY > 0 ? 0.92 : 1.08), 0.7, 1.5); }, { passive: true });
   Touch.init(); requestAnimationFrame(frame);

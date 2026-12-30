@@ -23,7 +23,7 @@ const CYCLE = CFG.dayLen + CFG.nightLen;
 const DIFFS = {
   facil:   { n: 'Fácil', d: 'Ar, energia e comida duram mais. Alertas são raros, cada jazida rende mais e a nave pede menos materiais.', air: 'pouco menos de três minutos',
     ship: 0.75, drain: 0.65, dmg: 0.6, gap: 1.6, respawn: 0.6, give: 1, first: 170, reserve: 600, inv: { cilindro: 2, bateria: 2, racao: 3, kit: 1 } },
-  normal:  { n: 'Normal', d: 'A nave pede materiais das três regiões e das cavernas, e os alertas pioram com os dias.', air: 'pouco mais de um minuto e meio',
+  normal:  { n: 'Normal', d: 'A nave pede materiais das três regiões e das cavernas, e os alertas pioram a cada conserto.', air: 'pouco mais de um minuto e meio',
     ship: 1, drain: 1.1, dmg: 1.15, gap: 1, respawn: 1, give: 0, first: CFG.firstEvent, reserve: CFG.shipReserve, inv: { cilindro: 1, bateria: 1, racao: 2 } },
   dificil: { n: 'Difícil', d: 'Tudo acaba mais rápido, os alertas são frequentes, cada jazida pode render menos e a nave pede mais materiais.', air: 'pouco mais de um minuto',
     ship: 1.3, drain: 1.4, dmg: 1.5, gap: 0.6, respawn: 1.5, give: -0.4, first: 80, reserve: 220, inv: { cilindro: 1, racao: 1 } },
