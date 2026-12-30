@@ -14,10 +14,10 @@ const BASE = {
 const MODS = ['central', 'acumulador', 'deposito', 'oficina'];
 Object.assign(STRUCTS, { central: { n: 'Central da base', r: 0.95 }, acumulador: { n: 'Acumulador', r: 0.6 }, deposito: { n: 'Depósito', r: 0.85 }, oficina: { n: 'Oficina', r: 0.85 } });
 RECIPES.splice(RECIPES.findIndex((r) => r.id === 'mochila'), 0,
-  { id: 'central', kind: 'struct', n: 'Central da base', cost: { ferro: 8, silicio: 4, sucata: 4 }, d: 'Divide energia e ar entre construções' },
+  { id: 'central', kind: 'struct', n: 'Central da base', cost: { ferro: 8, silicio: 4, sucata: 4 }, d: 'Libera estruturas e o carro. Divide energia e ar' },
   { id: 'acumulador', kind: 'mod', n: 'Acumulador', cost: { silicio: 4, ferro: 2 }, d: `Guarda mais ${BASE.eBank} de energia para a noite` },
   { id: 'deposito', kind: 'mod', n: 'Depósito', cost: { ferro: 6, sucata: 4 }, d: 'Guarda materiais aqui e manda gelo para os geradores' },
-  { id: 'oficina', kind: 'mod', n: 'Oficina', cost: { titanio: 3, ferro: 5, silicio: 3 }, d: 'Melhora o traje e o carro sem voltar à nave' });
+  { id: 'oficina', kind: 'mod', n: 'Oficina', cost: { titanio: 3, ferro: 5, silicio: 3 }, d: 'Libera as melhorias do traje e do carro' });
 
 // ---------- rede ----------
 const canLink = (id) => id !== 'baliza' && id !== 'rover';
@@ -41,9 +41,15 @@ const powered = (r) => !!r && r.c.e > 0.5;
 function nearBase() {
   const p = G.S.p; let best = null, bd = BASE.near; for (const [s, r] of net().map) { const d = dist(s.x, s.y, p.x, p.y) - STRUCTS[s.id].r; if (d < bd) { bd = d; best = r; } } return best;
 }
-const depot = () => { if (inShip()) return G.S.store; const r = nearBase(); return r && r.count.deposito ? r.c.store : null; };
+// A nave não guarda mais nada. S.store só existe em partidas antigas: dá para retirar o que sobrou nela até acabar.
+const oldStash = () => RAW.some((k) => G.S.store[k] > 0);
+const depot = () => { const r = nearBase(), b = r && r.count.deposito ? r.c.store : null; return inShip() && oldStash() && (G.panel === 'ship' || !b) ? G.S.store : b; };
 const workshop = () => { const r = nearBase(); return powered(r) && r.list.find((s) => s.id === 'oficina') || null; };
-const canWork = () => inShip() || !!workshop();
+const canWork = () => !!workshop();
+// Fabricação em etapas: no início só suprimentos e a Central; a Central libera estruturas, módulos e carro; a oficina, as melhorias
+const SHOP_FAR = () => (nearBase() && !powered(nearBase()) ? 'A oficina está sem energia.' : 'Vá até a oficina da base.');
+const hasCentral = () => G.S.structs.some((s) => s.id === 'central'), hasShop = () => G.S.structs.some((s) => s.id === 'oficina');
+const lockOf = (r) => (r.kind === 'up' || r.kind === 'car' ? (hasShop() ? '' : hasCentral() ? 'Construa uma oficina na base.' : 'Construa a Central da base e depois uma oficina.') : r.kind === 'item' || r.id === 'central' || hasCentral() ? '' : 'Construa a Central da base.');
 // ponto da rede mais próximo de um lugar onde se quer construir
 function linkSpot(x, y) { let best = null, bd = BASE.link; for (const s of net().map.keys()) { const d = dist(x, y, s.x, s.y); if (d < bd) { bd = d; best = s; } } return best; }
 function baseRule(id, x, y) {
@@ -81,7 +87,7 @@ function basePanel() {
   const meter = (k, n, v, max, d) => `<div class="meter ${k}"><b>${n}</b><span>${Math.floor(v)} de ${max}, ${d}</span><div class="bar"><i style="width:${Math.round(v / max * 100)}%"></i></div></div>`;
   const got = Object.entries(r.count).map(([k, n]) => `<span class="chip"><img src="${ART.icon[k]}" alt="">${STRUCTS[k].n} <b>${n}</b></span>`).join('');
   const rows = RECIPES.filter((q) => q.kind === 'mod').map((q) => `<li><img src="${ART.icon[q.id]}" alt=""><div><h3>${q.n}</h3><p>${q.d}</p>${UI.chips(q.cost)}</div><button data-act="craft" data-id="${q.id}" ${canPay(q.cost) ? '' : 'disabled'}>Construir</button></li>`).join('');
-  const shop = r.count.oficina ? `<h4>Oficina</h4><p>${powered(r) ? 'Pronta para usar.' : 'Sem energia.'}</p><button data-act="open" data-id="craft" ${powered(r) ? '' : 'disabled'}>Fabricar e melhorar</button>` : '';
+  const shop = r.count.oficina ? `<h4>Oficina</h4><p>${powered(r) ? 'Pronta para usar.' : 'Sem energia.'}</p><button data-act="open" data-id="craft" ${powered(r) ? '' : 'disabled'}>Melhorar traje e carro</button>` : '<h4>Oficina</h4><p>Construa uma oficina para melhorar o traje e o carro.</p>';
   return `<section class="panel" role="dialog" aria-label="Base"><header><h2>Base</h2><span>${powered(r) ? 'Funcionando' : 'Sem energia'}</span><button class="x" data-act="close" data-focus>Fechar</button></header><div class="cols"><div class="basecol">
     ${meter('en', 'Energia', r.c.e, r.cap, perSec(r.re || 0))}${meter('o2', 'Ar', r.c.a, r.air, perSec(r.ra || 0))}
     <div class="chips got">${got}</div><p>Painel solar, gerador, estufa e abrigo se ligam sozinhos quando ficam perto da base.</p>

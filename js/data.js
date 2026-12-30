@@ -92,13 +92,14 @@ const SYSTEMS = [
     fx: 'Separa o gelo em hidrogênio e oxigênio líquidos.' },
 ];
 
+// Ordem de liberação (lockOf, em base.js): item e Central desde o início; struct e mod pedem a Central; up e car pedem a oficina
 const RECIPES = [
   { id: 'cilindro', kind: 'item', n: 'Cilindro de O₂', cost: { gelo: 2, ferro: 1 }, d: '+60 de oxigênio' },
   { id: 'bateria', kind: 'item', n: 'Bateria', cost: { silicio: 2 }, d: '+60 de energia' },
   { id: 'kit', kind: 'item', n: 'Kit médico', cost: { silicio: 1, gelo: 1, sucata: 1 }, d: '+50 de saúde' },
-  { id: 'fogo', kind: 'item', qty: 2, n: 'Sinalizador', cost: { cristal: 1, ferro: 1 }, d: 'Rende 2. O calor espanta criaturas' },
+  { id: 'fogo', kind: 'item', qty: 2, n: 'Sinalizador', cost: { silicio: 1, sucata: 2 }, d: 'Rende 2. O calor espanta criaturas' },
 
-  { id: 'rover', kind: 'struct', ship: 1, n: 'Carro lunar', cost: { ferro: 10, sucata: 6, silicio: 4 }, d: 'Anda mais que o dobro da velocidade' },
+  { id: 'rover', kind: 'struct', n: 'Carro lunar', cost: { ferro: 10, sucata: 6, silicio: 4 }, d: 'Anda mais que o dobro da velocidade' },
   { id: 'solar', kind: 'struct', n: 'Painel solar', cost: { silicio: 3, sucata: 2 }, d: 'Recarrega o traje por perto, de dia' },
   { id: 'gerador', kind: 'struct', n: 'Gerador de O₂', cost: { ferro: 3, silicio: 2, sucata: 2 }, d: 'Cada gelo vira 80 de oxigênio' },
   { id: 'estufa', kind: 'struct', n: 'Estufa', cost: { silicio: 3, ferro: 3, gelo: 2 }, d: 'Cultiva comida, ar, energia e remédio' },

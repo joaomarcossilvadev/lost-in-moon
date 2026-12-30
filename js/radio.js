@@ -105,13 +105,13 @@ function stepRadio(dt) {
 // ---------- textos ----------
 const reqClock = (q) => { const s = Math.max(0, Math.ceil(q.end - G.S.time)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 function reqTask(r) {
-  if (r.k === 'envio') return 'Junte os materiais e envie pela nave. O que está no depósito também conta.';
+  if (r.k === 'envio') return 'Junte os materiais, leve para a nave e envie.';
   if (r.k === 'medir') return `Vá ${r.pts > 1 ? `aos ${r.pts} pontos marcados` : 'ao ponto marcado'} em amarelo no radar e fique dentro do círculo por ${RADIO.secs} segundos${r.pts > 1 ? ' em cada um' : ''}.`;
   return `Fique a mais de ${r.far * 3} m da nave do anoitecer até amanhecer. Dormir num abrigo a essa distância também vale.`;
 }
 function reqState(q, r) {
   const p = G.S.p;
-  if (r.k === 'envio') return canPay(r.cost) && inShip() ? 'Tudo pronto para enviar.' : Object.keys(r.cost).every((k) => owned(k) >= r.cost[k]) ? 'Você já tem tudo. Envie pela nave.' : Object.entries(r.cost).map(([k, n]) => `${ITEMS[k].n} ${Math.min(owned(k), n)}/${n}`).join(', ') + '.';
+  if (r.k === 'envio') return canPay(r.cost) && inShip() ? 'Tudo pronto para enviar.' : Object.keys(r.cost).every((k) => owned(k) >= r.cost[k]) ? 'Você já tem tudo. Leve para a nave e envie.' : Object.entries(r.cost).map(([k, n]) => `${ITEMS[k].n} ${Math.min(owned(k), n)}/${n}`).join(', ') + '.';
   if (r.k === 'medir') {
     if (G.read) return `Medindo: ${Math.min(100, Math.floor(G.read.t / RADIO.secs * 100))}%. Fique no círculo.`; const left = q.pts.filter((c) => !c[2]);
     return inCave() ? 'O ponto fica na superfície.' : `Siga a mira amarela no radar: ${Math.round(Math.min(...left.map((c) => dist(c[0], c[1], p.x, p.y))) * 0.3) * 10} m${left.length > 1 ? `, e mais ${left.length - 1}` : ''}.`;

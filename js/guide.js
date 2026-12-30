@@ -6,7 +6,8 @@
 const nearNode = (type) => { const p = G.S.p; let b = null, bd = 1e9; for (const n of [...G.W.nodes, ...G.S.extra]) if (n.type === type && isUp(n)) { const d = dist(n.x, n.y, p.x, p.y); if (d < bd) { bd = d; b = n; } } return b; };
 // o tutorial pede exatamente o que o primeiro conserto custa na dificuldade escolhida
 const tutNeed = (k) => SYSTEMS[0].cost[k] || 0;
-const tutHas = (k) => owned(k) >= tutNeed(k);
+const tutGot = (k) => owned(k) + (G.S.sys.vida ? 0 : fedOf(SYSTEMS[0], k)); // conta o que já foi colocado na nave
+const tutHas = (k) => tutGot(k) >= tutNeed(k);
 const tutMiss = () => Object.keys(SYSTEMS[0].cost).find((k) => !tutHas(k));
 // ok = quando o passo está cumprido; at = lugar para onde a seta aponta; bar = material que a barra do cartão conta.
 // Cada passo pede uma coisa só. O que não faz falta no primeiro conserto (saltar, guardar, fabricar) virou dica, na hora em que serve.
@@ -16,7 +17,7 @@ const TUT = [
   { id: 'ferro', n: 'Minere ferro', d: 'O ferro fica nas pedras alaranjadas. Segure <kbd>E</kbd> perto de uma.', bar: 'ferro', ok: (S) => S.sys.vida || tutHas('ferro'), at: () => nearNode('ferro') },
   { id: 'filtro', n: 'Busque a peça que caiu', d: 'É o filtro de CO₂. No radar, as peças da nave são os sinais laranja.', bar: 'filtro', ok: (S) => S.sys.vida || tutHas('filtro'), at: () => nearNode('filtro') },
   { id: 'voltar', n: 'Leve tudo para a nave', d: 'Perto dela, o seu oxigênio enche.', ok: (S) => S.sys.vida || inShip(), at: () => SHIP_AT },
-  { id: 'consertar', n: 'Conserte o suporte de vida', d: () => { const k = tutMiss(); return k ? `Falta ${ITEMS[k].n.toLowerCase()}: ${owned(k)} de ${tutNeed(k)}. Siga a seta.` : 'Aperte <kbd>E</kbd> na nave e depois o botão Consertar.'; }, ok: (S) => S.sys.vida, at: () => { const k = tutMiss(); return k ? nearNode(k) : SHIP_AT; } },
+  { id: 'consertar', n: 'Conserte o suporte de vida', d: () => { const k = tutMiss(); return k ? `Falta ${ITEMS[k].n.toLowerCase()}: ${tutGot(k)} de ${tutNeed(k)}. Siga a seta.` : 'Aperte <kbd>E</kbd> na nave e depois o botão Consertar.'; }, ok: (S) => S.sys.vida, at: () => { const k = tutMiss(); return k ? nearNode(k) : SHIP_AT; } },
   { id: 'fim', n: 'É assim que se joga', d: 'Faltam cinco consertos. O quadro acima mostra o que juntar para o próximo. Se esquecer algo, abra o Guia na pausa.', ok: () => G.tutT > 14 },
 ];
 
@@ -24,15 +25,16 @@ const TUT = [
 const TIPS = [
   { id: 'ar', now: 1, n: 'O ar está acabando', d: () => (G.S.inv.cilindro ? 'Volte para a nave ou aperte <kbd>1</kbd> para usar um cilindro.' : 'Volte para a nave agora. A seta mostra o caminho.'), when: (p) => p.o2 < 45 && !inShip() && !inCave(), at: () => SHIP_AT, until: (p) => p.o2 > 60 },
   { id: 'reserva', now: 1, n: 'O ar da nave está acabando', d: 'Era só uma reserva de emergência. Conserte o suporte de vida para ter ar sem limite.', when: (p, S) => !S.sys.vida && S.reserve < 130 && inShip() },
-  { id: 'guardar', n: 'Guarde os materiais', d: 'Aperte <kbd>E</kbd> na nave e use Guardar tudo. O que fica lá também vale para fabricar e consertar.', when: (p, S) => S.sys.vida && inShip() && load() >= 6 },
+  { id: 'central', n: 'Monte uma base', d: 'Junte ferro, silício e sucata para a Central da base, em Fabricar. Ela libera as estruturas e o carro lunar.', when: (p, S) => S.sys.vida && !hasCentral() && !inCave() },
+  { id: 'pecas', n: 'Conserte aos poucos', d: 'Na nave, você pode colocar as peças que já tem em um sistema e trazer o resto depois.', when: (p, S) => S.sys.vida && !allFixed() && inShip() && SYSTEMS.some((s) => canFeed(s) && !canPay(leftOf(s))) },
+  { id: 'oficina', n: 'Construa uma oficina', d: 'Ela fica em Fabricar, na parte da base, e libera as melhorias do traje e do carro. Precisa de energia.', when: () => hasCentral() && !hasShop() && owned('titanio') > 0 },
   { id: 'fabricar', n: 'Leve ar de reserva', d: 'Você já pode fazer um cilindro de O₂: aperte <kbd>C</kbd>. Longe da nave, use com <kbd>1</kbd>.', when: (p, S) => S.sys.vida && !S.made.cilindro && !inCave() && canPay(RECIPES[0].cost) },
   { id: 'salto', n: 'Salte os obstáculos', d: 'Aperte <kbd>Espaço</kbd>. A gravidade é fraca, então dá para passar por cima de pedras e buracos.', when: (p, S) => S.sys.vida && !S.riding && !inCave() && !inShip() && dist(p.x, p.y, MID, MID) > 9 },
   { id: 'energia', n: 'A energia está baixa', d: 'Sem energia, o frio fere você. Recarregue perto da nave de dia, ou use uma bateria com <kbd>2</kbd>.', when: (p) => p.en < 35 },
   { id: 'fome', n: 'Hora de comer', d: 'Aperte <kbd>3</kbd> para comer uma ração. Caixas pelo mapa trazem mais, e a estufa produz com o tempo.', when: (p) => p.food < 45 },
   { id: 'saude', n: 'Você está ferido', d: 'A saúde volta aos poucos com ar, energia e comida. Um kit médico, com <kbd>4</kbd>, cura na hora.', when: (p) => p.hp < 60 },
-  { id: 'mochila', n: 'Mochila quase cheia', d: 'Guarde os materiais na nave. A mochila reforçada, em Fabricar, leva bem mais.', when: () => room() <= 3 },
+  { id: 'mochila', n: 'Mochila quase cheia', d: () => (hasCentral() ? 'Coloque peças na nave ou guarde num depósito da base. Na oficina, a mochila reforçada leva bem mais.' : 'Coloque peças nos consertos da nave. Com a Central da base, você pode construir um depósito.'), when: () => room() <= 3 },
   { id: 'noite', n: 'A noite vem aí', d: 'O frio gasta mais energia, e há coisas que só saem no escuro. Fique perto da luz da nave. Com o casco consertado ou um abrigo, dá para dormir até amanhecer.', when: () => !inCave() && G.S.time % CYCLE > 128 },
-  { id: 'base', n: 'Suas construções podem se ligar', d: 'Uma Central da base, em Fabricar, une as que estão por perto e divide energia e ar entre elas.', when: (p, S) => S.structs.filter((s) => canLink(s.id)).length >= 2 && !S.structs.some((s) => s.id === 'central') },
 ];
 const TIP_LEN = 11, TIP_GAP = 14; // segundos que uma dica fica, e o descanso até a próxima
 
@@ -54,7 +56,7 @@ function stepTut(dt) {
 function skipTut() { const S = G.S; if (tutOn()) { S.tut = TUT.length; Log.get().tut = 1; Log.save(); } G.tip = null; }
 
 const say = (v) => (typeof v === 'function' ? v() : v);
-const tutBar = (k) => { const n = tutNeed(k), h = Math.min(owned(k), n); return `<div class="count"><img src="${ART.icon[k]}" alt=""><i><i style="width:${h / n * 100}%"></i></i><b>${h} de ${n}</b></div>`; };
+const tutBar = (k) => { const n = tutNeed(k), h = Math.min(tutGot(k), n); return `<div class="count"><img src="${ART.icon[k]}" alt=""><i><i style="width:${h / n * 100}%"></i></i><b>${h} de ${n}</b></div>`; };
 function tutCard() {
   if (G.S.tut < 0 || G.cut && G.cut.launch) return ''; if (G.tip) return `<div class="card tip"><b>${G.tip.q.n}</b><p>${say(G.tip.q.d)}</p></div>`;
   const s = tutStep(); return s ? `<div class="card" data-k="${s.id}"><small>${s.id === 'fim' ? 'Tutorial completo' : `Tutorial, passo ${G.S.tut + 1} de ${TUT.length - 1}`}</small><b>${s.n}</b><p>${say(s.d)}</p>${s.bar ? tutBar(s.bar) : ''}${s.id === 'fim' ? '' : '<button data-act="skiptut">Pular tutorial</button>'}</div>` : '';
@@ -84,11 +86,11 @@ function tutArrow(ctx, px, py, ox, oy, Z, at, w, h) {
 const GUIDE = [
   ['cilindro', 'Ar e energia', 'O ar acaba em cerca de dois minutos longe da nave. A energia segura o frio, que piora à noite e no gelo. Zerar qualquer um dos dois fere você.'],
   ['sucata', 'Materiais', 'Sucata e ferro ficam por perto. O silício, verde, aparece mais longe. O titânio, roxo, é o mais raro. As crateras azuis têm gelo.'],
-  ['filtro', 'Nave', 'Conserte os seis sistemas e depois abasteça a nave para decolar. Três pedem peças que caíram longe: siga os sinais laranja no radar. O depósito da nave guarda sem limite.'],
+  ['filtro', 'Nave', 'Conserte os seis sistemas e depois abasteça a nave para decolar. Três pedem peças que caíram longe: siga os sinais laranja no radar. Coloque as peças aos poucos: o que já está na nave fica lá.'],
   ['kit', 'Alertas', 'Meteoros caem nos círculos vermelhos. Na tempestade solar, entre na nave ou num abrigo. No terremoto, saia de cima das linhas vermelhas.'],
   ['mochila', 'Traje', 'Pancadas e o tempo causam defeitos. Segure R para consertar com 1 sucata, ou de graça na nave, no abrigo ou na oficina.'],
   ['abrigo', 'Construções', 'Painel solar e gerador recarregam o traje. A estufa cultiva plantas. O abrigo protege de tudo e permite dormir. Limpe a poeira dos painéis.'],
-  ['central', 'Base', 'A Central liga as construções próximas e divide energia e ar. Nela você constrói acumulador, depósito e oficina.'],
+  ['central', 'Base', 'No começo você só fabrica suprimentos e a Central. Ela libera as estruturas, o depósito e o carro, e divide energia e ar. A oficina libera as melhorias do traje e do carro.'],
   ['p_limao', 'Plantio', 'Cápsulas amarelas no radar guardam sementes. Na estufa, cada planta rende algo diferente e devolve a semente na colheita. Regar gasta gelo.'],
   ['rover', 'Carro lunar', 'Aponte para onde quer ir: ele gira, desvia de pedras grandes e contorna obstáculos. Solte para frear. Recarrega perto da nave ou de painéis solares. Depressa, salta fendas.'],
   ['r_bau', 'Missão Aurora', 'O losango azul no radar leva a cinco locais antigos. Cada um tem um diário, materiais e projetos para o carro.'],
