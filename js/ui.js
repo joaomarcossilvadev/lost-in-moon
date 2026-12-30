@@ -4,6 +4,7 @@
 const $ = (id) => document.getElementById(id);
 const VITALS = [['o2', 'Oxigênio', maxO2, 25], ['en', 'Energia', maxEn, 20], ['food', 'Comida', () => 100, 20], ['hp', 'Saúde', () => 100, 35]];
 
+const clock = (s) => `${Math.floor(s / 60)}:${String(Math.max(0, s % 60)).padStart(2, '0')}`;
 const VERSION = +new URL(document.currentScript.src).searchParams.get('v') || 0;
 
 const UI = {
@@ -24,7 +25,7 @@ const UI = {
   html(id, v) { if (this.cache[id] !== v) { this.cache[id] = v; $(id).innerHTML = Pad.txt(v); } },
 
   init() {
-    $('vitals').innerHTML = '<div id="fault" hidden></div>' + VITALS.map(([k, n], i) => `<div class="vital ${k}" id="v-${k}"><img src="${ART.icon[QUICK[i]]}" alt="${n}"><span>${n}</span><div class="bar"><i id="b-${k}"></i></div><b id="n-${k}"></b></div>`).join('') + `<div class="vital rv" id="v-rv" hidden><img src="${ART.icon.rover}" alt="Carro"><span>Carro</span><div class="bar"><i id="b-rv"></i></div><b id="n-rv"></b></div>`;
+    $('vitals').innerHTML = '<div id="fault" hidden></div>' + VITALS.map(([k, n], i) => `<div class="vital ${k}" id="v-${k}"><img src="${ART.icon[QUICK[i]]}" alt="${n}"><span>${n}</span><div class="bar"><i id="b-${k}"></i>${k === 'o2' ? '<u id="b-back" hidden title="Ar que a volta até a nave gasta"></u>' : ''}</div><b id="n-${k}"></b>${k === 'o2' ? '<em id="t-o2"></em>' : ''}</div>`).join('') + `<div class="vital rv" id="v-rv" hidden><img src="${ART.icon.rover}" alt="Carro"><span>Carro</span><div class="bar"><i id="b-rv"></i></div><b id="n-rv"></b></div>`;
     $('quick').innerHTML = QUICK.map((k, i) => `<button data-act="use" data-id="${k}" title="${ITEMS[k].n}" aria-label="Usar ${ITEMS[k].n}"><kbd>${i + 1}</kbd><img src="${ART.icon[k]}" alt=""><b id="q-${k}">0</b></button>`).join('');
     // segurar uma seta do depósito repete a transferência; o painel é refeito a cada passo, então guarda só a ação
     let hold = 0; const stop = () => { clearTimeout(hold); hold = 0; };
@@ -41,6 +42,14 @@ const UI = {
     return '<span class="chips">' + Object.entries(cost).map(([k, n]) => { const h = Math.min(have(k), 99); return `<span class="chip ${h >= n ? 'ok' : ''}"><img src="${ART.icon[k]}" alt="">${ITEMS[k].n} <b>${h}/${n}</b></span>`; }).join('') + '</span>';
   },
 
+  // oxigênio em minutos, e a marca na barra do ar que a volta até a nave gasta
+  air(p) {
+    const up = p.o2 > (this.o2 ?? p.o2) + 0.001, full = p.o2 >= maxO2() - 0.5; this.o2 = p.o2; const s = Math.ceil(p.o2 / airUse()), back = airBack(), w = back ? Math.min(100, Math.round(back / maxO2() * 200) / 2) : 0;
+    this.set('t-o2', full ? 'Cheio' : up ? 'Enchendo' : s > 599 ? 'Sobra' : clock(s));
+    if (this.cache.back !== w) { this.cache.back = w; $('b-back').hidden = !w; $('b-back').style.left = w + '%'; }
+    const late = !!back && p.o2 < back * 1.15 + 3; if (this.cache.late !== late) { this.cache.late = late; $('v-o2').classList.toggle('late', late); }
+  },
+
   hud() {
     const S = G.S, p = S.p, on = G.mode === 'play'; document.body.classList.toggle('playing', on); if (!on) return;
     for (const [k, , max, low] of VITALS) {
@@ -48,11 +57,12 @@ const UI = {
       this.set('n-' + k, v); if (this.cache['w' + k] !== w) { this.cache['w' + k] = w; $('b-' + k).style.width = w; }
       const l = v < low; if (this.cache['l' + k] !== l) { this.cache['l' + k] = l; $('v-' + k).classList.toggle('low', l); }
     }
+    this.air(p);
     const rv = S.riding ? roverPct() : -1; if (this.cache.rv !== rv) { this.cache.rv = rv; $('v-rv').hidden = rv < 0; if (rv >= 0) { $('n-rv').textContent = rv; $('b-rv').style.width = rv + '%'; $('v-rv').classList.toggle('low', rv < 15); } }
     for (const k of QUICK) { const n = S.inv[k] || 0; if (this.cache['c' + k] !== n) { this.cache['c' + k] = n; $('q-' + k).textContent = n; $('q-' + k).parentElement.classList.toggle('none', !n); } }
     const fg = !(S.inv.fogo || S.tips.fogo || S.made.fogo); if (this.cache.fg !== fg) { this.cache.fg = fg; $('q-fogo').parentElement.hidden = fg; } // só aparece depois de conhecer o sinalizador
-    this.html('bag', `<span class="cap">Mochila <b>${load()}/${cap()}</b></span>` + (trunkNear() ? `<span class="cap">Baú <b>${trunkLoad()}/${CFG.rover.trunk}</b></span>` : '') + baseHud() + Object.keys(ITEMS).filter((k) => !QUICK.includes(k) && S.inv[k]).map((k) => `<span title="${ITEMS[k].n}"><img src="${ART.icon[k]}" alt="${ITEMS[k].n}">${S.inv[k]}</span>`).join(''));
-    const nt = nightAt(S.time); this.set('clock', `Dia ${dayNum()}, ${inCave() ? 'caverna' : nt > 0.5 ? 'noite' : S.time % CYCLE > 128 ? 'anoitecendo' : 'sol'}`);
+    this.html('bag', `<span class="cap${room() <= 3 ? ' full' : ''}">Mochila <b>${load()}/${cap()}</b></span>` + (trunkNear() ? `<span class="cap">Baú <b>${trunkLoad()}/${CFG.rover.trunk}</b></span>` : '') + baseHud() + Object.keys(ITEMS).filter((k) => !QUICK.includes(k) && S.inv[k]).map((k) => `<span title="${ITEMS[k].n}"><img src="${ART.icon[k]}" alt="${ITEMS[k].n}">${S.inv[k]}</span>`).join(''));
+    const nt = nightAt(S.time); const c = S.time % CYCLE, left = c < CFG.dayLen ? CFG.dayLen - c : CYCLE - c; this.set('clock', `Dia ${dayNum()}, ${Touch.on || inCave() ? (inCave() ? 'caverna' : nt > 0.5 ? 'noite' : c > 128 ? 'anoitecendo' : 'sol') : `${c < CFG.dayLen ? 'noite' : 'sol'} em ${clock(Math.ceil(left / 5) * 5)}`}`);
     this.html('goal', this.goal()); this.html('pins', this.pins()); this.html('tut', tutCard()); tutHud(); radioHud(); mapHud(); regionHud(); Touch.hud(); const ft = faultHud(); this.html('fault', ft); $('fault').hidden = !ft;
     const e = G.event, cv = inCave(); let al = '';
     if (e && e.type === 'sismo') al = e.t < 0 ? `Terremoto lunar em ${Math.ceil(-e.t)} s|O chão vai rachar. Fique atento às linhas vermelhas.` : 'Terremoto lunar|Saia de cima das linhas vermelhas. Salte para cruzar as fendas.';
@@ -72,7 +82,7 @@ const UI = {
     const miss = Object.keys(s.cost).filter((k) => owned(k) < s.cost[k]), part = miss.find((k) => ITEMS[k].part);
     const rare = miss.find((k) => RARE.includes(k)), plain = miss.some((k) => k !== rare && !RARE.includes(k)); // o que só existe em um lugar ganha a dica quando o resto já está na mão
     const tip = !miss.length ? 'Você já tem tudo. Volte para a nave.' : part && (miss.length === 1 || part === 'filtro') ? `${ITEMS[part].n}: siga o sinal laranja no radar.` : rare && (!plain || s.id === 'nav') ? rareTip(rare) : { vida: '', energia: 'O silício é verde e fica mais longe da nave.', casco: 'O titânio é roxo e fica longe da nave. Construa um abrigo no caminho.', nav: '', motor: 'O bico caiu na borda da região. Leve cilindros de O₂.', comb: 'As crateras azuis do radar têm gelo.' }[s.id];
-    const chips = Object.entries(s.cost).map(([k, q]) => { const h = Math.min(owned(k), q); return `<span class="chip ${h >= q ? 'ok' : ''}" title="${ITEMS[k].n}"><img src="${ART.icon[k]}" alt="${ITEMS[k].n}"><b>${h}/${q}</b></span>`; }).join('');
+    const chips = Object.entries(s.cost).map(([k, q]) => { const h = Math.min(owned(k), q); return `<span class="chip ${h >= q ? 'ok' : ''}" title="${ITEMS[k].n}"><img src="${ART.icon[k]}" alt=""><em>${ITEMS[k].n}</em><b>${h}/${q}</b></span>`; }).join('');
     return head + `<b>Consertar: ${s.n}</b><span class="chips">${chips}</span>${tip ? `<p>${tip}</p>` : ''}${sub}`;
   },
 
@@ -81,7 +91,7 @@ const UI = {
 
   show(html, cls) { const m = $('modal'); m.className = cls || ''; m.innerHTML = Pad.txt(html); m.hidden = false; const b = m.querySelector('[data-focus]'); if (b) b.focus({ preventScroll: true }); },
   open(name) {
-    if (G.mode !== 'play') return; G.panel = name; G.keys.clear(); G.mouse = false; G.drilling = false; SFX.drill(false); if (name === 'craft' && tutStep() && tutStep().id === 'fabricar') this.rec = 'cilindro'; this.render();
+    if (G.mode !== 'play') return; G.panel = name; G.keys.clear(); G.mouse = false; G.drilling = false; SFX.drill(false); if (name === 'craft' && G.tip && G.tip.q.id === 'fabricar') this.rec = 'cilindro'; this.render();
   },
   close() { G.panel = null; $('modal').hidden = true; },
   render() {

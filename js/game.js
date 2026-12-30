@@ -324,9 +324,13 @@ function hop() {
   p.vz = G.S.up.botas ? 3.3 : 2.8; p.z = 0.001; p.en = Math.max(0, p.en - CFG.hopEnergy); SFX.play('hop'); dustUp(p.x, p.y, 8, { spd: 1, up: 0.45, life: 0.9, r: 2.4 });
 }
 
+// oxigênio gasto por segundo agora, contando dificuldade, defeitos, carro, caverna e melhorias
+const airUse = () => { const S = G.S; return (S.up.manto ? 0.7 : 1) * diff().drain * faultMul('o2') * CFG.o2Drain * (inCabin() ? CFG.rover.cabinO2 : 1) * (inCave() ? CAVE.o2 : 1) * (S.up.reciclador ? 0.67 : 1); };
+// oxigênio que a volta até a nave gasta; 0 perto dela e dentro das cavernas
+const airBack = () => { const S = G.S, d = dist(S.p.x, S.p.y, MID, MID) - CFG.shipRange; return d < 2 || inCave() ? 0 : d / (S.riding ? CFG.rover.speed * 0.85 : CFG.walkSpeed * (S.up.botas ? 1.22 : 1) * 0.9) * airUse(); };
 function stepVitals(dt) {
   const S = G.S, p = S.p, cave = inCave(), night = cave ? 1 : nightAt(S.time), ship = inShip(), ab = nearStruct('abrigo', 2.7), warm = ship || ab;
-  const cabin = inCabin(), dr = diff().drain, mt = S.up.manto ? 0.7 : 1; p.o2 -= mt * dr * faultMul('o2') * CFG.o2Drain * (cabin ? CFG.rover.cabinO2 : 1) * (cave ? CAVE.o2 : 1) * (S.up.reciclador ? 0.67 : 1) * dt; p.food -= dr * CFG.foodDrain * dt;
+  const cabin = inCabin(), dr = diff().drain, mt = S.up.manto ? 0.7 : 1; p.o2 -= airUse() * dt; p.food -= dr * CFG.foodDrain * dt;
   let en = CFG.enDrain; if (!warm && !cabin && !cave) { en += coldMul() * (night * CFG.nightCold + (G.reg === 'geada' ? CFG.regionCold : G.W.terrain.ice(p.x, p.y) > 0.25 ? CFG.iceCold : 0)); } if (G.drilling && !S.riding && !G.byHand) en += CFG.drillEnergy;
   p.en -= dr * mt * faultMul('en') * en * dt;
   if (ship) {
