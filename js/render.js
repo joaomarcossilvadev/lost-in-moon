@@ -63,7 +63,7 @@ const View = {
     // anéis azuis em volta dos locais ainda não investigados
     for (const n of G.W.nodes) if (n.site != null && !siteDone(siteOf(n))) { const [x, y] = at(n); if (seen([x, y], 140)) for (const q of [0, 0.5]) { const k = (t * 0.4 + q) % 1; ctx.strokeStyle = `rgba(110,190,255,${(1 - k) * 0.7})`; ctx.lineWidth = 2.6 * (1 - k) + 0.4; ctx.beginPath(); ctx.ellipse(x, y, 70 + k * 60, 35 + k * 30, 0, 0, TAU); ctx.stroke(); } }
 
-    if (!launch) { radioGround(ctx, at, seen, t); mapGround(ctx, at, seen, t); lifeGround(ctx, at, seen); }
+    if (!launch) { radioGround(ctx, at, seen, t); mapGround(ctx, at, seen, t); ruinGround(ctx, at); lifeGround(ctx, at, seen); }
 
     // entidades
     const list = [], push = (o, sp, m) => { const q = at(o); if (seen(q, m || 170)) list.push({ d: o.x + o.y, q, sp, o }); };
@@ -114,7 +114,7 @@ const View = {
       else if (STRUCT_ART[o.id]) {
         const nr = dist(o.x, o.y, p.x, p.y) < 2.8 && !(hid && G.cut.o === o);
         this.structImg(ctx, o, x, y, { t, night, s: o, near: nr, sun: c / CFG.dayLen, door: o.id === 'abrigo' ? ease(this.door, o, nr ? 1 : 0, 6) : 0 });
-      } else { const hot = G.drilling && G.target && G.target.o === o; blit(ctx, e.sp, x + (hot ? (G.byHand ? Math.sin(t * 16) * 0.6 : Math.sin(t * 60) * 0.9) : 0), y); const nd = NODES[o.type]; if (nd && nd.part) this.beacon(ctx, x, y); if (o.site != null) this.siteMark(ctx, o, x, y); }
+      } else { const hot = G.drilling && G.target && G.target.o === o; blit(ctx, e.sp, x + (hot ? (G.byHand ? Math.sin(t * 16) * 0.6 : Math.sin(t * 60) * 0.9) : 0), y); const nd = NODES[o.type]; if (nd && nd.part) this.beacon(ctx, x, y); if (o.site != null) this.siteMark(ctx, o, x, y); else if (o.rk) ruinTop(ctx, o, x, y, t); }
       ctx.globalAlpha = 1;
     }
     ctx.imageSmoothingQuality = 'low';
@@ -141,7 +141,7 @@ const View = {
         if (night > 0.05) FX.glow(ctx, x, y - 13, o.type === 'ferro' ? 30 : 52, gl, night * (o.type === 'ferro' ? 0.22 : 0.42) * (0.85 + 0.15 * Math.sin(t * 1.5 + o.id)));
         const k = (t * 0.32 + (o.id % 97) * 0.37) % 1; if (k < 0.13) { const s = Math.sin(k / 0.13 * Math.PI), i = o.id % 3; FX.star(ctx, x + [-8, 7, 1][i], y - [26, 21, 33][i], 9 * s, '#ffffff', s * 0.95); }
       } else if (o.type === 'sucata' || o.type === 'caixa') { const k = (t * 0.25 + (o.id % 89) * 0.41) % 1; if (k < 0.1) { const s = Math.sin(k / 0.1 * Math.PI); FX.star(ctx, x + 9, y - 21, 7 * s, '#fff1d6', s * 0.8); } }
-      else if (o.cave != null) FX.glow(ctx, x, y - 4, 62, '#ff6ab8', 0.16 + 0.05 * Math.sin(t * 1.7) + 0.3 * night, 0.6);
+      else if (o.cave != null && o.cave !== RUIN) FX.glow(ctx, x, y - 4, 62, '#ff6ab8', 0.16 + 0.05 * Math.sin(t * 1.7) + 0.3 * night, 0.6);
       else if (o.site != null) { const d = siteDone(siteOf(o)), l = SITE_LAMP[o.type]; if (d || t % 1.6 < 0.8) FX.glow(ctx, x + l[0], y + l[1], d ? 18 : 40, d ? '#74f29a' : '#6fbcff', d ? 0.3 + 0.3 * night : 0.9); if (night > 0.05) FX.glow(ctx, x, y - 20, 110, '#6fa8ff', 0.16 * night); }
       else if (NODES[o.type] && NODES[o.type].part) FX.glow(ctx, x + 17, y - 54, 34, '#ff8a3a', t % 1 < 0.5 ? 0.85 : 0.2);
       else if (o.id === 'baliza') { FX.glow(ctx, x, y - 47, 26 + 60 * night, '#ffa24a', 0.35 + 0.2 * night); if (night > 0.05 && !Lite.on) for (const a of [0, Math.PI]) FX.beam(ctx, x, y - 44, t * 0.9 + a, 230, 0.2 * night, 0.32); }
@@ -156,7 +156,7 @@ const View = {
       if (S.sys.vida) FX.glow(ctx, x - 17, sy2 - 130, 13, '#74f29a', 0.25 + 0.25 * night);
       if (launch && G.lt > 0.5) { const k = Math.min(1, (G.lt - 0.5) * 1.5); FX.glow(ctx, x, sy2 + 30, 300, '#ff9a3a', 0.75 * k); FX.glow(ctx, x, y, 420, '#ffb050', 0.6 * k * Math.max(0, 1 - lift / 700), 0.5); }
     }
-    if (!launch) regionGlow(ctx, at, seen, t, night); baseGlow(ctx, at, seen, t, night); mysteryGlow(ctx, at, seen, list, t, night); if (!launch) { lifeGlow(ctx, at, seen, t); radioGlow(ctx, at, seen, t); mapGlow(ctx, at, seen, night); }
+    if (!launch) regionGlow(ctx, at, seen, t, night); baseGlow(ctx, at, seen, t, night); mysteryGlow(ctx, at, seen, list, t, night); if (!launch) { ruinGlow(ctx, at, seen, t, night); lifeGlow(ctx, at, seen, t); radioGlow(ctx, at, seen, t); mapGlow(ctx, at, seen, night); }
     for (const s of G.scars) if (s.t < 7) { const q = at(s); FX.glow(ctx, q[0], q[1], s.r * 62, '#ff5a1c', 0.9 * (1 - s.t / 7) ** 2, 0.5); }
     if (G.drilling && !G.byHand && G.target) { const o = G.target.o, q = at(o); FX.glow(ctx, lerp(pq[0], q[0], 0.7), lerp(pq[1], q[1], 0.7) - 11, 30 + Math.random() * 12, '#ffb25a', 0.55); }
     for (const m of G.meteors) if (m.t < 0.6 && !m.rock) {
@@ -214,7 +214,7 @@ const View = {
     for (const o of S.structs) { const q = at(o), L = { baliza: [270, 0.85], abrigo: [240, 0.68], estufa: [170, 0.75], gerador: [100, 0.5], solar: [60, 0.3] }[o.id] || modLight(o); hole(q[0], q[1] - 18, L[0], L[1], 0, true); if (o.id === 'baliza') for (const a of [0, Math.PI]) FX.beam(g, q[0] * Z * k + X, (q[1] - 30) * Z * k + Y, G.t * 0.9 + a, 260 * Z * k, 0.6, 0.32); }
     if (inCave()) { const day = 1 - nightAt(S.time); for (const l of G.W.lights) { const q = at(l); hole(q[0], q[1] - 20, l.r * 125, l.exit ? 0.5 + day * 0.3 : day * 0.75, 0.75, true); } }
     for (const nd of G.W.nodes) { if (!isUp(nd) || dist(nd.x, nd.y, p.x, p.y) > 26) continue; if (nd.site != null) { const q = at(nd); hole(q[0], q[1] - 40, 190, 0.6, 0.8, true); continue; } const d = NODES[nd.type], cr = nd.type === 'cristal' || nd.type === 'gelo' || nd.type === 'silicio' || nd.type === 'titanio' || nd.type === 'semente' || !!(ITEMS[nd.type] && ITEMS[nd.type].reg); if (!cr && !(d && d.part)) continue; const q = at(nd); if (cr) hole(q[0], q[1] - 10, 62, 0.42, 0, true); else hole(q[0], q[1] - 20, 130, 0.65, 0, true); }
-    regionHoles(hole, at); mysteryHoles(hole, at); lifeHoles(hole, at);
+    regionHoles(hole, at); mysteryHoles(hole, at); lifeHoles(hole, at); ruinHoles(hole, at);
     for (const m of G.meteors) { const q = at(m); hole(q[0], q[1], 170, 0.8 * (1 - m.t / 1.7)); }
     for (const f of G.flashes) { const q = at(f); hole(q[0], q[1], f.r * 1.5, 1 - f.t / f.life); }
     for (const f of G.scars) if (f.t < 7) { const q = at(f); hole(q[0], q[1], 90, 0.6 * (1 - f.t / 7)); }
@@ -270,8 +270,8 @@ const View = {
     const edge = (o, fn) => { const q = pos(o), d = Math.hypot(q[0], q[1]), l = R - 8; if (d > l) { q[0] *= l / d; q[1] *= l / d; } fn(q[0], q[1]); };
     if (G.t % 1 < 0.65) for (const n of G.W.nodes) if (NODES[n.type] && NODES[n.type].part && isUp(n)) edge(n, (x, y) => { ell(g, x, y, 4.5, 4.5, '#ff7a2f'); ell(g, x, y, 2, 2, '#fff'); });
     // entradas de caverna
-    for (const n of G.W.nodes) if (n.cave != null && dist(n.x, n.y, p.x, p.y) < 29) { const [x, y] = pos(n); g.beginPath(); g.moveTo(x - 5.5, y + 4.5); g.lineTo(x - 5.5, y); g.arc(x, y, 5.5, Math.PI, 0); g.lineTo(x + 5.5, y + 4.5); g.closePath(); g.fillStyle = S.caves[n.cave] ? '#8f4a74' : '#ff7ac0'; g.fill(); g.strokeStyle = '#0b0d14'; g.lineWidth = 1.2; g.stroke(); ell(g, x, y + 1.8, 2.4, 2.7, '#0b0d14'); }
-    mysteryRadar(g, pos, edge, rng); radioRadar(g, edge); mapRadar(g, edge);
+    for (const n of G.W.nodes) if (n.cave != null && n.cave !== RUIN && dist(n.x, n.y, p.x, p.y) < 29) { const [x, y] = pos(n); g.beginPath(); g.moveTo(x - 5.5, y + 4.5); g.lineTo(x - 5.5, y); g.arc(x, y, 5.5, Math.PI, 0); g.lineTo(x + 5.5, y + 4.5); g.closePath(); g.fillStyle = S.caves[n.cave] ? '#8f4a74' : '#ff7ac0'; g.fill(); g.strokeStyle = '#0b0d14'; g.lineWidth = 1.2; g.stroke(); ell(g, x, y + 1.8, 2.4, 2.7, '#0b0d14'); }
+    mysteryRadar(g, pos, edge, rng); ruinRadar(g, pos, edge); radioRadar(g, edge); mapRadar(g, edge);
     const nx = nextSite();
     for (const n of G.W.nodes) if (n.site != null) {
       const s = siteOf(n), d = siteDone(s), mark = (x, y) => { const q = d ? 3.6 : 6; poly(g, [[x, y - q], [x + q, y], [x, y + q], [x - q, y]], d ? '#4a6c8f' : '#6fbcff', '#0b0d14', 1.2); if (!d) ell(g, x, y, 1.8, 1.8, '#fff'); };

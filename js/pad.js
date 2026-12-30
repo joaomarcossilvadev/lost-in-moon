@@ -82,7 +82,7 @@ const Pad = {
   },
   back(m) {
     const b = m.querySelector('.x') || m.querySelector('.panel [data-act="open"][data-id="pause"]') || (G.mode === 'title' && m.querySelector('.panel [data-act="menu"]'));
-    if (b) b.click(); else if (['pause', 'site', 'mark', 'base'].includes(G.panel)) UI.close();
+    if (b) b.click(); else if (['pause', 'site', 'mark', 'ruin', 'base'].includes(G.panel)) UI.close();
   },
   move(el, d, all) {
     if (el.type === 'range' && d > 2) { const v = clamp(+el.value + (d === 4 ? 1 : -1), 0, 10); if (v !== +el.value) { el.value = v; for (const k of ['input', 'change']) el.dispatchEvent(new Event(k, { bubbles: true })); return; } if (d === 3) return; }

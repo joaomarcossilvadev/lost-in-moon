@@ -6,6 +6,7 @@ const ENDS = [
   { id: 'aurora', n: 'Os diários da Aurora', t: 'Cinco diários viajam ao seu lado. Quando você pousar, alguém finalmente vai ler o que Helena, Inês e Davi fizeram na Lua.', hint: 'Decole com os cinco diários da missão Aurora.' },
   { id: 'sinal', n: 'A Terra estava ouvindo', t: 'O rádio chama antes de você sair da órbita: "Estamos vendo sua nave." O pequeno drone responde primeiro, com três batidas.', hint: 'Responda ao sinal estranho e decole.' },
   { id: 'todos', n: 'Ninguém ficou para trás', t: 'Os diários estão a bordo e os chamados guardados nas pedras chegaram à Terra. A Aurora, a Vésper e você voltam na mesma viagem.', hint: 'Decole com os cinco diários e o sinal respondido.' },
+  { id: 'pedra', n: 'O chamado respondido', t: 'A pedra viaja ao seu lado, morna como uma mão. Quando a Terra enche a janela, ela bate três, cinco, oito. No fundo do mar, alguma coisa acorda e responde.', hint: 'Acorde o Construtor, conserte a nave e decole levando a pedra viva.' },
   { id: 'ficar', n: 'Uma luz na Lua', t: 'Você desliga os motores. A base tem ar, comida e energia, e o próximo chamado vai encontrar alguém acordado para responder.', hint: 'Responda ao sinal, conserte a nave e tenha uma base com energia, abrigo, estufa, gerador e dois painéis solares. A escolha aparece na nave.' },
 ];
 // ic = ícone; ok(S) é conferida a cada segundo; end = só vale ao decolar
@@ -21,9 +22,10 @@ const FEATS = [
   { id: 'fio', n: 'Por um fio', d: 'Fique com menos de 5 de oxigênio e sobreviva', ic: 'cilindro', ok: (S) => S.stats.thin },
   { id: 'alertas', n: 'Tempo ruim', d: 'Sobreviva a 12 alertas', ic: 'kit', ok: (S) => S.evt.n >= 12 },
   { id: 'aurora', n: 'Cinco diários', d: 'Encontre todos os locais da Aurora', ic: 'abrigo', ok: () => sitesFound() === SITES.length },
-  { id: 'fundo', n: 'Fundo da Lua', d: 'Desça às três cavernas', ic: 'cristal', ok: (S) => Object.keys(S.caves).length >= CAVES.length },
+  { id: 'fundo', n: 'Fundo da Lua', d: 'Desça às três cavernas', ic: 'cristal', ok: (S) => [0, 1, 2].every((k) => S.caves[k]) },
   { id: 'susto', n: 'Luz no escuro', d: 'Espante 5 rastejadores com sinalizadores', ic: 'fogo', ok: (S) => S.stats.susto >= 5 },
   { id: 'sinal', n: 'Três, cinco, oito', d: 'Responda ao sinal estranho', ic: 'farol', ok: () => allMarks() },
+  { id: 'construtor', n: 'Primeiro contato', d: 'Acorde o Construtor', ic: 'manto', ok: (S) => S.ruin.met },
   { id: 'radio', n: 'Câmbio, desligo', d: 'Cumpra 5 pedidos do rádio', ic: 'modnav', ok: (S) => S.radio.n >= 5 },
   { id: 'drones', n: 'Sucata voadora', d: 'Desligue 5 drones', ic: 'sucata', ok: (S) => S.stats.drones >= 5 },
   { id: 'sombra', n: 'Passos leves', d: 'Desligue um drone sem ele ver você', ic: 'baliza', ok: (S) => S.stats.quiet },

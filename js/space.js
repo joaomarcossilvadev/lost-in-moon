@@ -54,11 +54,11 @@ const SPACE = {
       put(s, w * 0.86, h * 0.83, 1.25 * u); put(a, w * 0.64, h * 0.88, 1.5 * u);
     } else if (stays) stayScene(ctx, w, h, t, k, u, ex, ey, E);
     else {
-      departLights(ctx, w, h, t, k, gy, u, ex, ey, E);
+      departLights(ctx, w, h, t, k, gy, u, ex, ey, E); stoneLights(ctx, t, k, u, ex, ey, E, w, h);
       const p = smooth(0, 11, k), x = lerp(w * 0.3, ex - E * 0.08, p), y = lerp(h * 0.8, ey + E * 0.06, p), z = lerp(0.9, 0.05, Math.sqrt(p)) * u;
       ctx.save(); ctx.translate(x, y); ctx.rotate(0.5 * p); ctx.scale(z, z);
       const f = 90 + Math.sin(t * 40) * 14, gr = ctx.createLinearGradient(0, -20, 0, f); gr.addColorStop(0, '#fff6dc'); gr.addColorStop(0.3, '#ffb25a'); gr.addColorStop(1, 'rgba(255,90,30,0)');
-      poly(ctx, [[-20, -18], [20, -18], [4, f], [-4, f]], gr); blit(ctx, ART.shipSprite(FULL_SHIP), 0, 0); if (G.ending === 'sinal' || G.ending === 'todos') { ctx.translate(118 + Math.sin(t * 0.9) * 10, -70); ctx.scale(2, 2); drawDrone(ctx, petAt(0), 0, 0); } ctx.restore();
+      poly(ctx, [[-20, -18], [20, -18], [4, f], [-4, f]], gr); blit(ctx, ART.shipSprite(FULL_SHIP), 0, 0); if (['sinal', 'todos', 'pedra'].includes(G.ending)) { ctx.translate(118 + Math.sin(t * 0.9) * 10, -70); ctx.scale(2, 2); drawDrone(ctx, petAt(0), 0, 0); } ctx.restore();
     }
   },
 };

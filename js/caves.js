@@ -8,7 +8,10 @@ const CAVES = [
   { n: 'Caverna do Eco', d: [14, 20], rooms: 5, tint: [1.12, 0.98, 0.88], ore: { cristal: 4, titanio: 2, silicio: 3, ferro: 4 } },
   { n: 'Caverna Azul', d: [26, 32], rooms: 7, tint: [0.86, 0.99, 1.2], ore: { cristal: 6, titanio: 3, silicio: 3, ferro: 4, gelo: 3 } },
   { n: 'Caverna Funda', d: [39, 46], rooms: 9, tint: [1.12, 0.88, 1.1], ore: { cristal: 8, titanio: 3, silicio: 3, ferro: 4, gelo: 2 } },
+  // câmara dos Construtores (js/ruin.js): planta fixa, só abre depois do sinal estranho e não conta como caverna
+  { n: 'Câmara dos Construtores', d: [30, 42], rooms: 4, tint: [0.8, 1.05, 1], rough: 0.5, plan: [[0, 0, 3.2], [10, -4, 4.6], [20.5, -9, 4.6], [28, -18, 4.8]], ore: {} },
 ];
+const RUIN = 3; // índice da câmara; as cavernas de verdade vêm antes
 const CAVE = { o2: 1.35, dark: 0.8, quake: [24, 40], quakeLen: 7, rockDmg: 18 };
 const inCave = () => !!G.S && G.S.cave != null;
 // limite da área jogável: raio do mapa na superfície, parede da caverna embaixo
@@ -18,7 +21,8 @@ const segDist = (x, y, a, b) => { const dx = b.x - a.x, dy = b.y - a.y, t = clam
 
 class CaveTerrain {
   constructor(seed, i, rng) {
-    const X = MID + 300 * (i + 1), Y = MID, rooms = this.rooms = [{ x: X, y: Y, r: 3.3 }], links = this.links = [];
+    const X = MID + 300 * (i + 1), Y = MID, rooms = this.rooms = [{ x: X, y: Y, r: 3.3 }], links = this.links = [], plan = CAVES[i].plan, rough = CAVES[i].rough || 1.5;
+    if (plan) { rooms.length = 0; for (const [a, b, r] of plan) { rooms.push({ x: X + a, y: Y + b, r }); if (rooms.length > 1) links.push(rooms.slice(-2)); } }
     this.seed = seed + i * 31; this.tint = CAVES[i].tint; this.chunks = new Map(); this.craters = [];
     for (let t = 0, last = 0; t < 900 && rooms.length < CAVES[i].rooms; t++) {
       const k = rng() < 0.65 ? last : (rng() * rooms.length) | 0, f = rooms[k], a = rng() * TAU, r = 2.9 + rng() * 2, d = f.r + r + 1.8 + rng() * 2.6, q = { x: f.x + Math.cos(a) * d, y: f.y + Math.sin(a) * d, r };
@@ -31,7 +35,7 @@ class CaveTerrain {
     const D = this.D = new Float32Array(this.nx * this.ny);
     for (let j = 0; j < this.ny; j++) for (let k = 0; k < this.nx; k++) {
       const x = this.x0 + k / SUB, y = this.y0 + j / SUB; let s = 99; for (const q of rooms) s = Math.min(s, dist(x, y, q.x, q.y) - q.r); for (const [a, b] of links) s = Math.min(s, segDist(x, y, a, b) - 1.45);
-      D[j * this.nx + k] = s < 4 ? s + (fbm2(x * 0.55, y * 0.55, this.seed, 2) - 0.5) * 1.5 : s;
+      D[j * this.nx + k] = s < 4 ? s + (fbm2(x * 0.55, y * 0.55, this.seed, 2) - 0.5) * rough : s;
     }
   }
   h() { return 0; }
@@ -75,6 +79,7 @@ class CaveTerrain {
 for (const k of ['chunk', '_keep', 'draw', '_next']) CaveTerrain.prototype[k] = Terrain.prototype[k];
 
 function makeCave(seed, i) {
+  if (i === RUIN) return makeRuin(seed);
   const rng = makeRng((seed ^ 0x3ca5) + i * 977), terrain = new CaveTerrain(seed, i, rng), { rooms, links } = terrain, nodes = [], c = CAVES[i];
   const add = (type, x, y, r, o) => nodes.push({ id: 200000 + i * 1000 + nodes.length, type, x, y, v: (rng() * 28) | 0, r, ...o });
   add('c_saida', rooms[0].x - 1.1, rooms[0].y - 1.1, 0.55, { exit: 1 });
@@ -99,7 +104,7 @@ function makeCave(seed, i) {
 
 function addCaves(nodes, seed, holes) {
   const rng = makeRng(seed ^ 0x6e1d), base = rng() * TAU;
-  CAVES.forEach((c, i) => nodes.push({ id: nodes.length + 1, type: 'caverna', ...roomySpot(nodes, 1.35, c.d, base + i * 2.2, rng, holes), v: 0, r: 1.35, decor: 1, tall: true, cave: i }));
+  CAVES.slice(0, RUIN).forEach((c, i) => nodes.push({ id: nodes.length + 1, type: 'caverna', ...roomySpot(nodes, 1.35, c.d, base + i * 2.2, rng, holes), v: 0, r: 1.35, decor: 1, tall: true, cave: i }));
 }
 
 // troca o mundo ativo; só a caverna atual fica na memória
@@ -114,7 +119,7 @@ function goTo(cave, x, y) {
   G.cam.x = isoX(x, y); G.cam.y = isoY(x, y, G.W.terrain.h(x, y)); SFX.play('cave');
 }
 function enterCave(n) {
-  const S = G.S; goTo(n.cave, MID + 300 * (n.cave + 1) + 0.4, MID + 0.4); S.p.fx = 0; S.p.fy = 1; S.caves[n.cave] = 1; UI.toast(CAVES[n.cave].n);
+  const S = G.S; goTo(n.cave, MID + 300 * (n.cave + 1) + 0.4, MID + 0.4); S.p.fx = 0; S.p.fy = 1; S.caves[n.cave] = 1; UI.toast(CAVES[n.cave].n); if (n.cave === RUIN) return;
   if (!S.caveTip) { S.caveTip = 1; UI.toast('Aqui o ar acaba mais rápido. A saída aparece no radar.'); }
   firstFlares();
 }
@@ -133,11 +138,12 @@ function stepCave(dt) {
 // aviso único ao passar perto da primeira entrada
 function hintCave() {
   const S = G.S, p = S.p; if (S.caveSeen) return; if (Object.keys(S.caves).length) { S.caveSeen = 1; return; }
-  if (G.W.nodes.some((n) => n.cave != null && dist(n.x, n.y, p.x, p.y) < 9)) { S.caveSeen = 1; UI.toast('Há uma caverna aqui perto. Ela é o sinal rosa no radar.'); }
+  if (G.W.nodes.some((n) => n.cave != null && n.cave !== RUIN && dist(n.x, n.y, p.x, p.y) < 9)) { S.caveSeen = 1; UI.toast('Há uma caverna aqui perto. Ela é o sinal rosa no radar.'); }
 }
 function caveGoal() {
+  if (inRuin()) return ruinGoal();
   const n = G.W.nodes.filter((q) => q.type === 'cristal' && isUp(q)).length, left = n > 1 ? `Restam ${n} cristais de hélio.` : n ? 'Resta 1 cristal de hélio.' : 'Você já pegou todos os cristais.';
-  return `<small>Caverna ${G.S.cave + 1} de ${CAVES.length}</small><b>${CAVES[G.S.cave].n}</b><p>${left} O ar acaba mais rápido aqui. Para sair, siga a seta branca no radar.</p>`;
+  return `<small>Caverna ${G.S.cave + 1} de ${RUIN}</small><b>${CAVES[G.S.cave].n}</b><p>${left} O ar acaba mais rápido aqui. Para sair, siga a seta branca no radar.</p>`;
 }
 function landRock(m) {
   const S = G.S, p = S.p, d = dist(m.x, m.y, p.x, p.y); SFX.play('land'); SFX.play('bump'); G.cam.shake = Math.max(G.cam.shake, clamp(7 - d, 1, 6));

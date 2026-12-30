@@ -50,7 +50,7 @@ function bugTail(c) { let a = c; for (const [i, s] of c.seg.entries()) { if (!i)
 // quão longe o barulho do jogador chega agora; durante um tremor, ninguém ouve nada
 function noise(L) {
   const p = G.S.p, land = L.z > 0.02 && p.z <= 0.02; L.z = p.z; if (G.quake && G.quake.t > 0) return 0;
-  if (G.drilling) return G.byHand ? LIFE.hand : LIFE.drill; if (land) return LIFE.land; return G.moving && p.z <= 0.02 ? LIFE.step * (G.stick && Math.hypot(...G.stick) < 0.55 ? 0.45 : 1) : 0;
+  if (G.drilling) return G.byHand ? LIFE.hand : LIFE.drill; if (land) return LIFE.land; return G.moving && p.z <= 0.02 ? LIFE.step * (G.stick && Math.hypot(...G.stick) < 0.55 ? 0.45 : 1) * (G.S.up.manto ? 0.5 : 1) : 0;
 }
 const hiddenIn = () => !!G.cut || haven(G.S.p.x, G.S.p.y);
 function bugSet(c, s) { c.s = s; c.t = 0; c.way = null; }
@@ -103,7 +103,7 @@ function stepLife(dt) {
     f.t += dt; if (f.t < LIFE.flare) { if (Math.random() < dt * 26) burst(f.x, f.y, 1, { cols: ['#fff1e0', '#ff9a7a', '#ff5a4a'], kind: 'spark', h: 0.25, spd: 1.5, up: 1.9, r: 1.3, life: 0.6 }); if (Math.random() < dt * 5) dustUp(f.x, f.y, 1, { h: 0.3, spd: 0.2, up: 0.8, r: 3.2 }); }
   }
   if (G.flares) G.flares = G.flares.filter((f) => f.t < LIFE.flare + 6);
-  if (!inCave()) { G.life = null; return; } const L = G.life && G.life.w === G.W ? G.life : startLife(); L.loud = noise(L);
+  if (!inCave() || inRuin()) { G.life = null; return; } const L = G.life && G.life.w === G.W ? G.life : startLife(); L.loud = noise(L);
   for (const c of L.bugs) { if (G.mode !== 'play') return; stepBug(c, L, dt); bugTail(c); } stepSwarm(L.swarm, dt);
 }
 
