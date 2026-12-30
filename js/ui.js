@@ -82,10 +82,10 @@ const UI = {
     const S = G.S, s = SYSTEMS.find((q) => !S.sys[q.id]), n = SYSTEMS.filter((q) => S.sys[q.id]).length, head = `<small>Nave: ${n} de ${SYSTEMS.length} sistemas</small>`;
     if (ign()) return ignGoal(); if (needIgn()) return head + '<b>Abasteça a nave</b><p>Leve cilindros e kits. As válvulas ficam fora da nave, e os meteoros não param.</p>' + sub;
     if (!s) return head + '<b>Entre na nave e decole</b>' + sub;
-    const miss = Object.keys(s.cost).filter((k) => owned(k) < s.cost[k]), part = miss.find((k) => ITEMS[k].part);
+    const got = (k) => owned(k) + fedOf(s, k), miss = Object.keys(s.cost).filter((k) => got(k) < s.cost[k]), part = miss.find((k) => ITEMS[k].part);
     const rare = miss.find((k) => RARE.includes(k)), plain = miss.some((k) => k !== rare && !RARE.includes(k)); // o que só existe em um lugar ganha a dica quando o resto já está na mão
-    const tip = !miss.length ? 'Você já tem tudo. Volte para a nave.' : part && (miss.length === 1 || part === 'filtro') ? `${ITEMS[part].n}: siga o sinal laranja no radar.` : rare && (!plain || s.id === 'nav') ? rareTip(rare) : { vida: '', energia: 'O silício é verde e fica mais longe da nave.', casco: 'O titânio é roxo e fica longe da nave. Construa um abrigo no caminho.', nav: '', motor: 'O bico caiu na borda da região. Leve cilindros de O₂.', comb: 'As crateras azuis do radar têm gelo.' }[s.id];
-    const chips = Object.entries(s.cost).map(([k, q]) => { const h = Math.min(owned(k), q); return `<span class="chip ${h >= q ? 'ok' : ''}" title="${ITEMS[k].n}"><img src="${ART.icon[k]}" alt=""><em>${ITEMS[k].n}</em><b>${h}/${q}</b></span>`; }).join('');
+    const tip = !miss.length ? 'Você já tem tudo. Leve para a nave.' : part && (miss.length === 1 || part === 'filtro') ? `${ITEMS[part].n}: siga o sinal laranja no radar.` : rare && (!plain || s.id === 'nav') ? rareTip(rare) : { vida: '', energia: 'O silício é verde e fica mais longe da nave.', casco: 'O titânio é roxo e fica longe da nave. Construa um abrigo no caminho.', nav: '', motor: 'O bico caiu na borda da região. Leve cilindros de O₂.', comb: 'As crateras azuis do radar têm gelo.' }[s.id];
+    const chips = Object.entries(s.cost).map(([k, q]) => { const h = Math.min(got(k), q); return `<span class="chip ${h >= q ? 'ok' : ''}" title="${ITEMS[k].n}"><img src="${ART.icon[k]}" alt=""><em>${ITEMS[k].n}</em><b>${h}/${q}</b></span>`; }).join('');
     return head + `<b>Consertar: ${s.n}</b><span class="chips">${chips}</span>${tip ? `<p>${tip}</p>` : ''}${sub}`;
   },
 
@@ -106,7 +106,7 @@ const UI = {
     const { i, first } = G.log, s = SITES[i], plan = s.plan && RECIPES.find((r) => r.id === s.plan), next = nextSite();
     const got = Object.entries(s.give).map(([k, n]) => `<span class="chip"><img src="${ART.icon[k]}" alt="">${ITEMS[k].n} <b>${n}</b></span>`).join('');
     return `<section class="panel small log" role="dialog" aria-label="${s.n}"><h2>${s.n}</h2><div class="diary"><b>${s.day}</b>${s.log.map((t) => `<p>${t}</p>`).join('')}</div>
-      ${plan ? `<div class="plan"><img src="${ART.icon[plan.id]}" alt=""><div><h3>Projeto: ${plan.n}</h3><p>${plan.d}. ${G.S.rover ? 'Instale na nave, em Fabricar.' : 'Construa o carro lunar para usar.'}</p></div></div>` : ''}
+      ${plan ? `<div class="plan"><img src="${ART.icon[plan.id]}" alt=""><div><h3>Projeto: ${plan.n}</h3><p>${plan.d}. ${G.S.rover ? 'Instale na oficina da base.' : 'Construa o carro lunar para usar.'}</p></div></div>` : ''}
       ${first ? `<div class="chips got">${got}</div><p>${next ? 'O diário indica outro local. O sinal já está no radar.' : 'Você encontrou todos os locais da Aurora. Os diários voltam com você para a Terra.'}</p>` : ''}
       <button class="go" data-act="close" data-focus>Fechar</button></section>`;
   },
@@ -120,48 +120,58 @@ const UI = {
     const rows = SYSTEMS.map((s) => {
       const ok = S.sys[s.id], lock = s.needs && !S.sys[s.needs];
       if (ok && s.id === 'energia' && S.dust > 0.12) return `<li><div><h3>${s.n}</h3><p>Painéis com ${Math.round(S.dust * 100)}% de poeira. A recarga está mais lenta.</p></div><button data-act="wipe">Limpar</button></li>`;
-      return `<li class="${ok ? 'done' : ''}"><div><h3>${s.n}</h3><p>${lock ? 'Conserte a energia antes.' : s.fx}</p>${ok ? '' : this.chips(s.cost)}</div>${ok ? '<em>Funcionando</em>' : `<button data-act="repair" data-id="${s.id}" ${canPay(s.cost) && !lock ? '' : 'disabled'}>Consertar</button>`}</li>`;
+      return `<li class="${ok ? 'done' : ''}"><div><h3>${s.n}</h3><p>${lock ? 'Conserte a energia antes.' : s.fx}</p>${ok ? '' : this.parts(s)}</div>${ok ? '<em>Funcionando</em>' : `<button data-act="repair" data-id="${s.id}" ${canFeed(s) ? '' : 'disabled'}>${canFeed(s) && !canPay(leftOf(s)) ? 'Colocar peças' : 'Consertar'}</button>`}</li>`;
     }).join('');
     const sleepNote = !S.sys.casco ? 'Conserte o casco para dormir aqui.' : canSleep() ? 'Recupera saúde e pula a noite.' : 'Disponível à noite.';
     return `<section class="panel" role="dialog" aria-label="Nave"><header><h2>Nave</h2><span>${done} de ${SYSTEMS.length} sistemas funcionando</span><button class="x" data-act="close" aria-label="Fechar">Fechar</button></header>
-      <div class="cols"><ul class="list">${rows}</ul><aside>${this.depot(S.store, 'Nave')}
+      <div class="cols"><ul class="list">${rows}</ul><aside>${oldStash() ? this.depot(S.store, 'Nave', true) : ''}
       ${S.sys.vida ? '' : `<h4>O₂ de emergência</h4><p>Restam ${Math.round(S.reserve)} unidades. Depois disso, só consertando o suporte de vida.</p>`}
       <h4>Descanso</h4><p>${sleepNote}</p><button data-act="sleep" ${S.sys.casco && canSleep() ? '' : 'disabled'}>Dormir até amanhecer</button>
-      ${radioShip()}<h4>Traje</h4><p>Melhorias são feitas aqui ou numa oficina da base.</p><button data-act="open" data-id="craft">Fabricar e melhorar</button>
+      ${radioShip()}
       </aside></div>${allFixed() ? '<footer>' + (ign() ? '<button disabled>Abastecendo: cuide das válvulas lá fora</button>' : needIgn() ? '<button class="go" data-act="launch" data-focus>Abastecer a nave</button>' : '<button class="go" data-act="launch" data-focus>Decolar para a Terra</button>') + (S.ruin.met && !needIgn() ? '<button data-act="launch" data-id="pedra">Decolar levando a pedra viva</button>' : '') + (canStay() ? '<button data-act="stay">Ficar na Lua e cuidar da base</button>' : '') + '</footer>' : ''}</section>`;
   },
-  // tabela de materiais, usada na nave e na base
-  depot(D, place) {
+  // peças de um sistema: já colocadas / total e, em verde, quantas você tem agora para colocar
+  parts(s) {
+    const L = leftOf(s);
+    return '<span class="chips">' + Object.entries(s.cost).map(([k, n]) => { const add = Math.min(have(k), L[k]); return `<span class="chip ${add >= L[k] ? 'ok' : ''}"><img src="${ART.icon[k]}" alt="">${ITEMS[k].n} <b>${n - L[k]}/${n}</b>${add ? `<u title="Você tem agora">+${add}</u>` : ''}</span>`; }).join('') + '</span>';
+  },
+  // tabela de materiais do depósito da base; old = sobras do depósito que a nave tinha, só para retirar
+  depot(D, place, old) {
     const n0 = load() + (trunkNear() ? trunkLoad() : 0);
     const mv = (k, d, txt) => `<button data-act="${d > 0 ? 'take' : 'put'}" data-id="${k}" data-rep aria-label="${txt} ${ITEMS[k].n}" title="${txt} ${ITEMS[k].n}" ${canMove(k, d) ? '' : 'disabled'}>${d > 0 ? '→' : '←'}</button>`;
-    const store = RAW.filter((k) => !RARE.includes(k) || D[k] || carried(k)).map((k) => `<tr><th scope="row"><img src="${ART.icon[k]}" alt="">${ITEMS[k].n}</th><td>${D[k] || 0}</td><td>${mv(k, -1, 'Guardar')}${mv(k, 1, 'Pegar')}</td><td>${carried(k)}</td></tr>`).join('');
+    const store = RAW.filter((k) => (old ? D[k] > 0 : !RARE.includes(k) || D[k] || carried(k))).map((k) => `<tr><th scope="row"><img src="${ART.icon[k]}" alt="">${ITEMS[k].n}</th><td>${D[k] || 0}</td><td>${old ? '' : mv(k, -1, 'Guardar')}${mv(k, 1, 'Pegar')}</td><td>${carried(k)}</td></tr>`).join('');
     const spare = takeRoom(), any = RAW.some((k) => D[k] > 0);
-    return `<h4>Depósito</h4><table class="depot"><thead><tr><th scope="col">Material</th><th scope="col">${place}</th><td></td><th scope="col">Você</th></tr></thead><tbody>${store}</tbody></table>
-      <p>${spare ? (spare > 1 ? `Cabem mais ${spare}.` : 'Cabe mais 1.') : trunkNear() ? 'Mochila e baú cheios.' : 'Mochila cheia.'}${any && spare ? ' Segure a seta para levar vários.' : ''}</p><button data-act="stash" ${n0 ? '' : 'disabled'}>Guardar tudo (${n0})</button>`;
+    return `<h4>${old ? 'Sobras na nave' : 'Depósito'}</h4>${old ? '<p>A nave não guarda mais materiais. Use ou retire o que ficou aqui.</p>' : ''}<table class="depot"><thead><tr><th scope="col">Material</th><th scope="col">${place}</th><td></td><th scope="col">Você</th></tr></thead><tbody>${store}</tbody></table>
+      <p>${spare ? (spare > 1 ? `Cabem mais ${spare}.` : 'Cabe mais 1.') : trunkNear() ? 'Mochila e baú cheios.' : 'Mochila cheia.'}${any && spare ? ' Segure a seta para levar vários.' : ''}</p>${old ? '' : `<button data-act="stash" ${n0 ? '' : 'disabled'}>Guardar tudo (${n0})</button>`}`;
   },
 
   // ---------- fabricar: grade de ícones; clicar numa receita mostra os detalhes ao lado ----------
   rec: null,
   PIN: '<svg class="pin" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 1h6v1.6l-1 .7v3.4l2.3 2V10H8.8v4.2L8 15.6l-.8-1.4V10H3.7V8.7l2.3-2V3.3l-1-.7z"/></svg>',
+  LOCK: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2H13v7.5H3V7zm1.8 0h3.4V5a1.7 1.7 0 0 0-3.4 0z"/></svg>',
   // situação da receita: own = já tem, ok = dá para fazer agora, why = o que impede além dos materiais
   recState(r) {
     const S = G.S, c = S.rover, own = r.kind === 'car' ? !!c && !!c.up[r.id] : r.id === 'rover' ? !!c : !!S.up[r.id];
-    const why = own ? '' : r.kind === 'car' ? (!c ? 'Construa o carro lunar antes.' : canWork() && roverHome() ? '' : 'Traga o carro para perto da nave ou da oficina.') : (r.ship || r.kind === 'up') && !canWork() ? 'Volte à nave ou a uma oficina.' : '';
+    const why = own ? '' : lockOf(r) ? lockOf(r) : r.kind === 'car' ? (!c ? 'Construa o carro lunar antes.' : canWork() && roverHome() ? '' : !canWork() ? SHOP_FAR() : 'Traga o carro para perto da oficina.') : r.kind === 'up' && !canWork() ? SHOP_FAR() : '';
     return { own, why, ok: !own && !why && canPay(r.cost) };
   },
   craft() {
-    const S = G.S, known = (r) => r.kind !== 'car' || hasPlan(r.id), all = RECIPES.filter((r) => r.kind !== 'mod' && known(r));
-    const sel = all.find((r) => r.id === this.rec) || all.find((r) => this.recState(r).ok) || all[0]; this.rec = sel.id;
+    const S = G.S, known = (r) => r.kind !== 'car' || hasPlan(r.id), all = RECIPES.filter((r) => known(r) && !lockOf(r));
+    const sel = RECIPES.find((r) => r.id === this.rec && known(r)) || all.find((r) => this.recState(r).ok) || all[0]; this.rec = sel.id;
     const tile = (r) => {
       const q = this.recState(r), pin = S.pins.includes(r.id);
       return `<button class="rec${r === sel ? ' cur' : ''}${q.own ? ' own' : q.ok ? ' can' : ''}" data-act="rec" data-id="${r.id}" aria-pressed="${r === sel}" aria-label="${r.n}${q.own ? ', pronto' : q.ok ? ', dá para fazer agora' : ''}${pin ? ', fixada' : ''}">${pin ? this.PIN : ''}<img src="${ART.icon[r.id]}" alt=""><b>${r.n}</b><span class="mini">${q.own ? '<i class="ok">✓</i>' : Object.entries(r.cost).map(([k, n]) => `<i class="${have(k) >= n ? 'ok' : ''}"><img src="${ART.icon[k]}" alt="">${n}</i>`).join('')}</span></button>`;
     };
-    const group = (kind, title) => `<h4>${title}</h4><div class="recs">${RECIPES.filter((r) => r.kind === kind).map((r) => (known(r) ? tile(r) : '<div class="rec lock" title="O projeto está num local da missão Aurora"><span>?</span><b>Projeto perdido</b></div>')).join('')}</div>`;
-    const q = this.recState(sel), pin = S.pins.includes(sel.id), verb = sel.kind === 'struct' ? 'Construir' : sel.kind === 'item' ? 'Fabricar' : 'Instalar';
+    const group = (title, pick) => `<h4>${title}</h4><div class="recs">${RECIPES.filter(pick).map((r) => (known(r) ? tile(r) : '<div class="rec lock" title="O projeto está num local da missão Aurora"><span>?</span><b>Projeto perdido</b></div>')).join('')}</div>`;
+    const locked = (title, pick, txt) => `<h4>${title}</h4><div class="locked">${this.LOCK}<p>${txt}</p><div>${RECIPES.filter(pick).map((r) => `<img src="${ART.icon[r.id]}" alt="${r.n}" title="${r.n}">`).join('')}</div></div>`;
+    const base = (r) => r.id === 'central' || r.kind === 'mod', struct = (r) => r.kind === 'struct' && r.id !== 'central', up = (r) => r.kind === 'up', car = (r) => r.kind === 'car', C = hasCentral();
+    const groups = group('Suprimentos', (r) => r.kind === 'item') + group('Base', (r) => base(r) && (C || r.id === 'central')) + (C ? group('Estruturas e carro', struct) : locked('Estruturas e carro', (r) => struct(r) || r.kind === 'mod', 'Construa a <b>Central da base</b> para liberar.')) +
+      (hasShop() ? group('Melhorias do traje', up) + group('Melhorias do carro', car) : locked('Melhorias do traje e do carro', (r) => up(r) || car(r), C ? 'Construa uma <b>oficina</b> para liberar.' : 'Construa a Central e depois uma <b>oficina</b> para liberar.'));
+    const q = this.recState(sel), pin = S.pins.includes(sel.id), verb = sel.kind === 'struct' || sel.kind === 'mod' ? 'Construir' : sel.kind === 'item' ? 'Fabricar' : 'Instalar';
     const need = Object.entries(sel.cost).map(([k, n]) => { const h = Math.min(have(k), 99); return `<li class="${h >= n ? 'ok' : ''}"><img src="${ART.icon[k]}" alt=""><b>${h}/${n}</b><span>${ITEMS[k].n}</span></li>`; }).join('');
     const stock = RAW.filter((k) => !RARE.includes(k) || have(k)).map((k) => `<span title="${ITEMS[k].n}"><img src="${ART.icon[k]}" alt="${ITEMS[k].n}">${have(k)}</span>`).join('');
     return `<section class="panel wide" role="dialog" aria-label="Fabricar"><header><h2>Fabricar</h2><div class="stock">${stock}</div><button class="x" data-act="close">Fechar</button></header>
-      <div class="craft"><div>${group('item', 'Suprimentos')}${group('struct', 'Estruturas')}${group('up', 'Traje')}${group('car', 'Carro')}</div>
+      <div class="craft"><div>${groups}</div>
       <aside class="recipe"><img src="${ART.icon[sel.id]}" alt=""><h3>${sel.n}</h3><p>${sel.d}</p>${q.own ? '<em>✓ Pronto</em>' : `<ul class="need">${need}</ul>${q.why ? `<p class="warn">${q.why}</p>` : ''}<button class="go" data-act="craft" data-id="${sel.id}" ${q.ok ? '' : 'disabled'}>${verb}</button><button data-act="pin" data-id="${sel.id}" class="${pin ? 'on' : ''}" aria-pressed="${pin}">${this.PIN}${pin ? 'Desfixar' : 'Fixar na tela'}</button>`}</aside></div></section>`;
   },
   // receitas fixadas, embaixo do radar; clicar abre a receita
@@ -172,7 +182,7 @@ const UI = {
     }).join('');
   },
 
-  KEYS: '<dl class="keys"><dt>W A S D</dt><dd>Andar</dd><dt>E</dt><dd>Interagir (segure para minerar)</dd><dt>Espaço</dt><dd>Saltar. No carro com broca, segure para minerar</dd><dt>R</dt><dd>Consertar o traje (segure)</dd><dt>C</dt><dd>Fabricar (inclui o carro lunar)</dd><dt>T</dt><dd>Rádio</dd><dt>M</dt><dd>Mapa</dd><dt>1 a 4</dt><dd>Usar suprimentos</dd><dt>5</dt><dd>Acender sinalizador</dd><dt>Esc</dt><dd>Pausar</dd></dl>',
+  KEYS: '<dl class="keys"><dt>W A S D</dt><dd>Andar</dd><dt>E</dt><dd>Interagir (segure para minerar)</dd><dt>Espaço</dt><dd>Saltar. No carro com broca, segure para minerar</dd><dt>R</dt><dd>Consertar o traje (segure)</dd><dt>C</dt><dd>Fabricar e construir</dd><dt>T</dt><dd>Rádio</dd><dt>M</dt><dd>Mapa</dd><dt>1 a 4</dt><dd>Usar suprimentos</dd><dt>5</dt><dd>Acender sinalizador</dd><dt>Esc</dt><dd>Pausar</dd></dl>',
   // cartões de dificuldade: no menu começam um jogo novo; na pausa trocam a da partida atual
   diff() {
     const play = G.mode === 'play', cur = play ? G.S.diff : 'normal', s = play ? null : Save.peek(this.into);

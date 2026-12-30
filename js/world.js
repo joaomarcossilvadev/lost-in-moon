@@ -74,7 +74,7 @@ function newState(seed, diff = 'normal') {
   return {
     v: 1, ship: 3, seed, diff, time: 4,
     p: { x: MID + 2.2, y: MID + 1.9, z: 0, vz: 0, fx: 0.4, fy: 0.92, hp: 100, o2: 100, en: 100, food: 85 },
-    inv: { ...D.inv }, store: {}, sys: {}, up: {}, reserve: D.reserve,
+    inv: { ...D.inv }, store: {}, fed: {}, sys: {}, up: {}, reserve: D.reserve,
     structs: [], extra: [], taken: {}, sites: {}, cave: null, caves: {}, cracks: [], dust: 0, fault: null, wear: 300 * D.gap, marks: 0, off: {}, nid: 100000, deaths: 0, easiest: diff, tut: 0, tips: {}, made: {}, pins: [], radio: newRadio(), seen: null, flag: null, seeds: {}, regs: {}, ruin: { a: 0, b: 0, met: 0 },
     evt: { next: D.first, n: 0 }, stats: { mined: 0, dist: 0, built: 0 },
   };
