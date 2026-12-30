@@ -31,7 +31,7 @@ const TIPS = [
   { id: 'fome', n: 'Hora de comer', d: 'Aperte <kbd>3</kbd> para comer uma ração. Caixas pelo mapa trazem mais, e a estufa produz com o tempo.', when: (p) => p.food < 45 },
   { id: 'saude', n: 'Você está ferido', d: 'A saúde volta aos poucos com ar, energia e comida. Um kit médico, com <kbd>4</kbd>, cura na hora.', when: (p) => p.hp < 60 },
   { id: 'mochila', n: 'Mochila quase cheia', d: 'Guarde os materiais na nave. A mochila reforçada, em Fabricar, leva bem mais.', when: () => room() <= 3 },
-  { id: 'noite', n: 'A noite vem aí', d: 'O frio gasta mais energia, e fica difícil enxergar. Fique perto da nave. Com o casco consertado ou um abrigo, dá para dormir até amanhecer.', when: () => !inCave() && G.S.time % CYCLE > 128 },
+  { id: 'noite', n: 'A noite vem aí', d: 'O frio gasta mais energia, e há coisas que só saem no escuro. Fique perto da luz da nave. Com o casco consertado ou um abrigo, dá para dormir até amanhecer.', when: () => !inCave() && G.S.time % CYCLE > 128 },
   { id: 'base', n: 'Suas construções podem se ligar', d: 'Uma Central da base, em Fabricar, une as que estão por perto e divide energia e ar entre elas.', when: (p, S) => S.structs.filter((s) => canLink(s.id)).length >= 2 && !S.structs.some((s) => s.id === 'central') },
 ];
 const TIP_LEN = 11, TIP_GAP = 14; // segundos que uma dica fica, e o descanso até a próxima
@@ -94,6 +94,7 @@ const GUIDE = [
   ['r_bau', 'Missão Aurora', 'O losango azul no radar leva a cinco locais antigos. Cada um tem um diário, materiais e projetos para o carro.'],
   ['cristal', 'Cavernas', 'São os sinais rosa no radar. Lá está o cristal de hélio, mas o ar acaba mais rápido e tremores derrubam pedras.'],
   ['fogo', 'Criaturas', 'Nas cavernas, o rastejador é cego e segue o barulho, sobretudo o da furadeira. Fique parado, saia da frente do bote ou acenda um sinalizador. O enxame de luz é manso e mostra os cristais.'],
+  ['espreita', 'Espreitadores', 'Saem do chão à noite e chegam pelas costas. A lanterna os segura: vire-se e mantenha a luz neles até fugirem. Não entram na luz da nave, do abrigo ou da baliza.'],
   ['farol', 'Sinal estranho', 'Aparece à noite, a partir do segundo dia. Siga os anéis verdes no radar e toque nas pedras, uma de cada vez. Depois da quarta, uma passagem se abre: é o hexágono verde.'],
   ['modnav', 'Rádio', 'Com a energia da nave funcionando, chegam pedidos com prazo e recompensa. Aperte T para ouvir. Falhar não tem castigo.'],
   ['azul', 'Regiões', 'Longe da nave há um planalto gelado, um campo de fumarolas e um mar de poeira. Cada um tem um perigo e um material para a melhoria que protege dele.'],
