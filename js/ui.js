@@ -50,12 +50,14 @@ const UI = {
     }
     const rv = S.riding ? roverPct() : -1; if (this.cache.rv !== rv) { this.cache.rv = rv; $('v-rv').hidden = rv < 0; if (rv >= 0) { $('n-rv').textContent = rv; $('b-rv').style.width = rv + '%'; $('v-rv').classList.toggle('low', rv < 15); } }
     for (const k of QUICK) { const n = S.inv[k] || 0; if (this.cache['c' + k] !== n) { this.cache['c' + k] = n; $('q-' + k).textContent = n; $('q-' + k).parentElement.classList.toggle('none', !n); } }
+    const fg = !(S.inv.fogo || S.tips.fogo || S.made.fogo); if (this.cache.fg !== fg) { this.cache.fg = fg; $('q-fogo').parentElement.hidden = fg; } // só aparece depois de conhecer o sinalizador
     this.html('bag', `<span class="cap">Mochila <b>${load()}/${cap()}</b></span>` + (trunkNear() ? `<span class="cap">Baú <b>${trunkLoad()}/${CFG.rover.trunk}</b></span>` : '') + baseHud() + Object.keys(ITEMS).filter((k) => !QUICK.includes(k) && S.inv[k]).map((k) => `<span title="${ITEMS[k].n}"><img src="${ART.icon[k]}" alt="${ITEMS[k].n}">${S.inv[k]}</span>`).join(''));
     const nt = nightAt(S.time); this.set('clock', `Dia ${dayNum()}, ${inCave() ? 'caverna' : nt > 0.5 ? 'noite' : S.time % CYCLE > 128 ? 'anoitecendo' : 'sol'}`);
     this.html('goal', this.goal()); this.html('pins', this.pins()); this.html('tut', tutCard()); tutHud(); radioHud(); mapHud(); regionHud(); Touch.hud(); const ft = faultHud(); this.html('fault', ft); $('fault').hidden = !ft;
     const e = G.event, cv = inCave(); let al = '';
     if (e && e.type === 'sismo') al = e.t < 0 ? `Terremoto lunar em ${Math.ceil(-e.t)} s|O chão vai rachar. Fique atento às linhas vermelhas.` : 'Terremoto lunar|Saia de cima das linhas vermelhas. Salte para cruzar as fendas.';
     else if (e) al = e.type === 'meteor' ? (e.t < 0 ? `Chuva de meteoros em ${Math.ceil(-e.t)} s|Fuja dos círculos vermelhos no chão.` : inside() ? 'Chuva de meteoros|Você está protegido. Espere passar.' : 'Chuva de meteoros|Continue andando e evite os círculos vermelhos.') : (e.t < 0 ? `Tempestade solar em ${Math.ceil(-e.t)} s|Corra para a nave ou para um abrigo.` : S.sys.casco && inShip() || nearStruct('abrigo', 2.7) || inCabin() ? 'Tempestade solar|Você está protegido. Espere passar.' : inShip() ? 'Tempestade solar|O casco furado só bloqueia parte da radiação.' : 'Tempestade solar|A radiação está ferindo você. Procure abrigo.');
+    if (!al && G.hunted && inCave()) al = 'Rastejador caçando você|Ele segue o barulho. Fique parado longe dele, saia da frente do bote ou acenda um sinalizador.';
     if (!al && G.hunted) al = 'Drone atrás de você|Fuja para perto da nave ou salte na hora da descarga. Depois, desligue o drone caído com E.';
     if (cv) al = G.quake && G.quake.t < CAVE.quakeLen ? 'Tremor|Pedras estão caindo do teto. Fuja dos círculos vermelhos.' : e && e.t > 0 && e.type !== 'sismo' ? `${e.type === 'meteor' ? 'Chuva de meteoros' : 'Tempestade solar'} na superfície|Aqui embaixo você está protegido.` : '';
     this.html('alert', al && `<b>${al.split('|')[0]}</b><span>${al.split('|')[1]}</span>`); $('alert').hidden = !al;
@@ -157,7 +159,7 @@ const UI = {
     }).join('');
   },
 
-  KEYS: '<dl class="keys"><dt>W A S D</dt><dd>Andar</dd><dt>E</dt><dd>Interagir (segure para minerar)</dd><dt>Espaço</dt><dd>Saltar. No carro com broca, segure para minerar</dd><dt>R</dt><dd>Consertar o traje (segure)</dd><dt>C</dt><dd>Fabricar (inclui o carro lunar)</dd><dt>T</dt><dd>Rádio</dd><dt>M</dt><dd>Mapa</dd><dt>1 a 4</dt><dd>Usar suprimentos</dd><dt>Esc</dt><dd>Pausar</dd></dl>',
+  KEYS: '<dl class="keys"><dt>W A S D</dt><dd>Andar</dd><dt>E</dt><dd>Interagir (segure para minerar)</dd><dt>Espaço</dt><dd>Saltar. No carro com broca, segure para minerar</dd><dt>R</dt><dd>Consertar o traje (segure)</dd><dt>C</dt><dd>Fabricar (inclui o carro lunar)</dd><dt>T</dt><dd>Rádio</dd><dt>M</dt><dd>Mapa</dd><dt>1 a 4</dt><dd>Usar suprimentos</dd><dt>5</dt><dd>Acender sinalizador</dd><dt>Esc</dt><dd>Pausar</dd></dl>',
   // cartões de dificuldade: no menu começam um jogo novo; na pausa trocam a da partida atual
   diff() {
     const play = G.mode === 'play', cur = play ? G.S.diff : 'normal', s = play ? null : Save.peek(this.into);
@@ -242,7 +244,7 @@ addEventListener('keydown', (e) => {
   else if (c === 'KeyM') openMap();
   else if (c === 'KeyE') pressInteract();
   else if (c === 'Space') hop();
-  else if (/^Digit[1-4]$/.test(c)) useItem(QUICK[+c[5] - 1]);
+  else if (/^Digit[1-5]$/.test(c)) useItem(QUICK[+c[5] - 1]);
 });
 addEventListener('keyup', (e) => G.keys.delete(e.code));
 addEventListener('blur', () => { G.keys.clear(); G.mouse = false; if (G.mode === 'play' && !G.panel) UI.open('pause'); });
@@ -261,7 +263,7 @@ function frame(now) {
 
 addEventListener('DOMContentLoaded', () => {
   const s = Save.toLast(); G.SW = G.W = makeWorld(s ? s.seed : (Math.random() * 1e9) | 0);
-  ART.init(); FX.init(); ART.initRover(); ART.initSites(); ART.initCaves(); ART.initMystery(); ART.initMap(); ART.initFarm(); ART.initRegions(); View.init(); Quality.init(); UI.init();
+  ART.init(); FX.init(); ART.initRover(); ART.initSites(); ART.initCaves(); ART.initMystery(); ART.initLife(); ART.initMap(); ART.initFarm(); ART.initRegions(); View.init(); Quality.init(); UI.init();
   View.cv.addEventListener('mousedown', (e) => { if (e.button === 0 && !Touch.on) { SFX.start(); G.mouse = true; if (!(G.S && G.S.riding)) pressInteract(); } });
   View.cv.addEventListener('wheel', (e) => { View.zoomUser = clamp(View.zoomUser * (e.deltaY > 0 ? 0.92 : 1.08), 0.7, 1.5); }, { passive: true });
   Touch.init(); requestAnimationFrame(frame);

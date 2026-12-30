@@ -43,13 +43,14 @@ const ITEMS = {
   bateria:  { n: 'Bateria',  col: '#f2c14e' },
   racao:    { n: 'Ração',    col: '#9ccf6a' },
   kit:      { n: 'Kit médico', col: '#ff6b4a' },
+  fogo:     { n: 'Sinalizador', col: '#ff8a6a' }, // luz e calor contra as criaturas das cavernas (js/creatures.js)
   filtro:   { n: 'Filtro de CO₂', part: 1, col: '#ff9a4d' },
   modnav:   { n: 'Módulo de navegação', part: 1, col: '#ff9a4d' },
   bico:     { n: 'Bico do motor', part: 1, col: '#ff9a4d' },
 };
 const RAW = Object.keys(ITEMS).filter((k) => ITEMS[k].raw);
 const RARE = RAW.filter((k) => k === 'cristal' || ITEMS[k].reg); // só aparecem nas listas depois de encontrados
-const QUICK = ['cilindro', 'bateria', 'racao', 'kit'];
+const QUICK = ['cilindro', 'bateria', 'racao', 'kit', 'fogo'];
 
 // Raridade dos minérios. Cada faixa é [distância mínima, máxima da nave, jazidas].
 // As jazidas que sobram viram ferro, o mais comum.
@@ -95,6 +96,7 @@ const RECIPES = [
   { id: 'cilindro', kind: 'item', n: 'Cilindro de O₂', cost: { gelo: 2, ferro: 1 }, d: '+60 de oxigênio' },
   { id: 'bateria', kind: 'item', n: 'Bateria', cost: { silicio: 2 }, d: '+60 de energia' },
   { id: 'kit', kind: 'item', n: 'Kit médico', cost: { silicio: 1, gelo: 1, sucata: 1 }, d: '+50 de saúde' },
+  { id: 'fogo', kind: 'item', qty: 2, n: 'Sinalizador', cost: { cristal: 1, ferro: 1 }, d: 'Rende 2. O calor espanta criaturas' },
 
   { id: 'rover', kind: 'struct', ship: 1, n: 'Carro lunar', cost: { ferro: 10, sucata: 6, silicio: 4 }, d: 'Anda mais que o dobro da velocidade' },
   { id: 'solar', kind: 'struct', n: 'Painel solar', cost: { silicio: 3, sucata: 2 }, d: 'Recarrega o traje por perto, de dia' },
@@ -150,6 +152,7 @@ const DEATHS = {
   frio: 'A bateria do traje zerou e o frio venceu.',
   fome: 'Você ficou tempo demais sem comer.',
   meteoro: 'Um meteoro acertou você.',
+  garra: 'Um rastejador pegou você no escuro.',
   drone: 'A descarga de um drone parou o seu traje.',
   fenda: 'O chão se abriu embaixo de você.',
   vapor: 'Um jato quente acertou você.',

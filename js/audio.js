@@ -57,6 +57,11 @@ const SFX = {
       case 'hop': this.hiss(900, 0.25, 0.08); break;
       case 'crack': this.hiss(260, 1.1, 0.8); this.tone(70, 26, 0.9, 0.4, 'triangle'); this.hiss(1800, 0.18, 0.2); break;
       case 'mark': [98, 147, 196, 294, 392].forEach((f, i) => this.tone(f, f * 1.01, 2.4, 0.1, 'sine', i * 0.12)); this.hiss(500, 1.6, 0.2); break;
+      case 'crawl': for (let i = 0; i < 7; i++) this.tone(1500 + Math.random() * 900, 500, 0.035, 0.13, 'square', i * 0.06 + Math.random() * 0.02); break;
+      case 'hiss': this.hiss(6200, 0.55, 0.4); this.tone(240, 90, 0.5, 0.12, 'sawtooth'); break;
+      case 'screech': this.tone(2100, 780, 0.5, 0.1, 'sawtooth'); this.tone(2650, 1050, 0.42, 0.07, 'square', 0.05); this.hiss(4200, 0.4, 0.2); break;
+      case 'dig': this.hiss(420, 0.9, 0.55); this.hiss(1500, 0.5, 0.15); break;
+      case 'flare': this.hiss(7000, 2.4, 0.42); this.hiss(1500, 0.5, 0.35); break;
       case 'drone': this.tone(880, 1320, 0.09, 0.09, 'square'); this.tone(1320, 700, 0.16, 0.09, 'square', 0.11); break;
       case 'charge': this.tone(160, 1500, 0.68, 0.09, 'sawtooth'); break;
       case 'zap': this.hiss(5200, 0.22, 0.4); this.tone(1700, 60, 0.24, 0.2, 'sawtooth'); break;

@@ -15,9 +15,10 @@ Jogo de sobrevivência isométrico em 2D. Você é um astronauta preso na Lua: j
 - **Regiões:** o Planalto Gelado, o Campo de Fumarolas e o Mar de Poeira têm perigos e materiais próprios.
 - **Carro lunar:** construa o carro e melhore bateria, baú, broca, cabine e motor.
 - **Exploração:** três cavernas, os cinco locais da missão Aurora e um sinal estranho para decifrar.
+- **Criaturas:** nas cavernas, rastejadores cegos caçam pelo barulho, e um enxame de luz mostra os cristais.
 - **Rádio:** pedidos com prazo e recompensa, como mandar amostras, medir pontos do mapa e passar a noite fora.
 - **Perigos:** tempestades solares, meteoros, tremores, fendas, poeira e defeitos no traje.
-- **Rejogar:** três dificuldades, que mudam o consumo, os alertas e os materiais que a nave pede, cinco finais e 22 conquistas.
+- **Rejogar:** três dificuldades, que mudam o consumo, os alertas e os materiais que a nave pede, cinco finais e 23 conquistas.
 
 | Superfície | Base à noite | Caverna |
 |---|---|---|
@@ -33,6 +34,7 @@ Jogo de sobrevivência isométrico em 2D. Você é um astronauta preso na Lua: j
 | Consertar o traje | R (segure) | LB | Consertar |
 | Fabricar e construir | C | Y | Fabricar |
 | Usar suprimentos | 1 a 4 | Direcional | Tocar no item |
+| Acender sinalizador | 5 | Apertar a alavanca direita | Tocar no item |
 | Rádio | T | RB | Rádio |
 | Mapa | M | View | Tocar no radar |
 | Pausar | Esc | Start | Pausar |

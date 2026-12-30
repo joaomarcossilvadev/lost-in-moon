@@ -2,7 +2,7 @@
 // Comandos por toque: alavanca que nasce onde o dedo encosta, à esquerda, e botões à direita.
 // O toque assume quando é usado; teclado, mouse ou controle devolvem a tela normal.
 
-const TOUCH_KEY = { E: 'Ação', Espaço: 'Saltar', C: 'Fabricar', R: 'Consertar', T: 'Rádio', M: 'Mapa', Esc: 'Pausar', 1: 'Cilindro', 2: 'Bateria', 3: 'Ração', 4: 'Kit' };
+const TOUCH_KEY = { E: 'Ação', Espaço: 'Saltar', C: 'Fabricar', R: 'Consertar', T: 'Rádio', M: 'Mapa', Esc: 'Pausar', 1: 'Cilindro', 2: 'Bateria', 3: 'Ração', 4: 'Kit', 5: 'Sinalizador' };
 const TOUCH_R = 52; // distância do dedo até a velocidade máxima, em pixels
 
 const Touch = {
@@ -11,7 +11,7 @@ const Touch = {
   txt(s) {
     if (!s) return s;
     return s.replace('Aperte M para', 'Toque no radar para').replace('Ande com <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>', 'Arraste o dedo no lado esquerdo da tela').replace('sem descer: segure Espaço', 'sem descer: segure Broca')
-      .replace(/<kbd>(E|R|C|T|M|Espaço|Esc|[1-4])<\/kbd>/g, (_, k) => `<kbd>${this.key(k)}</kbd>`).replace(/(^|[^A-Za-zÀ-ú])(Aperte|aperte|Segure|segure|com) (E|R|C|T|M|Espaço)(?![A-Za-zÀ-ú])/g, (_, a, b, k) => `${a}${b} ${this.key(k)}`)
+      .replace(/<kbd>(E|R|C|T|M|Espaço|Esc|[1-5])<\/kbd>/g, (_, k) => `<kbd>${this.key(k)}</kbd>`).replace(/(^|[^A-Za-zÀ-ú])(Aperte|aperte|Segure|segure|com) (E|R|C|T|M|Espaço)(?![A-Za-zÀ-ú])/g, (_, a, b, k) => `${a}${b} ${this.key(k)}`)
       .replace('Aponte com WASD', 'Aponte com o dedo esquerdo').replace(' (Esc cancela)', '');
   },
   help: () => `<dl class="keys"><dt>Lado esquerdo</dt><dd>Arraste para andar e dirigir</dd><dt>Ação</dt><dd>Interagir (segure para minerar)</dd><dt>Saltar</dt><dd>Passar por cima de pedras e fendas</dd><dt>Radar</dt><dd>Toque nele para abrir o mapa</dd><dt>Objetivo e mochila</dt><dd>Toque para ver os detalhes</dd><dt>Dois dedos</dt><dd>Aproximar e afastar</dd></dl>`,
