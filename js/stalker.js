@@ -1,7 +1,7 @@
 'use strict';
 // Espreitadores: aliens que saem do chão só à noite, na superfície, e somem ao amanhecer.
 // Eles chegam pelas costas. A lanterna do capacete os segura: no facho eles param, e depois de um instante fogem.
-// Não entram em lugares iluminados (litSpot, em mystery.js) e não morrem. G.night = { S, list } não vai para a partida salva.
+// Não entram em lugares iluminados (litSpot, em mystery.js). A pistola a laser (js/combat.js) os derrota. G.night = { S, list } não vai para a partida salva.
 
 const STALK = { ring: [5.6, 7.4], creep: 3.25, wind: 0.6, leap: 0.34, leapV: 8, hit: 0.75, dmg: 15, near: 1.9, beam: 6, hold: 1.1, away: [12, 20], far: 17, wait: [3.5, 7] };
 // 1 na primeira noite, mais com o avanço da partida; o Difícil tem um a mais e o Fácil nunca passa de um
@@ -27,6 +27,7 @@ function stalkSpot(c) {
 }
 // anda e contorna pedras sempre pelo mesmo lado; false = a luz barrou o caminho
 function stalkMove(c, wx, wy, d) {
+  if (c.wx * wx + c.wy * wy < -0.98) { c.wx = -wy; c.wy = wx; } // de costas para o destino: gira por um dos lados
   const k = Math.min(1, d * 3.5), a = lerp(c.wx, wx, k), b = lerp(c.wy, wy, k), n = Math.hypot(a, b); if (n > 0.05) { c.wx = a / n; c.wy = b / n; } else { c.wx = -wy; c.wy = wx; }
   const ox = c.x, oy = c.y; c.x += c.wx * d; c.y += c.wy * d;
   const push = (x, y, r) => { const ex = c.x - x, ey = c.y - y, l = Math.hypot(ex, ey) || 0.01; if (l >= r) return; if (!(G.t < c.rockT)) c.slip = ex * -c.wy + ey * c.wx < 0 ? -1 : 1; c.rockT = G.t + 0.8; const q = r - l; c.x += ex / l * q - c.wy * c.slip * d * 0.9; c.y += ey / l * q + c.wx * c.slip * d * 0.9; };
@@ -68,7 +69,7 @@ function stepStalker(c, dt, dark) {
     if (c.t > STALK.leap) { stalkSet(c, 'stalk'); c.wait = 2.2; }
   }
 }
-function stalkTurn(c, x, y, k) { const l = Math.hypot(x, y) || 1; k = Math.min(1, k); const a = lerp(c.wx, x / l, k), b = lerp(c.wy, y / l, k), n = Math.hypot(a, b); if (n > 0.05) { c.wx = a / n; c.wy = b / n; } else { c.wx = -y / l; c.wy = x / l; } }
+function stalkTurn(c, x, y, k) { const l = Math.hypot(x, y) || 1; k = Math.min(1, k); if ((c.wx * x + c.wy * y) / l < -0.98) { c.wx = -y / l; c.wy = x / l; } const a = lerp(c.wx, x / l, k), b = lerp(c.wy, y / l, k), n = Math.hypot(a, b); if (n > 0.05) { c.wx = a / n; c.wy = b / n; } else { c.wx = -y / l; c.wy = x / l; } }
 
 function stepNight(dt) {
   const dark = stalkNight(); if (inCave()) { G.night = null; return; } let L = G.night && G.night.S === G.S ? G.night : null;

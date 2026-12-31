@@ -12,7 +12,7 @@ function limb(g, a, b, w, near) {
       a        pesos suaves de pose {walk, air, drill, grab, tired, land, dead}
       up       melhorias instaladas; lamp = 0..1 */
 function drawAstroArt(g, o) {
-  const { fx, fy, t } = o, a = o.a || {}, up = o.up || {}, W = a.walk || 0, A = a.air || 0, D = a.drill || 0, T = a.tired || 0, K = a.land || 0, X = a.dead || 0, V = a.sit || 0, C = a.climb || 0, Q = a.fix || 0, B = a.grab || 0; // V: sentado no carro; B: agachado, pegando com as mãos
+  const { fx, fy, t } = o, a = o.a || {}, up = o.up || {}, W = a.walk || 0, A = a.air || 0, D = a.drill || 0, T = a.tired || 0, K = a.land || 0, X = a.dead || 0, V = a.sit || 0, C = a.climb || 0, Q = a.fix || 0, B = a.grab || 0, M = a.aim || 0; // V: sentado no carro; B: agachado, pegando com as mãos
   const P = (f, s, u) => [f * fx - s * fy, (f * fy + s * fx) * 0.5 - u], Z = (f, s) => f * fy + s * fx;
   const ax = Math.abs(fx), ay = Math.abs(fy), idle = (1 - W) * (1 - C) * (1 - D) * (1 - B) * (1 - A) * (1 - X), ph = o.walk || 0;
   const br = Math.sin(t * (1.7 + T * 3.2)) * (0.45 + T * 0.55) * (1 - X);
@@ -76,6 +76,7 @@ function drawAstroArt(g, o) {
     h = mix(h, [s > 0 ? 17 : 11, s * 3.4, hu + (s > 0 ? 5.5 : 9) + Math.sin(t * 60) * 0.5], D);
     if (B) { const m = Math.sin(t * 8.5 + s * 1.57); h = mix(h, [15 + m * 2.6, s * 4.4, 8 + Math.max(0, m) * 11], B); } // uma mão de cada vez
     if (Q) h = mix(h, [9.5, s * (3.4 + Math.sin(t * 9 + s) * 1.6), hu + 10 + Math.cos(t * 11 + s * 2) * 1.6], Q); // mexendo no painel do peito
+    if (M) h = mix(h, s > 0 ? [18, 2.4, hu + 13.5] : [13.5, -1.6, hu + 12], M); // pistola com as duas mãos
     if (V) h = [16.5, s * 4, hu + 9]; if (C) h = mix(h, [6, s * 7, hu + 24 + Math.sin(q) * 5], C); // mãos nos degraus
     const S = [lean, s * 9.4, shU - 1.4], dd = Math.hypot(h[0] - S[0], h[1] - S[1], h[2] - S[2]), b = Math.sqrt(Math.max(0, 81 - dd * dd / 4)) * 0.85;
     const E = [(S[0] + h[0]) / 2 - b * 0.55, (S[1] + h[1]) / 2 + s * b * 0.55, (S[2] + h[2]) / 2 - b * 0.55], ps = P(...S), pe = P(...E), ph2 = P(...h);
@@ -88,10 +89,16 @@ function drawAstroArt(g, o) {
   }
   // furadeira
   if (D > 0.3) add(Z(18, 0) + (fy < 0 ? -6 : 6), () => {
-    const j = Math.sin(t * 75) * 0.9, bit = (up.broca4 ? BITS[3] : up.broca ? BITS[2] : up.broca2 ? BITS[1] : BITS[0]).col, p0 = P(8, 0, hu + 10), p1 = P(21 + j, 0, hu + 2), p2 = P(26 + j, 0, hu - 2), p3 = P(37 + j, 0, hu - 11);
+    const j = Math.sin(t * 75) * 0.9, bit = (up.broca4 ? BITS[4] : up.broca ? BITS[3] : up.broca2 ? BITS[2] : up.broca1 ? BITS[1] : BITS[0]).col, p0 = P(8, 0, hu + 10), p1 = P(21 + j, 0, hu + 2), p2 = P(26 + j, 0, hu - 2), p3 = P(37 + j, 0, hu - 11);
     line(g, [p0, p1], '#23262f', 9.5); line(g, [p0, p1], '#5b6171', 7.6); line(g, [[p0[0] - 1, p0[1] - 1.4], [p1[0] - 1, p1[1] - 1.4]], '#f2c14e', 3); line(g, [p1, p2], '#9aa0ae', 6);
     const dx = p3[0] - p2[0], dy = p3[1] - p2[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l; poly(g, [[p2[0] + nx * 3, p2[1] + ny * 3], [p2[0] - nx * 3, p2[1] - ny * 3], p3], bit[0]);
     for (let i = 0; i < 4; i++) { const k = (i + (t * 9) % 1) / 4, w = 3 * (1 - k); line(g, [[p2[0] + dx * k + nx * w, p2[1] + dy * k + ny * w], [p2[0] + dx * (k + 0.1) - nx * w, p2[1] + dy * (k + 0.1) - ny * w]], bit[1], 1.1); }
+  });
+
+  // pistola a laser
+  if (M > 0.4 && !V && !C) add(Z(20, 2) + (fy < 0 ? -6 : 6), () => {
+    const p0 = P(18, 2, hu + 14.5), p1 = P(30, 2, hu + 14.5), p2 = P(35, 2, hu + 14.5), gr = P(17, 2, hu + 10); line(g, [p0, gr], '#23262f', 5); line(g, [p0, gr], '#5d6373', 3.2);
+    line(g, [p0, p1], '#23262f', 8.4); line(g, [p0, p1], '#e4e6ea', 6.2); line(g, [[p0[0], p0[1] + 1], [lerp(p0[0], p1[0], 0.55), lerp(p0[1], p1[1], 0.55) + 1]], '#ff7a2f', 2.4); line(g, [p1, p2], '#4b505f', 4.4); ell(g, p2[0], p2[1], 1.9, 1.9, '#ff8a92');
   });
 
   // capacete

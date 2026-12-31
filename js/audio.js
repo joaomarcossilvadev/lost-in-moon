@@ -59,6 +59,11 @@ const SFX = {
       case 'mark': [98, 147, 196, 294, 392].forEach((f, i) => this.tone(f, f * 1.01, 2.4, 0.1, 'sine', i * 0.12)); this.hiss(500, 1.6, 0.2); break;
       case 'crawl': for (let i = 0; i < 7; i++) this.tone(1500 + Math.random() * 900, 500, 0.035, 0.13, 'square', i * 0.06 + Math.random() * 0.02); break;
       case 'stalk': for (const d of [0, 0.16, 0.5, 0.62]) this.tone(330 + Math.random() * 60, 150, 0.09, 0.2, 'triangle', d); this.hiss(700, 0.8, 0.1); break;
+      case 'laser': this.tone(1850 + Math.random() * 160, 340, 0.13, 0.11, 'sawtooth'); this.tone(2900, 900, 0.07, 0.05, 'square'); this.hiss(5200, 0.06, 0.12); break;
+      case 'hot': this.hiss(5200, 0.9, 0.3); this.tone(520, 140, 0.4, 0.1, 'square'); break;
+      case 'spit': this.hiss(1500, 0.22, 0.4); this.tone(420, 130, 0.2, 0.16, 'triangle'); break;
+      case 'splat': this.hiss(850, 0.28, 0.5); this.tone(190, 55, 0.22, 0.2, 'triangle'); break;
+      case 'growl': this.tone(95, 55, 0.8, 0.26, 'sawtooth'); this.hiss(380, 0.8, 0.35); break;
       case 'hiss': this.hiss(6200, 0.55, 0.4); this.tone(240, 90, 0.5, 0.12, 'sawtooth'); break;
       case 'screech': this.tone(2100, 780, 0.5, 0.1, 'sawtooth'); this.tone(2650, 1050, 0.42, 0.07, 'square', 0.05); this.hiss(4200, 0.4, 0.2); break;
       case 'dig': this.hiss(420, 0.9, 0.55); this.hiss(1500, 0.5, 0.15); break;

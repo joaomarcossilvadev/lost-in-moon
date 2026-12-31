@@ -9,20 +9,21 @@ Jogo de sobrevivência isométrico em 2D. Você é um astronauta preso na Lua: j
 ## O jogo
 
 - **Sobrevivência:** cuide do oxigênio, da energia, da comida e da saúde durante o dia e a noite lunar.
-- **Nave:** recupere peças e minérios para consertar seis sistemas. Cada minério tem seu lugar: titânio e cristal de hélio são raros e só existem nas cavernas, o gelo fica no Planalto Gelado, a obsidiana no Campo de Fumarolas, e quebrar rochas pode render ferro.
-- **Base:** a Central libera as estruturas, que só se fabricam perto dela, e liga painéis solares, gerador de ar, estufa, abrigo e depósito. Na oficina saem as brocas, as melhorias do traje e o carro lunar.
-- **Brocas:** quatro níveis, de aço, silício, titânio e hélio. Cada minério pede um nível mínimo.
+- **Nave:** recupere peças e minérios para consertar seis sistemas. Cada minério tem seu lugar: o ferro sai das rochas, silício, titânio e cristal de hélio só existem nas cavernas, o gelo fica no Planalto Gelado e a obsidiana no Campo de Fumarolas.
+- **Base:** a Central libera as estruturas, que só se fabricam perto dela, e liga painéis solares, gerador de ar, estufa, abrigo e depósito. Na oficina saem as brocas, a pistola a laser, as melhorias do traje e o carro lunar.
+- **Brocas:** cinco níveis, de aço, ferro, silício, titânio e hélio. Cada minério pede um nível mínimo.
 - **Plantio:** ache cápsulas de sementes pelo mapa e cultive na estufa plantas que rendem ar, energia, remédio e cristal.
 - **Regiões:** o Planalto Gelado, o Campo de Fumarolas e o Mar de Poeira têm perigos e materiais próprios.
 - **Carro lunar:** construa o carro e melhore bateria, baú, broca, cabine e motor.
 - **Exploração:** três cavernas, os cinco locais da missão Aurora e um sinal estranho para decifrar.
+- **Combate:** bandos de aliens saem do chão na superfície, de três tipos: o corredor, o cuspidor e o cascudo. A pistola a laser, feita na oficina, derrota todos.
 - **Criaturas:** nas cavernas, rastejadores cegos caçam pelo barulho, e um enxame de luz mostra os cristais. Na superfície, os espreitadores só saem à noite, chegam pelas costas e temem a lanterna.
 - **Perigo crescente:** cada conserto deixa os alertas mais fortes, e a decolagem só sai depois de abastecer a nave sob uma chuva de meteoros.
 - **Os Construtores:** quem responde às quatro pedras do sinal abre uma câmara com enigmas de luz e som.
 - **Rádio:** pedidos com prazo e recompensa, como mandar amostras, medir pontos do mapa e passar a noite fora.
 - **Atualização:** o jogo entra na versão nova sozinho, no menu, sem interromper a partida.
 - **Perigos:** tempestades solares, meteoros, tremores, fendas, poeira e defeitos no traje.
-- **Rejogar:** três dificuldades, que mudam o consumo, os alertas e os materiais que a nave pede, seis finais e 25 conquistas.
+- **Rejogar:** três dificuldades, que mudam o consumo, os alertas e os materiais que a nave pede, seis finais e 26 conquistas.
 
 | Superfície | Base à noite | Caverna |
 |---|---|---|
@@ -35,6 +36,7 @@ Jogo de sobrevivência isométrico em 2D. Você é um astronauta preso na Lua: j
 | Andar e dirigir | W A S D | Alavanca esquerda | Arrastar no lado esquerdo |
 | Interagir e minerar | E (segure para minerar) | X | Ação |
 | Saltar, ou usar a broca do carro | Espaço | A | Saltar ou Broca |
+| Atirar com a pistola a laser | F, ou botão direito do mouse para mirar | RT | Laser |
 | Consertar o traje | R (segure) | LB | Consertar |
 | Fabricar e construir | C | Y | Fabricar |
 | Usar suprimentos | 1 a 4 | Direcional | Tocar no item |
@@ -70,7 +72,7 @@ HTML5 Canvas e JavaScript puro, sem bibliotecas. Os desenhos, a música e a maio
 | `rover.js`, `base.js`, `caves.js`, `sites.js` | Carro, base, cavernas e missão Aurora |
 | `hazards.js`, `mystery.js`, `endings.js` | Perigos, sinal estranho, finais e conquistas |
 | `audio.js`, `sounds.js`, `music.js` | Efeitos sonoros, sons gravados e música |
-| `ruin.js`, `creatures.js`, `stalker.js` | Câmara dos Construtores, criaturas das cavernas e aliens da noite |
+| `ruin.js`, `creatures.js`, `stalker.js`, `combat.js` | Câmara dos Construtores, criaturas das cavernas, aliens da noite, bandos e pistola a laser |
 | `ignition.js` | Abastecimento da nave, o último desafio |
 | `ui.js`, `guide.js`, `enter.js` | Painéis, tutorial e entrada na nave |
 | `regions.js` | Regiões, fumarolas e redemoinhos |

@@ -1,6 +1,6 @@
 'use strict';
 // Criaturas das cavernas. O rastejador é cego e segue o barulho; o enxame de luz é manso e leva até os cristais.
-// Nada aqui morre: o calor do sinalizador só espanta. G.life guarda as criaturas da caverna atual e não vai para a partida salva.
+// O calor do sinalizador só espanta. Com a pistola a laser (js/combat.js) o rastejador cai, e outro aparece depois de um tempo. G.life guarda as criaturas da caverna atual e não vai para a partida salva.
 
 const LIFE = { drill: 11, hand: 2.6, step: 3.2, land: 5.5, touch: 1.7, wind: 0.6, dash: 0.3, dashV: 7, hit: 0.7, dmg: 14, away: 13, flare: 16, heat: 4.6 };
 const SEGS = [[13, 10], [15, 11.5], [14, 11], [11.5, 9], [8, 6.5]], SEG_GAP = 0.27; // largura e altura de cada parte do corpo, da cabeça à cauda
@@ -50,7 +50,7 @@ function bugTail(c) { let a = c; for (const [i, s] of c.seg.entries()) { if (!i)
 // quão longe o barulho do jogador chega agora; durante um tremor, ninguém ouve nada
 function noise(L) {
   const p = G.S.p, land = L.z > 0.02 && p.z <= 0.02; L.z = p.z; if (G.quake && G.quake.t > 0) return 0;
-  if (G.drilling) return G.byHand ? LIFE.hand : LIFE.drill; if (land) return LIFE.land; return G.moving && p.z <= 0.02 ? LIFE.step * (G.stick && Math.hypot(...G.stick) < 0.55 ? 0.45 : 1) * (G.S.up.manto ? 0.5 : 1) : 0;
+  if (G.gun && G.gun.rest < 0.3) return LIFE.drill; if (G.drilling) return G.byHand ? LIFE.hand : LIFE.drill; if (land) return LIFE.land; return G.moving && p.z <= 0.02 ? LIFE.step * (G.stick && Math.hypot(...G.stick) < 0.55 ? 0.45 : 1) * (G.S.up.manto ? 0.5 : 1) : 0;
 }
 const hiddenIn = () => !!G.cut || haven(G.S.p.x, G.S.p.y);
 function bugSet(c, s) { c.s = s; c.t = 0; c.way = null; }
@@ -87,7 +87,7 @@ function stepBug(c, L, dt) {
     if (c.t > LIFE.dash) { c.hx = c.x; c.hy = c.y; bugSet(c, 'seek'); }
   }
 }
-function bugTurn(c, x, y, k) { const l = Math.hypot(x, y) || 1; k = Math.min(1, k); const a = lerp(c.wx, x / l, k), b = lerp(c.wy, y / l, k), n = Math.hypot(a, b); if (n > 0.05) { c.wx = a / n; c.wy = b / n; } else { const q = c.wx; c.wx = -c.wy; c.wy = q; } }
+function bugTurn(c, x, y, k) { const l = Math.hypot(x, y) || 1; k = Math.min(1, k); if ((c.wx * x + c.wy * y) / l < -0.98) { c.wx = -y / l; c.wy = x / l; } const a = lerp(c.wx, x / l, k), b = lerp(c.wy, y / l, k), n = Math.hypot(a, b); if (n > 0.05) { c.wx = a / n; c.wy = b / n; } else { const q = c.wx; c.wx = -c.wy; c.wy = q; } }
 
 function stepSwarm(w, dt) {
   const S = G.S, p = S.p, T = G.W.terrain, cr = G.W.nodes.filter((n) => n.type === 'cristal' && isUp(n)), by = (o) => cr.reduce((b, n) => (!b || dist(n.x, n.y, o.x, o.y) < dist(b.x, b.y, o.x, o.y) ? n : b), null); w.t += dt;

@@ -93,6 +93,7 @@ const NODE_ART = {
     rock3d(g, r, { x: s * w * 0.44, y: 9, w: w * 0.34, h: h * 0.26, cuts: 6, pal: () => pal }); pebbles(g, r, w * 1.05, 7, pal);
   },
   ferro(g, r) { skirt(g, 46); pebbles(g, r, 44, 4, PAL.rust); rock3d(g, r, { w: 46, h: 33, d: 38, pal: (x, y, z, s) => (Math.abs(noise3(x * 4.2 + s, y * 4.2, z * 3.4) - 0.5) < 0.042 ? PAL.ore : PAL.rust) }); },
+  meteorito(g, r) { skirt(g, 42); pebbles(g, r, 40, 3, PAL.dark); rock3d(g, r, { w: 40, h: 30, d: 34, cuts: 14, rough: 0.6, pal: (x, y, z, s) => (Math.abs(noise3(x * 3.4 + s, y * 3.4, z * 3.4) - 0.5) < 0.028 ? PAL.ore : PAL.dark) }); },
   titanio(g, r) {
     skirt(g, 46); rock3d(g, r, { y: -3, w: 42, h: 19, d: 34, pal: () => PAL.dark });
     cluster(g, r, CRY.titanio, [[9, -6, 11, 33, 6], [-9, -7, 12, 38, -5], [1, -10, 11, 45, 1], [-15, -1, 8, 19, -7], [15, -1, 8, 17, 7], [0, 1, 9, 21, 0]]); pebbles(g, r, 42, 3, PAL.dark);

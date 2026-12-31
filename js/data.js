@@ -49,26 +49,26 @@ const ITEMS = {
   bico:     { n: 'Bico do motor', part: 1, col: '#ff9a4d' },
 };
 const RAW = Object.keys(ITEMS).filter((k) => ITEMS[k].raw);
-const DEEP = ['titanio', 'cristal']; // só nas cavernas
+const DEEP = ['silicio', 'titanio', 'cristal']; // só nas cavernas
 const RARE = RAW.filter((k) => DEEP.includes(k) || (ITEMS[k].reg && k !== 'gelo')); // só aparecem nas listas depois de encontrados
 const QUICK = ['cilindro', 'bateria', 'racao', 'kit', 'fogo'];
 
 // Raridade dos minérios. Cada faixa é [distância mínima, máxima da nave, jazidas].
-// As jazidas que sobram viram ferro. As de titânio só reservam o lugar e viram rocha comum (settleOres, em world.js):
-// assim as outras ficam onde estavam nos jogos já salvos.
+// Hoje elas só reservam o lugar: na superfície, titânio, silício e ferro viram rocha comum (settleOres, em world.js).
+// Assim o gelo, a sucata e o resto ficam onde estavam nos jogos já salvos.
 const ORE_BANDS = {
   titanio: [[21, 32, 5], [32, 42, 6], [42, 52, 7]],              // 18: o mais raro, só longe da nave
   silicio: [[11, 20, 6], [20, 32, 8], [32, 42, 8], [42, 52, 8]], // 30: intermediário
 };
-const METEOR = { each: 10, ore: ['ferro', 'silicio'] };   // um minério sorteado a cada 10 meteoros
-const QUAKE_ORE = { silicio: 0.3 };                      // fendas do terremoto: o resto é ferro
-const ROCK = { iron: 0.5, give: [1, 2] };                // chance de haver ferro numa rocha comum
+const METEOR = { each: 10, ore: ['ferro', 'sucata'], give: [2, 3] }; // um meteorito a cada 10 meteoros, com um material sorteado
+const ROCK = { iron: 0.7, give: [1, 3] };                // chance de haver ferro numa rocha comum
 
 // secs = tempo de coleta (quanto mais raro, mais demorado), give = [mín, máx]
 // hand = pega com a mão, sem furadeira; pitch = tom da furadeira (minério duro soa mais grave)
 const NODES = {
   sucata:  { verb: 'Recolher sucata', secs: 0.8, give: [2, 3], r: 0.45, hand: 1 },
-  ferro:   { verb: 'Minerar ferro',   secs: 1.5, give: [2, 3], r: 0.55, pitch: 1 },
+  ferro:   { verb: 'Minerar ferro',   secs: 1.5, give: [2, 3], r: 0.55, pitch: 1 }, // não aparece mais no mapa: o ferro vem das rochas
+  meteorito: { verb: 'Quebrar meteorito', secs: 1.8, r: 0.5, pitch: 0.88, n: 'Meteorito', col: '#ffb060' },
   silicio: { verb: 'Minerar silício', secs: 2.1, give: [2, 3], r: 0.5, pitch: 0.95 },
   titanio: { verb: 'Minerar titânio', secs: 3.3, give: [2, 3], r: 0.55, pitch: 0.84 },
   gelo:    { verb: 'Extrair gelo',    secs: 1.1, give: [2, 3], r: 0.5, pitch: 1.12 },
@@ -83,12 +83,13 @@ const NODES = {
 // Brocas da furadeira, em ordem de nível. Cada uma sai na oficina e pede a anterior. speed = quantas vezes mais rápida que a de aço.
 const BITS = [
   { id: '', n: 'Broca de aço', speed: 1, col: ['#f1f2f4', '#7c8292'] },
-  { id: 'broca2', n: 'Broca de silício', speed: 1.4, col: ['#c9f7e4', '#2f9c78'] },
+  { id: 'broca1', n: 'Broca de ferro', speed: 1.2, col: ['#ffd9b8', '#b0572a'] },
+  { id: 'broca2', n: 'Broca de silício', speed: 1.5, col: ['#c9f7e4', '#2f9c78'] },
   { id: 'broca', n: 'Broca de titânio', speed: 2, col: ['#efeaff', '#7f6be0'] },
   { id: 'broca4', n: 'Broca de hélio', speed: 2.8, col: ['#ffe3f1', '#e0488f'] },
 ];
 // nível mínimo da broca para quebrar cada minério; o que não está aqui sai com a de aço
-const HARD = { titanio: 2, azul: 2, vidro: 2, cristal: 3, obsidiana: 3 };
+const HARD = { silicio: 2, titanio: 3, azul: 3, vidro: 3, cristal: 4, obsidiana: 4 };
 const hardOf = (k) => HARD[k] || 1;
 
 // A ordem é a sugerida pela missão, mas o jogador pode consertar em qualquer ordem.
@@ -111,20 +112,22 @@ const SYSTEMS = [
 // Onde se fabrica (placeOf, em base.js): item e a primeira Central em qualquer lugar; struct e mod perto da base; up, car e o carro lunar na oficina
 const RECIPES = [
   { id: 'cilindro', kind: 'item', n: 'Cilindro de O₂', cost: { gelo: 2, ferro: 1 }, d: '+60 de oxigênio' },
-  { id: 'bateria', kind: 'item', n: 'Bateria', cost: { silicio: 2 }, d: '+60 de energia' },
-  { id: 'kit', kind: 'item', n: 'Kit médico', cost: { silicio: 1, gelo: 1, sucata: 1 }, d: '+50 de saúde' },
-  { id: 'fogo', kind: 'item', qty: 2, n: 'Sinalizador', cost: { silicio: 1, sucata: 2 }, d: 'Rende 2. O calor espanta criaturas' },
+  { id: 'bateria', kind: 'item', n: 'Bateria', cost: { ferro: 2, sucata: 1 }, d: '+60 de energia' },
+  { id: 'kit', kind: 'item', n: 'Kit médico', cost: { gelo: 1, sucata: 2 }, d: '+50 de saúde' },
+  { id: 'fogo', kind: 'item', qty: 2, n: 'Sinalizador', cost: { ferro: 1, sucata: 2 }, d: 'Rende 2. O calor espanta criaturas' },
 
   { id: 'rover', kind: 'struct', n: 'Carro lunar', cost: { ferro: 10, sucata: 6, silicio: 4 }, d: 'Anda mais que o dobro da velocidade' },
-  { id: 'solar', kind: 'struct', n: 'Painel solar', cost: { silicio: 3, sucata: 2 }, d: 'Recarrega o traje por perto, de dia' },
+  { id: 'solar', kind: 'struct', n: 'Painel solar', cost: { ferro: 3, sucata: 3 }, d: 'Recarrega o traje por perto, de dia' },
   { id: 'gerador', kind: 'struct', n: 'Gerador de O₂', cost: { ferro: 3, silicio: 2, sucata: 2 }, d: 'Cada gelo vira 80 de oxigênio' },
   { id: 'estufa', kind: 'struct', n: 'Estufa', cost: { silicio: 3, ferro: 3, gelo: 2 }, d: 'Cultiva comida, ar, energia e remédio' },
   { id: 'abrigo', kind: 'struct', n: 'Abrigo', cost: { ferro: 8, titanio: 3, sucata: 2 }, d: 'Protege, aquece e permite dormir' },
   { id: 'baliza', kind: 'struct', n: 'Baliza', cost: { ferro: 1, sucata: 1 }, d: 'Ilumina à noite e aparece no radar' },
 
-  { id: 'broca2', kind: 'up', n: 'Broca de silício', cost: { silicio: 6, ferro: 4 }, d: 'Nível 2: quebra titânio, gelo azul e vidro lunar' },
-  { id: 'broca', kind: 'up', n: 'Broca de titânio', cost: { titanio: 3, ferro: 4 }, d: 'Nível 3: quebra cristal de hélio e obsidiana' },
-  { id: 'broca4', kind: 'up', n: 'Broca de hélio', cost: { cristal: 3, obsidiana: 1, titanio: 2 }, d: 'Nível 4: a mais rápida de todas' },
+  { id: 'laser', kind: 'up', n: 'Pistola a laser', cost: { ferro: 6, sucata: 5 }, d: 'Derrota aliens. Segure F para atirar' },
+  { id: 'broca1', kind: 'up', n: 'Broca de ferro', cost: { ferro: 6, sucata: 2 }, d: 'Nível 2: quebra silício' },
+  { id: 'broca2', kind: 'up', n: 'Broca de silício', cost: { silicio: 6, ferro: 4 }, d: 'Nível 3: quebra titânio, gelo azul e vidro lunar' },
+  { id: 'broca', kind: 'up', n: 'Broca de titânio', cost: { titanio: 3, ferro: 4 }, d: 'Nível 4: quebra cristal de hélio e obsidiana' },
+  { id: 'broca4', kind: 'up', n: 'Broca de hélio', cost: { cristal: 3, obsidiana: 1, titanio: 2 }, d: 'Nível 5: a mais rápida de todas' },
   { id: 'mochila', kind: 'up', n: 'Mochila reforçada', cost: { sucata: 6, ferro: 4 }, d: 'Carrega 44 materiais' },
   { id: 'tanque', kind: 'up', n: 'Tanque duplo', cost: { titanio: 3, ferro: 4 }, d: 'Oxigênio máximo 160' },
   { id: 'ions', kind: 'up', n: 'Bateria de íons', cost: { silicio: 4, titanio: 3 }, d: 'Energia máxima 160' },
@@ -173,6 +176,9 @@ const DEATHS = {
   meteoro: 'Um meteoro acertou você.',
   garra: 'Um rastejador pegou você no escuro.',
   bote: 'Um espreitador saltou sobre você na noite.',
+  bando: 'Um bando de aliens derrubou você.',
+  acido: 'O ácido de um cuspidor corroeu o seu traje.',
+  chifre: 'Um cascudo atropelou você.',
   drone: 'A descarga de um drone parou o seu traje.',
   fenda: 'O chão se abriu embaixo de você.',
   vapor: 'Um jato quente acertou você.',

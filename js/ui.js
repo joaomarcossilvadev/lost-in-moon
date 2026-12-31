@@ -69,6 +69,7 @@ const UI = {
     }
     this.air(p);
     const rv = S.riding ? roverPct() : -1; if (this.cache.rv !== rv) { this.cache.rv = rv; $('v-rv').hidden = rv < 0; if (rv >= 0) { $('n-rv').textContent = rv; $('b-rv').style.width = rv + '%'; $('v-rv').classList.toggle('low', rv < 15); } }
+    const arm = !!S.up.laser; if (this.cache.arm !== arm) { this.cache.arm = arm; document.body.classList.toggle('armed', arm); }
     for (const k of QUICK) { const n = S.inv[k] || 0; if (this.cache['c' + k] !== n) { this.cache['c' + k] = n; $('q-' + k).textContent = n; $('q-' + k).parentElement.classList.toggle('none', !n); } }
     const fg = !(S.inv.fogo || S.tips.fogo || S.made.fogo); if (this.cache.fg !== fg) { this.cache.fg = fg; $('q-fogo').parentElement.hidden = fg; } // só aparece depois de conhecer o sinalizador
     this.html('bag', `<span class="cap${room() <= 3 ? ' full' : ''}">Mochila <b>${load()}/${cap()}</b></span>` + (trunkNear() ? `<span class="cap">Baú <b>${trunkLoad()}/${CFG.rover.trunk}</b></span>` : '') + baseHud() + Object.keys(ITEMS).filter((k) => !QUICK.includes(k) && S.inv[k]).map((k) => `<span title="${ITEMS[k].n}"><img src="${ART.icon[k]}" alt="${ITEMS[k].n}">${S.inv[k]}</span>`).join(''));
@@ -80,7 +81,8 @@ const UI = {
     if (!al) al = ignAlert();
     if (!al && G.hunted && inCave()) al = 'Rastejador caçando você|Ele segue o barulho. Fique parado longe dele, saia da frente do bote ou acenda um sinalizador.';
     if (!al) al = stalkAlert();
-    if (!al && G.hunted) al = 'Drone atrás de você|Fuja para perto da nave ou salte na hora da descarga. Depois, desligue o drone caído com E.';
+    if (!al) al = packAlert();
+    if (!al && G.hunted && G.hunted !== 'bando') al = 'Drone atrás de você|Fuja para perto da nave ou salte na hora da descarga. Depois, desligue o drone caído com E.';
     if (cv) al = G.quake && G.quake.t < CAVE.quakeLen ? 'Tremor|Pedras estão caindo do teto. Fuja dos círculos vermelhos.' : e && e.t > 0 && e.type !== 'sismo' ? `${e.type === 'meteor' ? 'Chuva de meteoros' : 'Tempestade solar'} na superfície|Aqui embaixo você está protegido.` : '';
     this.html('alert', al && `<b>${al.split('|')[0]}</b><span>${al.split('|')[1]}</span>`); $('alert').hidden = !al;
     $('vig').style.opacity = clamp(Math.max((30 - p.o2) / 30, (35 - p.hp) / 35, (12 - p.en) / 20), 0, 1).toFixed(2);
@@ -94,7 +96,7 @@ const UI = {
     if (!s) return head + '<b>Entre na nave e decole</b>' + sub;
     const got = (k) => owned(k) + fedOf(s, k), miss = Object.keys(s.cost).filter((k) => got(k) < s.cost[k]), part = miss.find((k) => ITEMS[k].part);
     const rare = miss.find((k) => RARE.includes(k)), plain = miss.some((k) => k !== rare && !RARE.includes(k)); // o que só existe em um lugar ganha a dica quando o resto já está na mão
-    const tip = !miss.length ? 'Você já tem tudo. Leve para a nave.' : part && (miss.length === 1 || part === 'filtro') ? `${ITEMS[part].n}: siga o sinal laranja no radar.` : rare && (!plain || s.id === 'nav') ? rareTip(rare) : { vida: '', energia: 'O silício é verde e fica mais longe da nave.', casco: rareTip('titanio'), nav: '', motor: 'O bico caiu na borda da região. Leve cilindros de O₂.', comb: rareTip('gelo') }[s.id];
+    const tip = !miss.length ? 'Você já tem tudo. Leve para a nave.' : part && (miss.length === 1 || part === 'filtro') ? `${ITEMS[part].n}: siga o sinal laranja no radar.` : rare && (!plain || s.id === 'nav') ? rareTip(rare) : { vida: '', energia: rareTip('silicio'), casco: rareTip('titanio'), nav: '', motor: 'O bico caiu na borda da região. Leve cilindros de O₂.', comb: rareTip('gelo') }[s.id];
     const chips = Object.entries(s.cost).map(([k, q]) => { const h = Math.min(got(k), q); return `<span class="chip ${h >= q ? 'ok' : ''}" title="${ITEMS[k].n}"><img src="${ART.icon[k]}" alt=""><em>${ITEMS[k].n}</em><b>${h}/${q}</b></span>`; }).join('');
     return head + `<b>Consertar: ${s.n}</b><span class="chips">${chips}</span>${tip ? `<p>${tip}</p>` : ''}${sub}`;
   },
@@ -104,7 +106,7 @@ const UI = {
 
   show(html, cls) { const m = $('modal'); m.className = cls || ''; m.innerHTML = Pad.txt(html); m.hidden = false; const b = m.querySelector('[data-focus]'); if (b) b.focus({ preventScroll: true }); },
   open(name) {
-    if (G.mode !== 'play') return; G.panel = name; G.keys.clear(); G.mouse = false; G.drilling = false; SFX.drill(false); if (name === 'craft' && G.tip && G.tip.q.id === 'fabricar') this.rec = 'cilindro'; this.render();
+    if (G.mode !== 'play') return; G.panel = name; G.keys.clear(); G.mouse = G.fire = false; G.drilling = false; SFX.drill(false); if (name === 'craft' && G.tip && G.tip.q.id === 'fabricar') this.rec = 'cilindro'; this.render();
   },
   close() { G.panel = null; $('modal').hidden = true; },
   render() {
@@ -176,9 +178,9 @@ const UI = {
     const note = (txt) => `<div class="locked">${this.LOCK}<p>${txt}</p></div>`;
     // só aparece o que dá para fazer onde o jogador está; o resto vira um aviso curto de onde ir
     const bit = (r) => BITS.some((b) => b.id === r.id), C = hasCentral(), W = canWork(), B = C && !!nearBase();
-    const shop = W ? group(`Brocas <small>a sua: ${BITS[bitLv() - 1].n}, nível ${bitLv()}</small>`, bit) + group('Melhorias do traje', (r) => r.kind === 'up' && !bit(r)) + group('Carro lunar', (r) => r.id === 'rover' || r.kind === 'car') : '';
+    const shop = W ? group('Arma', (r) => r.id === 'laser') + group(`Brocas <small>a sua: ${BITS[bitLv() - 1].n}, nível ${bitLv()}</small>`, bit) + group('Melhorias do traje', (r) => r.kind === 'up' && r.id !== 'laser' && !bit(r)) + group('Carro lunar', (r) => r.id === 'rover' || r.kind === 'car') : '';
     const site = B ? group('Base', (r) => r.id === 'central' || r.kind === 'mod') + group('Estruturas', (r) => r.kind === 'struct' && r.id !== 'central' && r.id !== 'rover') : C ? '' : group('Base', (r) => r.id === 'central');
-    const notes = (B ? '' : C ? note('<b>Estruturas:</b> só aparecem perto da base.') : note('Construa a <b>Central da base</b> para liberar as estruturas.')) + (W ? '' : hasShop() ? note(`<b>Brocas, melhorias e carro:</b> ${SHOP_FAR()[0].toLowerCase() + SHOP_FAR().slice(1)}`) : note('Construa uma <b>oficina</b> na base para fazer brocas, melhorias e o carro.'));
+    const notes = (B ? '' : C ? note('<b>Estruturas:</b> só aparecem perto da base.') : note('Construa a <b>Central da base</b> para liberar as estruturas.')) + (W ? '' : hasShop() ? note(`<b>Brocas, laser, melhorias e carro:</b> ${SHOP_FAR()[0].toLowerCase() + SHOP_FAR().slice(1)}`) : note('Construa uma <b>oficina</b> na base para fazer brocas, a pistola a laser, melhorias e o carro.'));
     const groups = shop + group('Suprimentos', (r) => r.kind === 'item') + site + notes;
     const q = this.recState(sel), pin = S.pins.includes(sel.id), verb = sel.kind === 'struct' || sel.kind === 'mod' ? 'Construir' : sel.kind === 'item' ? 'Fabricar' : 'Instalar';
     const need = Object.entries(sel.cost).map(([k, n]) => { const h = Math.min(have(k), 99); return `<li class="${h >= n ? 'ok' : ''}"><img src="${ART.icon[k]}" alt=""><b>${h}/${n}</b><span>${ITEMS[k].n}</span></li>`; }).join('');
@@ -196,7 +198,7 @@ const UI = {
     }).join('');
   },
 
-  KEYS: '<dl class="keys"><dt>W A S D</dt><dd>Andar</dd><dt>E</dt><dd>Interagir (segure para minerar)</dd><dt>Espaço</dt><dd>Saltar. No carro com broca, segure para minerar</dd><dt>R</dt><dd>Consertar o traje (segure)</dd><dt>C</dt><dd>Fabricar e construir</dd><dt>T</dt><dd>Rádio</dd><dt>M</dt><dd>Mapa</dd><dt>1 a 4</dt><dd>Usar suprimentos</dd><dt>5</dt><dd>Acender sinalizador</dd><dt>Esc</dt><dd>Pausar</dd></dl>',
+  KEYS: '<dl class="keys"><dt>W A S D</dt><dd>Andar</dd><dt>E</dt><dd>Interagir (segure para minerar)</dd><dt>Espaço</dt><dd>Saltar. No carro com broca, segure para minerar</dd><dt>F</dt><dd>Atirar com a pistola a laser, ou botão direito do mouse</dd><dt>R</dt><dd>Consertar o traje (segure)</dd><dt>C</dt><dd>Fabricar e construir</dd><dt>T</dt><dd>Rádio</dd><dt>M</dt><dd>Mapa</dd><dt>1 a 4</dt><dd>Usar suprimentos</dd><dt>5</dt><dd>Acender sinalizador</dd><dt>Esc</dt><dd>Pausar</dd></dl>',
   // cartões de dificuldade: no menu começam um jogo novo; na pausa trocam a da partida atual
   diff() {
     const play = G.mode === 'play', cur = play ? G.S.diff : 'normal', s = play ? null : Save.peek(this.into);
@@ -280,13 +282,15 @@ addEventListener('keydown', (e) => {
   else if (c === 'KeyC') UI.open('craft');
   else if (c === 'KeyT') openRadio();
   else if (c === 'KeyM') openMap();
+  else if (c === 'KeyF') gunHint();
   else if (c === 'KeyE') pressInteract();
   else if (c === 'Space') hop();
   else if (/^Digit[1-5]$/.test(c)) useItem(QUICK[+c[5] - 1]);
 });
 addEventListener('keyup', (e) => G.keys.delete(e.code));
-addEventListener('blur', () => { G.keys.clear(); G.mouse = false; if (G.mode === 'play' && !G.panel) UI.open('pause'); });
-addEventListener('mouseup', () => { G.mouse = false; });
+addEventListener('blur', () => { G.keys.clear(); G.mouse = G.fire = false; if (G.mode === 'play' && !G.panel) UI.open('pause'); });
+addEventListener('mouseup', (e) => { if (e.button === 2) G.fire = false; else G.mouse = false; });
+addEventListener('mousemove', (e) => { G.mx = e.clientX; G.my = e.clientY; });
 setInterval(() => { if (!document.hidden) UI.checkVersion(); }, 300000); // o jogo aberto por muito tempo também descobre versões novas
 document.addEventListener('visibilitychange', () => { if (!document.hidden && G.mode) UI.checkVersion(); });
 addEventListener('pointerdown', () => SFX.start()); // o navegador só libera som depois do primeiro clique
@@ -303,8 +307,10 @@ function frame(now) {
 
 addEventListener('DOMContentLoaded', () => {
   const s = Save.toLast(); G.SW = G.W = makeWorld(s ? s.seed : (Math.random() * 1e9) | 0);
-  ART.init(); FX.init(); ART.initRover(); ART.initSites(); ART.initCaves(); ART.initMystery(); ART.initLife(); ART.initRuin(); ART.initIgn(); ART.initNight(); ART.initMap(); ART.initFarm(); ART.initRegions(); View.init(); Quality.init(); UI.init();
+  ART.init(); FX.init(); ART.initRover(); ART.initSites(); ART.initCaves(); ART.initMystery(); ART.initLife(); ART.initRuin(); ART.initIgn(); ART.initNight(); ART.initCombat(); ART.initMap(); ART.initFarm(); ART.initRegions(); View.init(); Quality.init(); UI.init();
   View.cv.addEventListener('mousedown', (e) => { if (e.button === 0 && !Touch.on) { SFX.start(); G.mouse = true; if (!(G.S && G.S.riding)) pressInteract(); } });
+  View.cv.addEventListener('mousedown', (e) => { if (e.button !== 2 || Touch.on || G.mode !== 'play' || G.panel) return; SFX.start(); G.mx = e.clientX; G.my = e.clientY; G.fire = true; gunHint(); });
+  View.cv.addEventListener('contextmenu', (e) => { if (G.mode === 'play') e.preventDefault(); });
   View.cv.addEventListener('wheel', (e) => { View.zoomUser = clamp(View.zoomUser * (e.deltaY > 0 ? 0.92 : 1.08), 0.7, 1.5); }, { passive: true });
   Touch.init(); requestAnimationFrame(frame);
 });

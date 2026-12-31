@@ -137,7 +137,7 @@ const MapUI = {
 };
 function openMap() { MapUI.info = ''; MapUI.cur = null; UI.open('map'); }
 function mapPanel() {
-  const S = G.S, has = new Set(mapItems().map((o) => o.k)), keys = Object.keys(MAP_TXT).filter((k) => has.has(k)), ores = RAW.filter((k) => (ITEMS[k].reg ? S.regs[ITEMS[k].reg] : !DEEP.includes(k)));
+  const S = G.S, has = new Set(mapItems().map((o) => o.k)), keys = Object.keys(MAP_TXT).filter((k) => has.has(k)), ores = RAW.filter((k) => (ITEMS[k].reg ? S.regs[ITEMS[k].reg] : k !== 'ferro' && !DEEP.includes(k))); // ferro e cristais das cavernas não têm lugar no mapa
   return `<section class="panel mapa" role="dialog" aria-label="Mapa"><canvas id="map" tabindex="0" data-focus aria-label="Mapa da região. Setas movem a mira e Enter põe a marca."></canvas>
     <aside><header><h2>Mapa</h2><button class="x" data-act="close">Fechar</button></header><p id="map-info" role="status"></p>${S.flag ? '<button data-act="unflag">Tirar a marca</button>' : ''}
     <ul class="legend">${keys.map((k) => `<li><img src="${mapIcon(k)}" alt="">${MAP_TXT[k]}</li>`).join('')}</ul><ul class="legend ores">${ores.map((k) => `<li><i class="${ITEMS[k].reg ? 'dia' : ''}" style="background:${ITEMS[k].col}"></i>${ITEMS[k].n}</li>`).join('')}<li><i style="background:#fff"></i>Caixa</li><li><i style="background:${NODES.semente.col}"></i>Semente</li></ul>

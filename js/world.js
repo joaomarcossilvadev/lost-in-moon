@@ -50,12 +50,13 @@ function makeWorld(seed) {
   settleOres(nodes, seed, terrain); return { seed, terrain, nodes, iceCraters, vents };
 }
 
-// Última palavra sobre o que existe na superfície: titânio nenhum, gelo só no Planalto Gelado. O resto vira rocha comum.
+// Última palavra sobre o que existe na superfície: nenhum titânio, silício ou ferro, e gelo só no Planalto Gelado. O resto vira rocha comum.
 // Troca só o tipo, sem mexer em posições e ids; o gelo a mais entra no fim da lista.
 function settleOres(nodes, seed, T) {
   for (const n of nodes) if (n.type === 'titanio' || (n.type === 'gelo' && regionOf(T, n.x, n.y) !== 'geada')) { n.type = 'pedra'; n.r = NODES.pedra.r; }
   const rng = makeRng(seed ^ 0x4be3), spot = regionSpot(nodes, rng, T), done = nodes.filter((n) => n.type === 'gelo');
   for (let k = 0; k < REG.ice; k++) { const o = spot('geada', NODES.gelo.r, 0.9, done); if (!o) break; done.push(o); nodes.push({ id: nodes.length + 1, type: 'gelo', ...o, v: (rng() * 28) | 0, r: NODES.gelo.r }); }
+  for (const n of nodes) if (n.type === 'ferro' || n.type === 'silicio') { n.type = 'pedra'; n.r = NODES.pedra.r; } // só agora, para o gelo a mais cair nos mesmos lugares de antes
 }
 
 // Decide qual minério fica em cada jazida. Posições e ids não mudam, então jogos salvos continuam valendo.

@@ -45,13 +45,6 @@ function stepCracks() {
     if (c.open || S.time < c.born + CRACK.warn) continue; c.open = 1; SFX.play('crack'); G.cam.shake = Math.max(G.cam.shake, 6);
     if (!inCave()) for (const [x, y] of c.pts) { dustUp(x, y, 6, { spd: 1.2, up: 1.6, r: 3.4 }); burst(x, y, 4, { cols: ['#8d8b8a', '#4a4a54'], kind: 'chip', spd: 1.8, up: 2.2, r: 3 }); }
     const q = crackAt(c, p.x, p.y); if (!inCave() && q.d < q.w + 0.3 && p.z < 0.25 && !G.cut) { if (S.riding) { S.rover.vh = 2.6; S.rover.hy += 0.2; S.rover.bat = Math.max(0, S.rover.bat - 15); } hurt(S.riding ? CRACK.dmg * 0.5 : CRACK.dmg, 'fenda'); SFX.play('hurt'); }
-    // minério exposto na borda
-    for (let k = 0, t = 0; k < 2 && t < 20 && S.extra.length < 25; t++) {
-      const i = 1 + (Math.random() * (c.pts.length - 2) | 0), [x0, y0] = c.pts[i], [x1, y1] = c.pts[i + 1], l = dist(x0, y0, x1, y1), s = Math.random() < 0.5 ? 1.15 : -1.15, x = x0 - (y1 - y0) / l * s, y = y0 + (x1 - x0) / l * s;
-      const type = Math.random() < QUAKE_ORE.silicio ? 'silicio' : 'ferro';
-      if (dist(x, y, p.x, p.y) < 1 || !crackFree(x, y, 0.95) || [...G.SW.nodes, ...S.extra].some((n) => isUp(n) && dist(n.x, n.y, x, y) < n.r + 0.8)) continue;
-      S.extra.push({ id: S.nid++, type, x, y, v: (Math.random() * 28) | 0, r: NODES[type].r }); k++;
-    }
   }
   S.cracks = S.cracks.filter((c) => S.time < c.born + CRACK.life);
 }
