@@ -11,8 +11,8 @@ const Save = {
   peek(i) { const t = this.raw(i); if (t === null) return null; try { const s = JSON.parse(t); return s && s.v === 1 && s.p ? s : { bad: true }; } catch { return { bad: true }; } },
   good(i) { const s = this.peek(i); return s && !s.bad ? s : null; },
   read() { return this.good(this.slot); },
-  write(s, i) { try { s.at = Date.now(); localStorage.setItem(this.key(i ?? this.slot), JSON.stringify(s)); return true; } catch { return false; } },
-  clear(i) { try { localStorage.removeItem(this.key(i)); } catch { /* armazenamento indisponível */ } },
+  write(s, i) { try { s.at = Date.now(); localStorage.setItem(this.key(i ?? this.slot), JSON.stringify(s)); Cloud.touch(); return true; } catch { return false; } },
+  clear(i) { try { localStorage.removeItem(this.key(i)); Cloud.touch(); } catch { /* armazenamento indisponível */ } },
   all() { return Array.from({ length: SLOTS }, (_, i) => this.peek(i)); },
   free() { return this.all().indexOf(null); },
   // partida jogada por último, ou -1
@@ -79,14 +79,14 @@ function savesPanel() {
     const n = SYSTEMS.filter((q) => s.sys && s.sys[q.id]).length, info = `<div><h3>${saveName(i)}: dia ${saveDay(s)}</h3><div class="pips" role="img" aria-label="Nave: ${n} de ${SYSTEMS.length} sistemas">${SYSTEMS.map((q) => `<i class="${s.sys && s.sys[q.id] ? 'on' : ''}"></i>`).join('')}</div><p>${(DIFFS[s.diff] || DIFFS.normal).n}${s.at ? ', salva em ' + saveDate(s) : ''}</p></div>`;
     return `<li class="slot">${info}<div class="acts">${U.swap ? b('newin', i, 'Substituir') : b('load', i, 'Jogar', 'go') + b('copy', i, 'Guardar cópia') + b('del', i, 'Apagar')}</div></li>`;
   }).join('');
-  return `<section class="panel saves" role="dialog" aria-label="Partidas salvas"><header><h2>${U.swap ? 'Onde começar o jogo novo?' : 'Partidas salvas'}</h2><button class="x" data-act="menu" data-focus>Voltar</button></header>${U.swap ? '<p>As três partidas estão ocupadas. Escolha uma para substituir.</p>' : ''}${U.msg ? `<p class="note ${U.bad ? 'warn' : ''}" role="status">${U.msg}</p>` : ''}<ul class="slots">${cards}</ul>
-    ${U.swap ? '' : `<footer><button data-act="restore" ${full ? 'disabled' : ''}>Abrir cópia de um arquivo</button></footer><p class="hint">${full ? 'Para abrir uma cópia, apague uma partida antes.' : 'As partidas ficam só neste navegador. Guarde uma cópia para não perder o jogo ou para continuar em outro aparelho.'}</p>`}</section>`;
+  return `<section class="panel saves" role="dialog" aria-label="Partidas salvas"><header><h2>${U.swap ? 'Onde começar o jogo novo?' : 'Partidas salvas'}</h2><button class="x" data-act="menu" data-focus>Voltar</button></header>${U.swap ? '<p>As três partidas estão ocupadas. Escolha uma para substituir.</p>' : ''}${U.msg ? `<p class="note ${U.bad ? 'warn' : ''}" role="status">${U.msg}</p>` : ''}<ul class="slots">${cards}</ul>${U.swap ? '' : cloudBox()}
+    ${U.swap ? '' : `<footer><button data-act="restore" ${full ? 'disabled' : ''}>Abrir cópia de um arquivo</button></footer><p class="hint">${full ? 'Para abrir uma cópia, apague uma partida antes.' : Cloud.linked() ? 'As partidas ficam neste navegador e na sua conta Google.' : 'As partidas ficam só neste navegador. Guarde uma cópia para não perder o jogo ou para continuar em outro aparelho.'}</p>`}</section>`;
 }
 // ações da tela; devolve false quando não é com ela
 function savesAct(a, id) {
   const U = SaveUI, i = +id, draw = (msg, bad) => { U.msg = msg || ''; U.bad = !!bad; UI.show(savesPanel(), 'clear'); };
   switch (a) {
-    case 'saves': U.ask = -1; U.swap = false; draw(); return true;
+    case 'saves': U.ask = -1; U.swap = false; if (Cloud.on()) Cloud.load().catch(() => {}); draw(); return true;
     case 'new': { U.ask = -1; const f = Save.free(); if (f < 0) { U.swap = true; draw(); } else { UI.into = f; UI.show(UI.diff(), 'clear'); } return true; }
     case 'newin': UI.into = i; UI.show(UI.diff(), 'clear'); return true;
     case 'load': { const s = Save.good(i); if (s) { Save.slot = i; UI.boot(s); } else draw('Não foi possível abrir esta partida.', true); return true; }
