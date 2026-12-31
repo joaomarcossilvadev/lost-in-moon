@@ -9,7 +9,7 @@ const hhmm = (t) => { const d = new Date(t), p = (n) => String(n).padStart(2, '0
 
 const Cloud = {
   // ID do cliente OAuth criado no Google Cloud (termina em .apps.googleusercontent.com). É público. Vazio = o jogo não mostra nada do Google.
-  id: '',
+  id: '1057404323775-qsbj16ecr9m6mvhb0p7b00856f66s3m2.apps.googleusercontent.com',
   SCOPE: 'https://www.googleapis.com/auth/drive.appdata', FILE: 'lost-in-moon.json', KEY: 'lost-in-moon-nuvem', API: 'https://www.googleapis.com/', GAP: 45000,
   tok: '', exp: 0, busy: null, err: '', dirty: false, mute: false, skip: false, told: false, timer: 0, last: 0, lk: null, lib: null, copy: null, md5: '', clash: [], redo: null,
 
@@ -109,10 +109,11 @@ const Cloud = {
 };
 
 // ---------- telas ----------
+const PRIVACY = '<a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a>';
 // caixa na tela de partidas salvas
 function cloudBox() {
   if (!Cloud.on()) return ''; const k = Cloud.link();
-  if (!k.on) return `<div class="gbox"><div><h3>Salvar na conta Google</h3><p>As partidas e conquistas acompanham você em qualquer aparelho. O jogo só vê os próprios dados.</p>${Cloud.err ? `<p class="warn">${esc(Cloud.err)}</p>` : ''}</div><button class="go" data-act="gin">Entrar com Google</button></div>`;
+  if (!k.on) return `<div class="gbox"><div><h3>Salvar na conta Google</h3><p>As partidas e conquistas acompanham você em qualquer aparelho. O jogo só vê os próprios dados. ${PRIVACY}</p>${Cloud.err ? `<p class="warn">${esc(Cloud.err)}</p>` : ''}</div><button class="go" data-act="gin">Entrar com Google</button></div>`;
   return `<div class="gbox"><div><h3>${k.who ? `Google: ${esc(k.who)}` : 'Conta Google conectada'}</h3><p class="${Cloud.err ? 'warn' : ''}">${esc(Cloud.status().replace('Google: ', '').replace(/^./, (c) => c.toUpperCase()))}</p></div><div class="acts"><button data-act="gin">Sincronizar</button><button data-act="gout">Desconectar</button></div></div>`;
 }
 // linha na pausa
