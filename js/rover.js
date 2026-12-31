@@ -100,8 +100,8 @@ function stepDrive(dt) {
 // recarga: na nave, ao lado de um painel solar ou, devagar, com a célula do próprio carro
 function chargeRover(dt) {
   const S = G.S, r = S.rover; if (!r) return; const day = 1 - nightAt(S.time); let q = 0.4 * day;
-  if (dist(r.x, r.y, MID, MID) < 4.8) q += S.sys.energia ? 14 * clean(S.dust) : 5 * day;
-  const sun = S.structs.filter((s) => s.id === 'solar' && !netOf(s) && dist(s.x, s.y, r.x, r.y) < 3.4); if (sun.length) q += 9 * day * Math.max(...sun.map((s) => clean(s.dust)));
+  if (dist(r.x, r.y, MID, MID) < 4.8) q += (S.sys.energia ? 14 * clean(S.dust) : 5 * day) * hullMul();
+  const sun = S.structs.filter((s) => s.id === 'solar' && intact(s) && !netOf(s) && dist(s.x, s.y, r.x, r.y) < 3.4); if (sun.length) q += 9 * day * Math.max(...sun.map((s) => clean(s.dust)));
   r.bat = Math.min(roverMax(), r.bat + q * dt);
 }
 

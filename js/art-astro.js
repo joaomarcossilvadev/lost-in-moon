@@ -100,6 +100,8 @@ function drawAstroArt(g, o) {
   });
 
   if (U > 0.4 && o.cell != null && o.cell < 1) add(Z(16, 0) + (fy < 0 ? -5 : 5), () => { const c = P(15 + o.cell * 9, 0, hu + 8), x = c[0], y = c[1]; rrect(g, x - 4, y - 12, 8, 4, 1, '#c5cad4'); rrect(g, x - 7.5, y - 9, 15, 17, 2.4, hgrad(g, x - 7, x + 7, '#6b7284', '#2a2d3a')); poly(g, [[x + 1.5, y - 6], [x - 4, y + 1], [x, y + 1], [x - 1.5, y + 6], [x + 4, y - 1.4], [x + 0.4, y - 1.4]], '#f2c14e'); });
+  // chave inglesa girando
+  if (U > 0.4 && o.wrench) add(Z(18, 0) + (fy < 0 ? -5 : 5), () => { const c = P(17, 0, hu + 9), s = fx < 0 ? -1 : 1; g.save(); g.translate(c[0], c[1]); g.scale(s, 1); drawWrench(g, 0, 0, -0.55 + Math.sin(t * 9) * 0.45); g.restore(); });
   // pistola a laser
   if (M > 0.4 && V < 0.5 && !C) add(Z(20, 2) + (fy < 0 ? -6 : 6), () => {
     const p0 = P(18, 2, hu + 14.5), p1 = P(30, 2, hu + 14.5), p2 = P(35, 2, hu + 14.5), gr = P(17, 2, hu + 10); line(g, [p0, gr], '#23262f', 5); line(g, [p0, gr], '#5d6373', 3.2);

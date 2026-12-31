@@ -45,7 +45,7 @@ const Touch = {
     // qualquer toque na tela liga os comandos; tecla ou mouse desligam
     addEventListener('pointerdown', (e) => this.set(e.pointerType === 'touch'), true); addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && Math.abs(e.movementX) + Math.abs(e.movementY) > 3) this.set(false); }); addEventListener('keydown', () => this.set(false), true);
     addEventListener('contextmenu', (e) => { if (this.on) e.preventDefault(); }); addEventListener('pointerup', () => SFX.start()); // no celular o som só é liberado ao soltar o dedo
-    document.addEventListener('visibilitychange', () => { if (document.hidden && G.mode === 'play' && !G.panel) UI.open('pause'); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden && G.mode === 'play' && !G.panel) { Cloud.held = Cloud.asking; UI.open('pause'); } });
     this.phone = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches; if (this.phone) this.set(true); this.check();
   },
   // o jogo só roda deitado: com o aparelho em pé, tudo para e o aviso cobre a tela
@@ -66,7 +66,7 @@ const Touch = {
   // chamado a cada quadro: mostra só os botões que servem agora
   hud() {
     if (!this.on) return; const S = G.S, r = S.riding, set = (id, v) => { const e = $(id); if (e.hidden === v) e.hidden = !v; };
-    const fuel = canFuel(), fx = $('t-fix'), ft = fuel ? 'Pôr bateria' : 'Consertar'; if (fx.textContent !== ft) fx.textContent = ft; set('t-fix', fuel || (!!S.fault && !G.place)); set('t-cancel', !!G.place); set('t-fire', !!S.up.laser && !r && !G.place); set('t-jump', !r || roverUp('r_broca')); const j = $('t-jump'), n = r ? 'Broca' : 'Saltar'; if (j.textContent !== n) j.textContent = n;
+    const fuel = canFuel(), fx = $('t-fix'), mend = mendAt(), ft = fuel ? 'Pôr bateria' : 'Consertar'; if (fx.textContent !== ft) fx.textContent = ft; set('t-fix', fuel || !!mend || (!!S.fault && !G.place)); set('t-cancel', !!G.place); set('t-fire', !!S.up.laser && !r && !G.place); set('t-jump', !r || roverUp('r_broca')); const j = $('t-jump'), n = r ? 'Broca' : 'Saltar'; if (j.textContent !== n) j.textContent = n;
     const g = $('goal'), b = g.querySelector('b'), q = b ? b.textContent : ''; if (q !== this.goal) { this.goal = q; this.till = G.t + 7; g.classList.add('open'); } else if (this.till && G.t > this.till) { this.till = 0; g.classList.remove('open'); } // objetivo novo: abre sozinho por uns segundos
     const live = !!(G.target || G.place || r || (G.cut && inside())); $('t-act').classList.toggle('idle', !live); if (this.id !== null && (G.panel || G.mode !== 'play')) this.drop();
   },

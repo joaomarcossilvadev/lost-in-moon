@@ -69,6 +69,7 @@ const ART = {
     const ic = (id, scale, dy, fn) => { const c = makeCanvas(64, 64), g = c.getContext('2d'); g.translate(32, 32 + dy); g.scale(scale, scale); g.lineJoin = g.lineCap = 'round'; fn(g, makeRng(13)); this.icon[id] = c.toDataURL(); };
     for (const k of [...RAW, 'filtro', 'modnav', 'bico']) ic(k, { modnav: 0.92, filtro: 1.15, sucata: 1.15 }[k] || 1.08, 17, NODE_ART[k]);
     for (const k in STRUCT_ART) ic(k, { abrigo: 0.42, solar: 0.8, estufa: 0.68, gerador: 0.98, baliza: 0.92, central: 0.62, acumulador: 0.86, deposito: 0.66, oficina: 0.66 }[k], k === 'abrigo' ? 11 : 20, (g) => STRUCT_ART[k](g, { t: 1 }));
+    ic('chave', 1, 0, wrenchIcon);
     ic('cilindro', 1, 0, (g) => { rrect(g, -11, -20, 22, 44, 9, hgrad(g, -11, 11, '#fff', '#c3c8d2', '#6b7180')); rrect(g, -11, -4, 22, 9, 0, '#7fd4e8'); rrect(g, -5, -27, 10, 8, 2, '#ff7a2f'); });
     ic('bateria', 1, 0, (g) => { rrect(g, -7, -25, 14, 7, 2, '#c5cad4'); rrect(g, -15, -20, 30, 44, 5, hgrad(g, -15, 15, '#5d6373', '#2a2d3a')); poly(g, [[3, -14], [-9, 5], [-1, 5], [-4, 18], [9, -2], [1, -2]], '#f2c14e'); });
     ic('racao', 1, 0, (g) => { poly(g, [[-18, -20], [18, -22], [20, 22], [-19, 21]], hgrad(g, -18, 18, '#dfe2e8', '#8a90a0')); poly(g, [[-18, -10], [18.4, -11], [19.4, 10], [-18.5, 9]], '#5f9c43'); ell(g, 0, 0, 7, 7, '#f0d9a0'); });

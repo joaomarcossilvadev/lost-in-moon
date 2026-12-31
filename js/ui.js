@@ -137,6 +137,7 @@ const UI = {
     const sleepNote = !S.sys.casco ? 'Conserte o casco para dormir aqui.' : canSleep() ? 'Recupera saúde e pula a noite.' : 'Disponível à noite.';
     return `<section class="panel" role="dialog" aria-label="Nave"><header><h2>Nave</h2><span>${done} de ${SYSTEMS.length} sistemas funcionando</span><button class="x" data-act="close" aria-label="Fechar">Fechar</button></header>
       <div class="cols"><ul class="list">${rows}</ul><aside>${oldStash() ? this.depot(S.store, 'Nave', true) : ''}
+      ${S.hull > 0 ? `<h4>Estragos</h4><p class="warn">Meteoros danificaram ${Math.round(S.hull)}% da nave. ${S.sys.vida ? 'A recarga está mais lenta. ' : ''}Saia do painel e segure R perto dela, com a chave inglesa.</p>` : ''}
       ${S.sys.vida ? '' : `<h4>O₂ de emergência</h4><p>Restam ${Math.round(S.reserve)} unidades. Depois disso, só consertando o suporte de vida.</p>`}
       <h4>Descanso</h4><p>${sleepNote}</p><button data-act="sleep" ${S.sys.casco && canSleep() ? '' : 'disabled'}>Dormir até amanhecer</button>
       ${radioShip()}
@@ -174,52 +175,67 @@ const UI = {
       const q = this.recState(r), pin = S.pins.includes(r.id);
       return `<button class="rec${r === sel ? ' cur' : ''}${q.own || q.busy ? ' own' : q.ok ? ' can' : ''}" data-act="rec" data-id="${r.id}" aria-pressed="${r === sel}" aria-label="${r.n}${q.own ? ', pronto' : q.ok ? ', dá para fazer agora' : ''}${pin ? ', fixada' : ''}">${pin ? this.PIN : ''}${q.own ? '' : `<u class="secs">${secsOf(r.id)} s</u>`}<img src="${ART.icon[r.id]}" alt=""><b>${r.n}</b><span class="mini">${q.own ? '<i class="ok">✓</i>' : q.busy ? `<i class="wait">${ico('clock')}</i>` : Object.entries(r.cost).map(([k, n]) => `<i class="${have(k) >= n ? 'ok' : ''}"><img src="${ART.icon[k]}" alt="">${n}</i>`).join('')}</span></button>`;
     };
-    const group = (title, pick) => `<div class="grp"><h4>${title}</h4><div class="recs">${RECIPES.filter(pick).map((r) => (known(r) ? tile(r) : '<div class="rec lock" title="O projeto está num local da missão Aurora"><span>?</span><b>Projeto perdido</b></div>')).join('')}</div></div>`;
+    const arrow = (key, d, n) => `<button class="flip${d > 0 ? ' next' : ''}" data-act="flip" data-id="${key}:${d}" aria-label="${n}">${this.ARROW}</button>`;
+    const group = (key, title, pick) => `<div class="grp" data-g="${key}"><h4>${title}<small class="pg"></small></h4><div class="row">${arrow(key, -1, 'Anteriores')}<div class="recs">${RECIPES.filter(pick).map((r) => (known(r) ? tile(r) : '<div class="rec lock" title="O projeto está num local da missão Aurora"><span>?</span><b>Projeto perdido</b></div>')).join('')}</div>${arrow(key, 1, 'Próximas')}</div></div>`;
     const note = (txt) => `<div class="grp locked">${this.LOCK}<p>${txt}</p></div>`;
     // só aparece o que dá para fazer onde o jogador está; o resto vira um aviso curto de onde ir
     const bit = (r) => BITS.some((b) => b.id === r.id), C = hasCentral(), W = canWork(), B = C && !!nearBase();
-    const shop = W ? group(`Arma e brocas <small>a sua: ${BITS[bitLv() - 1].n}, nível ${bitLv()}</small>`, (r) => r.id === 'laser' || bit(r)) + group('Melhorias do traje', (r) => r.kind === 'up' && r.id !== 'laser' && !bit(r)) + group('Carro lunar', (r) => r.id === 'rover' || r.kind === 'car') : '';
-    const site = B ? group('Base', (r) => r.id === 'central' || r.kind === 'mod') + group('Estruturas', (r) => r.kind === 'struct' && r.id !== 'central' && r.id !== 'rover') : C ? '' : group('Base', (r) => r.id === 'central');
+    const shop = W ? group('arma', `Arma e brocas <small>nível ${bitLv()}</small>`, (r) => r.id === 'laser' || bit(r)) + group('traje', 'Melhorias do traje', (r) => r.kind === 'up' && r.id !== 'laser' && !bit(r)) + group('carro', 'Carro lunar', (r) => r.id === 'rover' || r.kind === 'car') : '';
+    const site = B ? group('base', 'Base', (r) => r.id === 'central' || r.kind === 'mod') + group('estr', 'Estruturas', (r) => r.kind === 'struct' && r.id !== 'central' && r.id !== 'rover') : C ? '' : group('base', 'Base', (r) => r.id === 'central');
     const notes = (B ? '' : C ? note('<b>Estruturas:</b> só aparecem perto da base.') : note('Construa a <b>Central da base</b> para liberar as estruturas.')) + (W ? '' : hasShop() ? note(`<b>Brocas, laser, melhorias e carro:</b> ${SHOP_FAR()[0].toLowerCase() + SHOP_FAR().slice(1)}`) : note('Construa uma <b>oficina</b> na base para fazer brocas, a pistola a laser, melhorias e o carro.'));
-    const groups = shop + group('Suprimentos', (r) => r.kind === 'item') + site + notes;
-    const q = this.recState(sel), pin = S.pins.includes(sel.id), verb = sel.kind === 'struct' || sel.kind === 'mod' ? 'Construir' : sel.kind === 'item' ? 'Fabricar' : 'Instalar';
+    const groups = shop + group('itens', 'Itens e ferramentas', (r) => r.kind === 'item' || r.kind === 'tool') + site + notes;
+    const q = this.recState(sel), pin = S.pins.includes(sel.id), verb = sel.kind === 'struct' || sel.kind === 'mod' ? 'Construir' : sel.kind === 'item' || sel.kind === 'tool' ? 'Fabricar' : 'Instalar';
     const need = Object.entries(sel.cost).map(([k, n]) => { const h = Math.min(have(k), 99); return `<li class="${h >= n ? 'ok' : ''}"><img src="${ART.icon[k]}" alt=""><b>${h}/${n}</b><span>${ITEMS[k].n}</span></li>`; }).join('');
     const where = Object.keys(sel.cost).find((k) => have(k) < sel.cost[k] && (k === 'gelo' || RARE.includes(k))); // onde achar o que falta
     const stock = RAW.filter((k) => !RARE.includes(k) || have(k)).map((k) => `<span title="${ITEMS[k].n}"><img src="${ART.icon[k]}" alt="${ITEMS[k].n}">${have(k)}</span>`).join('');
     return `<section class="panel wide fab" role="dialog" aria-label="Fabricar"><header><h2>Fabricar</h2><div class="stock">${stock}</div><button class="x" data-act="close">Fechar</button></header>
-      <div class="craft"><div class="book"><button class="flip" data-act="flip" data-id="-1" aria-label="Página anterior">${this.ARROW}</button><div class="pages">${groups}</div><button class="flip next" data-act="flip" data-id="1" aria-label="Próxima página">${this.ARROW}</button></div>
-      <aside class="recipe"><img src="${ART.icon[sel.id]}" alt=""><h3>${sel.n}</h3><p>${sel.d}</p>${q.own ? '<em>✓ Pronto</em>' : q.busy ? `<em class="wait">${ico('clock')} Sendo feito</em>` : `<ul class="need">${need}</ul>${q.why ? `<p class="warn">${q.why}</p>` : where ? `<p class="where">${rareTip(where)}</p>` : ''}<button class="go" data-act="craft" data-id="${sel.id}" ${q.ok ? '' : 'disabled'}>${verb}<small>${ico('clock')}${secsOf(sel.id)} s</small></button><button data-act="pin" data-id="${sel.id}" class="${pin ? 'on' : ''}" aria-pressed="${pin}">${this.PIN}${pin ? 'Desfixar' : 'Fixar na tela'}</button>`}</aside><div class="foot"><div id="fila" aria-label="Fila de fabricação">${this.cache.fila = queueHtml()}</div><div class="dots"></div></div></div></section>`;
+      <div class="craft"><div class="pages">${groups}</div>
+      <aside class="recipe"><img src="${ART.icon[sel.id]}" alt=""><h3>${sel.n}</h3><p>${sel.d}</p>${q.own ? '<em>✓ Pronto</em>' : q.busy ? `<em class="wait">${ico('clock')} Sendo feito</em>` : `<ul class="need">${need}</ul>${q.why ? `<p class="warn">${q.why}</p>` : where ? `<p class="where">${rareTip(where)}</p>` : ''}<button class="go" data-act="craft" data-id="${sel.id}" ${q.ok ? '' : 'disabled'}>${verb}<small>${ico('clock')}${secsOf(sel.id)} s</small></button><button data-act="pin" data-id="${sel.id}" class="${pin ? 'on' : ''}" aria-pressed="${pin}">${this.PIN}${pin ? 'Desfixar' : 'Fixar na tela'}</button>`}</aside><div class="foot"><div id="fila" aria-label="Fila de fabricação">${this.cache.fila = queueHtml()}</div><div class="sect"><button data-act="sect" data-id="-1" aria-label="Categorias anteriores">${this.ARROW}</button><div class="dots"></div><button data-act="sect" data-id="1" aria-label="Próximas categorias">${this.ARROW}</button></div></div></div></section>`;
   },
   ARROW: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5"/></svg>',
-  page: -1, book: [],
-  // Divide a grade em páginas que cabem na tela, sem rolagem. Mede os quadros já desenhados: cada grupo fica inteiro
-  // numa página e só é cortado, entre uma linha e outra, se sozinho for maior que ela. page -1 = a da receita escolhida.
+  // Cada categoria é uma fileira com as próprias setas. at = em que parte de cada fileira o jogador está; cat = a fileira das setas do teclado.
+  // Fileiras que não cabem na altura vão para outra página de categorias (page; -1 = a da receita escolhida). Nada rola.
+  page: -1, book: [], rows: {}, at: {}, cat: '',
   layCraft() {
     const m = $('modal'), P = m.querySelector('.pages'); if (!P) return; const panel = m.querySelector('.panel'), craft = m.querySelector('.craft'), aside = m.querySelector('.recipe'), foot = m.querySelector('.foot');
-    panel.classList.remove('one'); P.style.height = ''; for (const e of P.querySelectorAll('.grp, .rec, h4')) e.hidden = false;
     const box = getComputedStyle(panel), max = /px$/.test(box.maxHeight) ? Math.min(parseFloat(box.maxHeight), innerHeight) : panel.offsetHeight, z = panel.offsetHeight ? panel.getBoundingClientRect().height / panel.offsetHeight : 1;
-    const H = Math.floor(max - (craft.getBoundingClientRect().top - panel.getBoundingClientRect().top) / z - foot.offsetHeight - parseFloat(box.paddingBottom) - 8), gap = 8;
-    const cut = () => {
-      const pages = [[]], hs = [0]; let y = 0;
-      const put = (g, from, to, h) => { if (y && y + gap + h > H) { pages.push([]); hs.push(0); y = 0; } y += (y ? gap : 0) + h; pages[pages.length - 1].push({ g, from, to }); hs[hs.length - 1] = y; };
-      for (const g of P.children) {
-        const tiles = [...g.querySelectorAll('.rec')], h = g.offsetHeight; if (h <= H || !tiles.length) { put(g, 0, 1e9, h); continue; }
-        const rows = []; tiles.forEach((t, i) => { const r = rows[rows.length - 1]; if (r && Math.abs(r.y - t.offsetTop) < 3) { r.to = i + 1; r.h = Math.max(r.h, t.offsetHeight); } else rows.push({ y: t.offsetTop, from: i, to: i + 1, h: t.offsetHeight }); });
-        const head = tiles[0].getBoundingClientRect().top - g.getBoundingClientRect().top; let a = 0; while (a < rows.length) { let b = a, s = head / z; while (b < rows.length && (b === a || s + rows[b].h + 7 <= H)) { s += rows[b].h + (b > a ? 7 : 0); b++; } put(g, rows[a].from, rows[b - 1].to, s); a = b; }
+    const H = Math.floor(max - (craft.getBoundingClientRect().top - panel.getBoundingClientRect().top) / z - foot.offsetHeight - parseFloat(box.paddingBottom) - 8), gap = parseFloat(getComputedStyle(P).rowGap) || 0;
+    const cut = (cols) => {
+      P.style.height = ''; P.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`; P.classList.toggle('two', cols > 1); this.rows = {}; for (const e of P.querySelectorAll('.grp, .rec')) e.hidden = false;
+      for (const g of P.querySelectorAll('.grp[data-g]')) {
+        const R = g.querySelector('.recs'), tiles = R.children; R.style.height = R.style.gridTemplateColumns = ''; const n = Math.max(1, Math.floor((R.clientWidth + 6) / ((cols > 1 ? 68 : Touch.on ? 78 : 88) + 6)));
+        R.style.gridTemplateColumns = `repeat(${n}, minmax(0, 1fr))`; R.style.height = Math.max(...[...tiles].map((t) => t.offsetHeight)) + 'px'; this.rows[g.dataset.g] = { n, pages: Math.ceil(tiles.length / n) };
       }
-      return [pages, hs];
+      const pages = [[]], hs = [0]; let line = [], y = 0;
+      const put = () => { if (!line.length) return; const h = Math.max(...line.map((g) => g.offsetHeight)); if (y && y + gap + h > H) { pages.push([]); hs.push(0); y = 0; } y += (y ? gap : 0) + h; pages[pages.length - 1].push(...line); hs[hs.length - 1] = y; line = []; };
+      for (const g of P.children) { if (!g.dataset.g) { put(); line = [g]; put(); continue; } line.push(g); if (line.length === cols) put(); } put(); return [pages, hs];
     };
-    let [pages, hs] = cut(); if (pages.length === 1) { panel.classList.add('one'); [pages, hs] = cut(); if (pages.length > 1) { panel.classList.remove('one'); [pages, hs] = cut(); } } // sem setas sobra mais espaço
+    let [pages, hs] = cut(1); if (pages.length > 1 && P.clientWidth >= 440) { const q = cut(2); [pages, hs] = q[0].length < pages.length ? q : cut(1); }
     this.book = pages; P.style.height = Math.min(H, Math.max(...hs, aside.offsetHeight - foot.offsetHeight - 8)) + 'px';
-    if (this.page < 0) this.page = Math.max(0, pages.findIndex((q) => q.some(({ g, from, to }) => [...g.querySelectorAll('.rec')].findIndex((e) => e.dataset.id === this.rec) >= from && [...g.querySelectorAll('.rec')].slice(from, to).some((e) => e.dataset.id === this.rec))));
+    if (this.page < 0) { // ao abrir, a receita escolhida aparece
+      const t = [...P.querySelectorAll('.rec')].find((e) => e.dataset.id === this.rec), g = t && t.closest('.grp'); this.page = g ? Math.max(0, pages.findIndex((q) => q.includes(g))) : 0;
+      if (g) { this.cat = g.dataset.g; this.at[this.cat] = Math.floor([...t.parentNode.children].indexOf(t) / this.rows[this.cat].n); }
+    }
     this.showPage();
   },
   showPage() {
-    const m = $('modal'), n = this.book.length; this.page = clamp(this.page, 0, n - 1); const cur = this.book[this.page];
-    for (const g of m.querySelectorAll('.grp')) { const q = cur.find((c) => c.g === g); g.hidden = !q; if (q) g.querySelectorAll('.rec').forEach((t, i) => { t.hidden = i < q.from || i >= q.to; }); }
-    const [a, b] = m.querySelectorAll('.flip'); a.disabled = this.page === 0; b.disabled = this.page === n - 1; m.querySelector('.dots').innerHTML = n > 1 ? this.book.map((_, i) => `<i class="${i === this.page ? 'on' : ''}"></i>`).join('') : '';
+    const m = $('modal'), n = this.book.length; this.page = clamp(this.page, 0, n - 1); const cur = this.book[this.page], cats = cur.filter((g) => g.dataset.g); if (cats.length && !cats.some((g) => g.dataset.g === this.cat)) this.cat = cats[0].dataset.g;
+    for (const g of m.querySelectorAll('.grp')) {
+      g.hidden = !cur.includes(g); const k = g.dataset.g; if (!k) continue; const r = this.rows[k], i = this.at[k] = clamp(this.at[k] || 0, 0, r.pages - 1);
+      [...g.querySelector('.recs').children].forEach((t, j) => { t.hidden = Math.floor(j / r.n) !== i; }); const [a, b] = g.querySelectorAll('.flip'); a.disabled = i === 0; b.disabled = i === r.pages - 1;
+      g.querySelector('.pg').textContent = r.pages > 1 ? `${i + 1}/${r.pages}` : ''; g.classList.toggle('on', k === this.cat);
+    }
+    const s = m.querySelector('.sect'), [a, b] = s.querySelectorAll('button'); s.hidden = n < 2; a.disabled = this.page === 0; b.disabled = this.page === n - 1; m.querySelector('.dots').innerHTML = this.book.map((_, i) => `<i class="${i === this.page ? 'on' : ''}"></i>`).join('');
   },
-  flip(d) { if (G.panel !== 'craft') return; const was = this.page; this.page = clamp(was + d, 0, this.book.length - 1); if (this.page !== was) { SFX.play('rung'); this.showPage(); } },
+  // passa uma fileira para o lado; sem dizer qual, a do botão escolhido no controle ou a marcada
+  flip(d, key) {
+    if (G.panel !== 'craft') return; const f = Pad.on && Pad.el && Pad.el.closest && Pad.el.closest('.grp[data-g]'), k = key || (f ? f.dataset.g : this.cat), r = this.rows[k]; if (!r) return;
+    this.cat = k; const was = this.at[k] || 0; this.at[k] = clamp(was + d, 0, r.pages - 1); if (this.at[k] !== was) SFX.play('rung'); this.showPage();
+  },
+  // troca a página de categorias
+  sect(d) { if (G.panel !== 'craft') return; const was = this.page; this.page = clamp(was + d, 0, this.book.length - 1); if (this.page !== was) { SFX.play('rung'); this.showPage(); } },
+  // marca a categoria de cima ou de baixo
+  pickCat(d) { const L = this.book.flat().filter((g) => g.dataset.g), i = clamp(L.findIndex((g) => g.dataset.g === this.cat) + d, 0, L.length - 1); if (!L[i]) return; this.cat = L[i].dataset.g; this.page = this.book.findIndex((q) => q.includes(L[i])); this.showPage(); },
   // receitas fixadas, embaixo do radar; clicar abre a receita
   pins() {
     return G.S.pins.map((id) => {
@@ -228,7 +244,7 @@ const UI = {
     }).join('');
   },
 
-  KEYS: '<dl class="keys"><dt>W A S D</dt><dd>Andar</dd><dt>E</dt><dd>Interagir (segure para minerar)</dd><dt>Mouse</dt><dd>Mover a câmera e olhar em volta</dd><dt>Botão direito</dt><dd>Interagir, extrair (segure) e construir</dd><dt>Botão esquerdo</dt><dd>Atirar com a pistola a laser (segure)</dd><dt>Roda</dt><dd>Aproximar e afastar</dd><dt>Espaço</dt><dd>Saltar. No carro com broca, segure para minerar</dd><dt>F</dt><dd>Atirar com mira automática</dd><dt>R</dt><dd>Consertar o traje (segure). Junto do carro, pôr uma bateria nele</dd><dt>C</dt><dd>Fabricar e construir</dd><dt>T</dt><dd>Rádio</dd><dt>M</dt><dd>Mapa</dd><dt>1 a 4</dt><dd>Usar suprimentos</dd><dt>5</dt><dd>Acender sinalizador</dd><dt>Esc</dt><dd>Pausar</dd></dl>',
+  KEYS: '<dl class="keys"><dt>W A S D</dt><dd>Andar</dd><dt>E</dt><dd>Interagir (segure para minerar)</dd><dt>Mouse</dt><dd>Mover a câmera e olhar em volta</dd><dt>Botão direito</dt><dd>Interagir, extrair (segure) e construir</dd><dt>Botão esquerdo</dt><dd>Atirar com a pistola a laser (segure)</dd><dt>Roda</dt><dd>Aproximar e afastar</dd><dt>Espaço</dt><dd>Saltar. No carro com broca, segure para minerar</dd><dt>F</dt><dd>Atirar com mira automática</dd><dt>R</dt><dd>Consertar o traje, a nave e as construções (segure). Junto do carro, pôr uma bateria nele</dd><dt>C</dt><dd>Fabricar e construir</dd><dt>T</dt><dd>Rádio</dd><dt>M</dt><dd>Mapa</dd><dt>1 a 4</dt><dd>Usar suprimentos</dd><dt>5</dt><dd>Acender sinalizador</dd><dt>Esc</dt><dd>Pausar</dd></dl>',
   // cartões de dificuldade: no menu começam um jogo novo; na pausa trocam a da partida atual
   diff() {
     const play = G.mode === 'play', cur = play ? G.S.diff : 'normal', s = play ? null : Save.peek(this.into);
@@ -240,7 +256,7 @@ const UI = {
     return `<section class="panel small pausa" role="dialog" aria-label="Pausa"><h2>Pausa</h2><p>O jogo salva sozinho quando você está na nave ou em um abrigo.</p>${cloudPause()}<button class="go" data-act="close" data-focus>Continuar</button><div class="vols">${[['m', 'Música'], ['s', 'Efeitos']].map(([k, n]) => `<label>${n}<input type="range" min="0" max="10" step="1" value="${SFX.vol[k]}" data-vol="${k}"></label>`).join('')}<button data-act="mute">${SFX.muted ? 'Ligar o som' : 'Desligar o som'}</button></div><div class="duo"><button data-act="guide">Guia</button><button data-act="open" data-id="keys">Comandos</button><button data-act="open" data-id="diff">Dificuldade: ${DIFFS[G.S.diff].n}</button><button data-act="open" data-id="logs">Diários e mensagens (${sitesFound() + G.S.marks})</button><button data-act="feats">Conquistas (${featCount()} de ${FEATS.length})</button><button data-act="gfx">Imagem: ${Quality.NAMES[Quality.pref]}</button>${canFull() ? '<button data-act="full">Tela cheia</button>' : ''}${tutOn() ? '<button data-act="skiptut">Pular tutorial</button>' : ''}</div><button data-act="menu">Sair para o menu</button></section>`;
   },
   title() {
-    document.body.classList.remove('playing'); G.mode = 'title'; if (this.update()) return; this.checkVersion(); if (Cloud.linked()) Cloud.load().catch(() => {}); if (G.SW) G.W = G.SW; const s = Save.read() || Save.toLast(), many = Save.all().some((q) => q);
+    document.body.classList.remove('playing'); G.mode = 'title'; if (this.update()) return; this.checkVersion(); Cloud.peek(); if (G.SW) G.W = G.SW; const s = Save.read() || Save.toLast(), many = Save.all().some((q) => q);
     this.show(`<div class="home"><h1>Lost in<br>Moon</h1><p>Sobreviva na Lua. Conserte a nave. Volte para casa.</p><nav>${this.newer ? `<button class="go" data-act="update">Atualizar o jogo (versão ${this.newer})</button>` : ''}${s ? `<button class="go" data-act="continue" data-focus>Continuar (dia ${saveDay(s)}${s.diff && s.diff !== 'normal' ? ', ' + DIFFS[s.diff].n.toLowerCase() : ''})</button>` : ''}<button class="${s ? '' : 'go'}" data-act="new">Novo jogo</button><button data-act="saves">${many ? 'Partidas salvas' : 'Abrir partida salva'}</button>${Cloud.on() && !Cloud.linked() ? '<button data-act="gin">Entrar com Google</button>' : ''}<button data-act="guide">Guia</button><button data-act="feats">Conquistas e finais</button>${canFull() ? '<button data-act="full">Tela cheia</button>' : ''}</nav><small>Versão ${VERSION}${this.updated() ? ', atualizada agora' : ''}${Cloud.on() ? `. ${PRIVACY}` : ''}${Cloud.linked() ? `<br>${esc(Cloud.status())}` : ''}</small></div>`, 'clear');
   },
   dead(cause) {
@@ -253,11 +269,13 @@ const UI = {
 
   boot(state, intro) {
     this.show('<div class="home"><p>Preparando a superfície da Lua…</p></div>', 'clear');
+    this.booting = true; Cloud.from = state.at ? { i: Save.slot, at: state.at, t: Date.now() } : null;
     setTimeout(() => {
-      try { startGame(state); } catch (e) { console.error(e); this.title(); this.toast('Não foi possível abrir esta partida.'); return; }
-      this.close(); if (intro) { save(); this.open('intro'); }
+      this.booting = false; if (Cloud.swap) { state = Cloud.swap; Cloud.swap = null; } try { startGame(state); } catch (e) { console.error(e); this.title(); this.toast('Não foi possível abrir esta partida.'); return; }
+      this.close(); if (intro) { save(); this.open('intro'); } else Cloud.wait();
     }, 60);
   },
+  leaveQuiet() { this.close(); SFX.drill(false); document.body.classList.remove('playing'); G.mode = 'title'; },
   leaveGame() { if (G.mode === 'play' && G.S && inShip()) save(); this.close(); SFX.drill(false); document.body.classList.remove('playing'); G.mode = 'title'; },
   act(a, id) {
     if (cloudAct(a, id)) return; if (G.mode === 'title' && savesAct(a, id)) return; if (G.mode === 'play' && radioAct(a)) return;
@@ -284,7 +302,8 @@ const UI = {
       case 'repair': repair(id); break;
       case 'craft': craft(id); break;
       case 'rec': this.rec = id; break;
-      case 'flip': this.flip(+id); return;
+      case 'flip': { const [k, d] = id.split(':'); this.flip(+d, k); return; }
+      case 'sect': this.sect(+id); return;
       case 'pin': togglePin(id); break;
       case 'seerec': if (G.mode !== 'play' || G.panel) return; this.rec = id; this.open('craft'); return;
       case 'stash': stash(); break;
@@ -308,6 +327,7 @@ addEventListener('keydown', (e) => {
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(c) && !G.panel) e.preventDefault();
   if (G.panel === 'map' && MapUI.key(e)) return;
   if (e.repeat) return; SFX.start(); if (G.panel === 'craft' && ['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'].includes(c)) return UI.flip(c === 'ArrowLeft' || c === 'KeyA' ? -1 : 1);
+  if (G.panel === 'craft' && ['ArrowUp', 'ArrowDown', 'KeyW', 'KeyS'].includes(c)) return UI.pickCat(c === 'ArrowUp' || c === 'KeyW' ? -1 : 1);
   if (G.panel === 'keys' && c === 'Escape') return UI.open('pause');
   if (G.panel) { if (c === 'Escape' || (c === 'KeyC' && G.panel === 'craft') || (c === 'KeyT' && G.panel === 'radio') || (c === 'KeyM' && G.panel === 'map') || (c === 'KeyE' && (G.panel === 'ship' || ['site', 'mark', 'base', 'farm'].includes(G.panel)))) UI.close(); return; }
   G.keys.add(c);
@@ -322,8 +342,8 @@ addEventListener('keydown', (e) => {
   else if (/^Digit[1-5]$/.test(c)) useItem(QUICK[+c[5] - 1]);
 });
 addEventListener('keyup', (e) => G.keys.delete(e.code));
-addEventListener('blur', () => { G.keys.clear(); G.mouse = G.fire = false; if (G.mode === 'play' && !G.panel) UI.open('pause'); });
-let wheelT = 0; addEventListener('wheel', (e) => { if (G.panel !== 'craft' || performance.now() - wheelT < 220 || Math.abs(e.deltaY) + Math.abs(e.deltaX) < 8) return; wheelT = performance.now(); UI.flip((e.deltaY || e.deltaX) > 0 ? 1 : -1); }, { passive: true });
+addEventListener('blur', () => { G.keys.clear(); G.mouse = G.fire = false; if (G.mode === 'play' && !G.panel) { Cloud.held = Cloud.asking; UI.open('pause'); } });
+let wheelT = 0; addEventListener('wheel', (e) => { if (G.panel !== 'craft' || performance.now() - wheelT < 220 || Math.abs(e.deltaY) + Math.abs(e.deltaX) < 8) return; wheelT = performance.now(); const d = (e.deltaY || e.deltaX) > 0 ? 1 : -1, g = e.target.closest && e.target.closest('.grp[data-g]'); if (g) UI.flip(d, g.dataset.g); else UI.sect(d); }, { passive: true });
 addEventListener('resize', () => { if (G.panel === 'craft') UI.layCraft(); });
 setInterval(() => { if (!document.hidden) UI.checkVersion(); }, 300000); // o jogo aberto por muito tempo também descobre versões novas
 document.addEventListener('visibilitychange', () => { if (!document.hidden && G.mode) UI.checkVersion(); });

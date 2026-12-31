@@ -35,7 +35,7 @@ function finishJob(id) {
     const c = S.rover; if (!c) return; c.up[id] = 1; if (id === 'r_bateria') c.bat = roverMax(); UI.toast(`${r.n}: instalad${id === 'r_bau' || id === 'r_motor' ? 'o' : 'a'} no carro.`);
     burst(c.x, c.y, 26, { cols: SPARK, kind: 'spark', h: 0.7, spd: 2.6, up: 2, r: 1.5, life: 0.8 }); return;
   }
-  S.up[id] = 1; if (id === 'tanque') S.p.o2 += 60; if (id === 'ions') S.p.en += 60;
+  S.up[id] = 1; if (r.kind === 'tool') { UI.toast('Chave inglesa pronta. Perto de um estrago, segure R.'); return; } if (id === 'tanque') S.p.o2 += 60; if (id === 'ions') S.p.en += 60;
   UI.toast(id === 'laser' ? `Pistola a laser pronta. ${fireTip()}` : `${r.n}: instalada n${BITS.some((b) => b.id === id) ? 'a furadeira' : 'o traje'}.`);
 }
 function startBuild(id, x, y) {

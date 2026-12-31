@@ -21,6 +21,7 @@ Jogo de sobrevivência isométrico em 2D. Você é um astronauta preso na Lua: j
 - **Perigo crescente:** cada conserto deixa os alertas mais fortes, e a decolagem só sai depois de abastecer a nave sob uma chuva de meteoros.
 - **Os Construtores:** quem responde às quatro pedras do sinal abre uma câmara com enigmas de luz e som.
 - **Rádio:** pedidos com prazo e recompensa, como mandar amostras, medir pontos do mapa e passar a noite fora.
+- **Meteoros:** caem no mapa todo e danificam a nave e as construções. A chave inglesa conserta.
 - **Atualização:** o jogo entra na versão nova sozinho, no menu, sem interromper a partida.
 - **Perigos:** tempestades solares, meteoros, tremores, fendas, poeira e defeitos no traje.
 - **Rejogar:** três dificuldades, que mudam o consumo, os alertas e os materiais que a nave pede, seis finais e 26 conquistas.
@@ -38,7 +39,7 @@ Jogo de sobrevivência isométrico em 2D. Você é um astronauta preso na Lua: j
 | Interagir e minerar | E ou botão direito do mouse (segure para minerar) | X | Ação |
 | Saltar, ou usar a broca do carro | Espaço | A | Saltar ou Broca |
 | Atirar com a pistola a laser | Botão esquerdo do mouse, ou F com mira automática | RT | Laser |
-| Consertar o traje | R (segure) | LB | Consertar |
+| Consertar o traje, a nave e as construções | R (segure) | LB | Consertar |
 | Pôr bateria no carro | R, junto dele | LB | Pôr bateria |
 | Fabricar | C | Y | Fabricar |
 | Pôr uma construção no chão | O mouse guia; botão direito ou E confirma, Esc cancela | X confirma, B cancela | Ação confirma, Cancelar desiste |

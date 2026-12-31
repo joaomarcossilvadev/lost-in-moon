@@ -30,7 +30,7 @@ function nextStop(T, a, b, dark) {
 }
 const sunlit = (x, y) => { const r = G.W.terrain.rooms[0]; return dist(x, y, r.x, r.y) < r.r + 0.4; }; // salão da saída: a luz do sol segura os rastejadores
 const hotSpot = (x, y, r) => (G.flares || []).find((f) => f.t < LIFE.flare && dist(f.x, f.y, x, y) < r);
-const haven = (x, y) => sunlit(x, y) || G.S.structs.some((s) => s.id === 'abrigo' && dist(s.x, s.y, x, y) < 2.7);
+const haven = (x, y) => sunlit(x, y) || G.S.structs.some((s) => s.id === 'abrigo' && intact(s) && dist(s.x, s.y, x, y) < 2.7);
 
 function bugGo(c, x, y, v, dt) {
   const T = G.W.terrain; if ((c.think = (c.think || 0) - dt) <= 0 || !c.way) { c.think = 0.3; c.way = nextStop(T, c, { x, y }, true); if (!c.way) return false; }
