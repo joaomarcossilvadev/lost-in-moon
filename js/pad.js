@@ -28,7 +28,7 @@ const Pad = {
   },
   help() {
     const n = PAD_NAMES[this.kind], row = (a, b) => `<dt>${a}</dt><dd>${b}</dd>`;
-    return `<dl class="keys">${row('Alavanca esquerda', 'Andar e dirigir')}${row(n.X, 'Interagir (segure para minerar)')}${row(n.A, 'Saltar. No carro com broca, segure para minerar')}${row(n.Z, 'Atirar com a pistola a laser')}${row(n.L, 'Consertar o traje (segure). Junto do carro, pôr uma bateria nele')}${row(n.Y, 'Fabricar')}${row(n.R, 'Rádio')}${row(n.V, 'Mapa')}${row('Direcional', 'Usar suprimentos')}${row('Alavanca direita', 'Aproximar e afastar. Aperte para acender sinalizador')}</dl>`;
+    return `<dl class="keys">${row('Alavanca esquerda', 'Andar e dirigir')}${row(n.X, 'Interagir (segure para minerar)')}${row(n.A, 'Saltar. No carro com broca, segure para minerar')}${row(n.Z, 'Atirar com a pistola a laser')}${row(n.L, 'Consertar o traje, a nave e as construções (segure). Junto do carro, pôr uma bateria nele')}${row(n.Y, 'Fabricar')}${row(n.R, 'Rádio')}${row(n.V, 'Mapa')}${row('Direcional', 'Usar suprimentos')}${row('Alavanca direita', 'Aproximar e afastar. Aperte para acender sinalizador')}</dl>`;
   },
   set(on) {
     if (this.on === on) return; if (on) Touch.set(false); this.on = on; document.body.classList.toggle('pad', on); if (!on) this.release(); UI.retext();

@@ -89,10 +89,10 @@ function boardPose() {
 
 // ---------- bateria do carro ----------
 const nearCar = () => { const S = G.S, r = S.rover; return !!r && !S.riding && !inCave() && dist(r.x, r.y, S.p.x, S.p.y) < 1.75; };
-const canFuel = () => G.mode === 'play' && !boarding() && !G.cut && !G.place && !G.S.fault && G.S.p.z <= 0 && nearCar() && (G.S.inv.bateria || 0) > 0 && G.S.rover.bat + (G.S.rover.fuel || 0) < roverMax() - 8;
+const canFuel = () => G.mode === 'play' && !boarding() && !G.cut && !G.place && !G.S.fault && G.S.p.z <= 0 && nearCar() && !(G.S.up.chave && mendAt()) && (G.S.inv.bateria || 0) > 0 && G.S.rover.bat + (G.S.rover.fuel || 0) < roverMax() - 8;
 function pressFuel() {
   if (G.mode !== 'play' || G.panel || G.S.fault) return false;
-  if (!canFuel()) { if (nearCar() && !boarding()) { SFX.play('no'); UI.toast(G.S.inv.bateria ? 'A bateria do carro já está cheia.' : 'Você não tem bateria. Dá para fabricar.'); } return false; }
+  if (!canFuel()) { const o = mendAt(); if (o) { mendHint(o); return false; } if (nearCar() && !boarding()) { SFX.play('no'); UI.toast(G.S.inv.bateria ? 'A bateria do carro já está cheia.' : 'Você não tem bateria. Dá para fabricar.'); } return false; }
   const p = G.S.p, s = carSides(G.S.rover)[0] || [p.x, p.y]; busyHands(); G.fuel = { ph: 'walk', t: 0, x: s[0], y: s[1], put: false }; return true;
 }
 function stepFuel(dt, move) {

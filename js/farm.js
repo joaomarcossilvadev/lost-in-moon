@@ -42,7 +42,7 @@ function growFarm(s, q) {
   if (s.grow >= c.secs) return; s.grow = Math.min(c.secs, s.grow + q); if (s.grow >= c.secs) { SFX.play('get'); UI.toast(`Colheita pronta na estufa: ${c.n}.`, ART.icon['p_' + s.crop]); }
 }
 // dormir pula a noite, mas as plantas crescem do mesmo jeito
-function farmNight(secs) { for (const s of G.S.structs) if (s.id === 'estufa') { if (s.crop) growFarm(s, secs * farmRate(s)); else s.food = Math.min(FARM.max, (s.food || 0) + 1); } }
+function farmNight(secs) { for (const s of G.S.structs) if (s.id === 'estufa' && intact(s)) { if (s.crop) growFarm(s, secs * farmRate(s)); else s.food = Math.min(FARM.max, (s.food || 0) + 1); } }
 
 // ---------- ações ----------
 function farmLabel(s) {

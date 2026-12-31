@@ -79,7 +79,7 @@ const View = {
     const pilot = { fx: p.fx, fy: p.fy, t, up: S.up, lamp: night, a: an };
     if (S.rover && !ride) push(S.rover, ART.roverSprite(roverLook(S.rover, null)), 170);
     if (ride) push(p, ART.roverSprite(roverLook(ride, pilot)), 170);
-    else if (!launch) push(p, ART.astroSprite({ fx: p.fx, fy: p.fy, walk: G.walk, gait: G.pace || 0, sf: G.stepF, ss: G.stepS, vf, vs, cell: fuel ? (fuel.put ? 1 : smooth(0.35, BOARD.plug, fuel.t)) : null, t, up: S.up, lamp: p.en > 0 && !dead ? night : 0, a: { ...an, sit: bp ? bp.sit : 0, climb: bp ? bp.climb : an.climb, dead: smooth(0, 0.4, dead) } }), 120);
+    else if (!launch) push(p, ART.astroSprite({ fx: p.fx, fy: p.fy, walk: G.walk, gait: G.pace || 0, sf: G.stepF, ss: G.stepS, vf, vs, cell: fuel ? (fuel.put ? 1 : smooth(0.35, BOARD.plug, fuel.t)) : null, t, wrench: !!G.mend, up: S.up, lamp: p.en > 0 && !dead ? night : 0, a: { ...an, sit: bp ? bp.sit : 0, climb: bp ? bp.climb : an.climb, dead: smooth(0, 0.4, dead) } }), 120);
     const reach = !ride && S.up.farol ? 1.65 : 1; this.reach = reach;
     const ship = list.find((e) => e.o === SHIP_AT), topple = smooth(0.38, 0.8, dead) * 1.42;
     for (const e of list) {
@@ -150,6 +150,7 @@ const View = {
       else if (o.cave != null && o.cave !== RUIN) FX.glow(ctx, x, y - 4, 62, '#ff6ab8', 0.16 + 0.05 * Math.sin(t * 1.7) + 0.3 * night, 0.6);
       else if (o.site != null) { const d = siteDone(siteOf(o)), l = SITE_LAMP[o.type]; if (d || t % 1.6 < 0.8) FX.glow(ctx, x + l[0], y + l[1], d ? 18 : 40, d ? '#74f29a' : '#6fbcff', d ? 0.3 + 0.3 * night : 0.9); if (night > 0.05) FX.glow(ctx, x, y - 20, 110, '#6fa8ff', 0.16 * night); }
       else if (NODES[o.type] && NODES[o.type].part) FX.glow(ctx, x + 17, y - 54, 34, '#ff8a3a', t % 1 < 0.5 ? 0.85 : 0.2);
+      else if (o.id && o.dmg >= 100) continue;
       else if (o.id === 'baliza') { FX.glow(ctx, x, y - 47, 26 + 60 * night, '#ffa24a', 0.35 + 0.2 * night); if (night > 0.05 && !Lite.on) for (const a of [0, Math.PI]) FX.beam(ctx, x, y - 44, t * 0.9 + a, 230, 0.2 * night, 0.32); }
       else if (o.id === 'abrigo') { FX.glow(ctx, x - 19, y + 4, 66, '#ff9a3a', 0.1 + 0.24 * night); FX.glow(ctx, x + 24, y - 30, 26, '#ffb050', 0.08 + 0.3 * night); }
       else if (o.id === 'estufa') { const [q, a] = farmGlow(o); FX.glow(ctx, x, y - 12, 74, q, a * night); }
@@ -193,7 +194,7 @@ const View = {
     const K = Lite.on ? this.dpr * G.cam.z : 2.2, W = 160, H = 136, ax = 80, ay = 98; let q = this.img.get(o); if (!q || q.K !== K) q = { c: makeCanvas(Math.round(W * K), Math.round(H * K)), t: -9, K }; this.img.set(o, q);
     if (st.t - q.t > (st.near ? 0.05 : 0.25) || st.t < q.t) {
       q.t = st.t - (q.t < 0 ? Math.random() * 0.2 : 0); const g = q.c.getContext('2d'); // o sorteio espalha as atualizações entre os quadros
-      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, q.c.width, q.c.height); g.scale(K, K); g.translate(ax, ay); g.lineJoin = g.lineCap = 'round'; STRUCT_ART[o.id](g, st);
+      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, q.c.width, q.c.height); g.scale(K, K); g.translate(ax, ay); g.lineJoin = g.lineCap = 'round'; STRUCT_ART[o.id](g, st); paintHurt(g, o);
     }
     if (!Lite.on || !Lite.img(ctx, q.c, x - ax, y - ay, W, H)) ctx.drawImage(q.c, x - ax, y - ay, W, H);
   },
@@ -217,7 +218,7 @@ const View = {
     const hole = (wx, wy, r, a, sq, still) => { const x = wx * Z * k + X, y = wy * Z * k + Y, R = r * Z * k, Q = R * (sq || 0.6); if (x < -R || y < -Q || x > c.width + R || y > c.height + Q) return; g.globalAlpha = Math.min(1, a); if (still && lite) Lite.hole(g, this.soft, x, y, R, Q); else g.drawImage(this.soft, x - R, y - Q, R * 2, Q * 2); g.globalAlpha = 1; };
     if (G.mode !== 'launch') { const q = this.pq; hole(q[0], q[1] - 24, lampOn ? 100 : 70, lampOn ? 0.8 : 0.45, 0.85); if (lampOn) { const a = Math.atan2(p.fy, p.fx), x = q[0] * Z * k + X, y = (q[1] - 8) * Z * k + Y; FX.beam(g, x, y, a, (S.riding ? 720 : 440 * (this.reach || 1)) * Z * k, 0.95); } }
     const s = at(SHIP_AT), e = S.sys.energia; hole(s[0], s[1] - 60 - lift, e ? 350 : 170, e ? 0.92 : 0.5, 0.75, !lift); if (lift) hole(s[0], s[1] - lift * 0.6, 520, 0.95);
-    for (const o of S.structs) { const q = at(o), L = { baliza: [270, 0.85], abrigo: [240, 0.68], estufa: [170, 0.75], gerador: [100, 0.5], solar: [60, 0.3] }[o.id] || modLight(o); hole(q[0], q[1] - 18, L[0], L[1], 0, true); if (o.id === 'baliza') for (const a of [0, Math.PI]) FX.beam(g, q[0] * Z * k + X, (q[1] - 30) * Z * k + Y, G.t * 0.9 + a, 260 * Z * k, 0.6, 0.32); }
+    for (const o of S.structs) { const q = at(o), L = { baliza: [270, 0.85], abrigo: [240, 0.68], estufa: [170, 0.75], gerador: [100, 0.5], solar: [60, 0.3] }[o.id] || modLight(o); if (!intact(o)) { hole(q[0], q[1] - 18, 50, 0.25, 0, true); continue; } hole(q[0], q[1] - 18, L[0], L[1], 0, true); if (o.id === 'baliza') for (const a of [0, Math.PI]) FX.beam(g, q[0] * Z * k + X, (q[1] - 30) * Z * k + Y, G.t * 0.9 + a, 260 * Z * k, 0.6, 0.32); }
     if (inCave()) { const day = 1 - nightAt(S.time); for (const l of G.W.lights) { const q = at(l); hole(q[0], q[1] - 20, l.r * 125, l.exit ? 0.5 + day * 0.3 : day * 0.75, 0.75, true); } }
     for (const nd of G.W.nodes) { if (!isUp(nd) || dist(nd.x, nd.y, p.x, p.y) > 26) continue; if (nd.site != null) { const q = at(nd); hole(q[0], q[1] - 40, 190, 0.6, 0.8, true); continue; } const d = NODES[nd.type], cr = nd.type === 'cristal' || nd.type === 'gelo' || nd.type === 'silicio' || nd.type === 'titanio' || nd.type === 'semente' || !!(ITEMS[nd.type] && ITEMS[nd.type].reg); if (!cr && !(d && d.part)) continue; const q = at(nd); if (cr) hole(q[0], q[1] - 10, 62, 0.42, 0, true); else hole(q[0], q[1] - 20, 130, 0.65, 0, true); }
     regionHoles(hole, at); mysteryHoles(hole, at); lifeHoles(hole, at); stalkHoles(hole, at); packHoles(hole, at); ruinHoles(hole, at);
@@ -242,11 +243,11 @@ const View = {
       const a = at(f), x = a[0] * Z + ox, y = (a[1] - 70) * Z + oy - f.t * 34 - f.k * 21; ctx.globalAlpha = clamp((1.7 - f.t) * 2, 0, 1);
       ctx.font = '600 15px Bahnschrift, "DIN Alternate", "Segoe UI", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(6,7,11,.85)'; ctx.strokeText(f.txt, x, y); ctx.fillStyle = f.col; ctx.fillText(f.txt, x, y);
     }
-    ctx.globalAlpha = 1; if (G.mode !== 'play' || G.panel) return; packBars(ctx, ox, oy, Z, at, px, py); wipBars(ctx, ox, oy, Z, at); fuelGauge(ctx, ox, oy, Z, at); tutArrow(ctx, px, py, ox, oy, Z, at, this.w, this.h);
+    ctx.globalAlpha = 1; if (G.mode !== 'play' || G.panel) return; packBars(ctx, ox, oy, Z, at, px, py); wipBars(ctx, ox, oy, Z, at); hurtBars(ctx, ox, oy, Z, at); fuelGauge(ctx, ox, oy, Z, at); tutArrow(ctx, px, py, ox, oy, Z, at, this.w, this.h);
     let txt = null, key = 'E'; if (G.S.riding && G.target) { txt = targetLabel(G.target); key = 'Espaço'; } else if (G.cut) txt = inside() && !G.cut.sleep ? (G.cut.ship ? 'Painel da nave (ande para sair)' : 'Sair do abrigo') : null; else if (G.S.riding) txt = (G.S.rover.v || 0) < 0.4 ? 'Sair do carro' : null; else if (G.place && !G.target) txt = placeLabel(); else if (G.target && !(tutOn() && G.S.tut < 4 && G.target.kind === 'ship')) txt = targetLabel(G.target);
-    const tc = Touch.on, fuel = !tc && canFuel(); if (!txt && !fuel) return; key = keyName(key); txt = txt && Pad.txt(txt); ctx.font = `600 ${tc ? 13 : 15}px Bahnschrift, "DIN Alternate", "Segoe UI", sans-serif`; ctx.textAlign = 'left';
+    const tc = Touch.on, md = mendAt(), mt = md ? mendLabel(md) : '', fuel = !tc && canFuel(); if (tc && !txt) txt = mt; if (!txt && !fuel && !mt) return; key = keyName(key); txt = txt && Pad.txt(txt); ctx.font = `600 ${tc ? 13 : 15}px Bahnschrift, "DIN Alternate", "Segoe UI", sans-serif`; ctx.textAlign = 'left';
     // no toque, o botão Ação já fica aceso: basta dizer o que ele faz
-    if (tc && !G.S.riding) { const W = ctx.measureText(txt).width + 18, x = px - W / 2, y = py + 30 * Z; ctx.fillStyle = 'rgba(9,11,17,.7)'; ctx.beginPath(); ctx.roundRect(x, y - 12, W, 24, 4); ctx.fill(); ctx.fillStyle = '#f4f1ea'; ctx.fillText(txt, x + 9, y + 1); if (G.prog > 0) { ctx.fillStyle = '#ff7a2f'; ctx.fillRect(x, y + 9, W * Math.min(1, G.prog), 3); } return; }
+    if (tc && !G.S.riding) { const W = ctx.measureText(txt).width + 18, x = px - W / 2, y = py + 30 * Z; ctx.fillStyle = 'rgba(9,11,17,.7)'; ctx.beginPath(); ctx.roundRect(x, y - 12, W, 24, 4); ctx.fill(); ctx.fillStyle = '#f4f1ea'; ctx.fillText(txt, x + 9, y + 1); const pg = G.mend ? G.mend.k : G.prog; if (pg > 0) { ctx.fillStyle = '#ff7a2f'; ctx.fillRect(x, y + 9, W * Math.min(1, pg), 3); } return; }
     const chip = (key, txt, y, prog) => {
       const M = key === 'E' && mouseLive() ? 22 : 0, K = key.length < 2 ? 22 : tc ? 50 : key.length < 4 ? 34 : 62, W = ctx.measureText(txt).width + 28 + K + M, x = X0 - W / 2;
       ctx.fillStyle = 'rgba(9,11,17,.88)'; ctx.beginPath(); ctx.roundRect(x, y - 17, W, 34, 4); ctx.fill();
@@ -254,7 +255,7 @@ const View = {
       ctx.textAlign = 'left'; ctx.fillStyle = '#f4f1ea'; ctx.fillText(txt, x + 16 + K + M, y + 1); if (M) drawMouseKey(ctx, x + 7 + K + 15, y);
       if (prog > 0) { ctx.fillStyle = '#ff7a2f'; ctx.fillRect(x, y + 14, W * Math.min(1, prog), 3); }
     };
-    let X0 = px, y = py + 30 * Z; if (G.place && !G.target && !G.cut && mouseLive()) { const s = placeSpot(), a = at(s); X0 = a[0] * Z + ox; y = a[1] * Z + oy + STRUCTS[G.place].r * 23 * Z + 26; } if (txt) chip(key, txt, y, G.prog); if (fuel) chip(keyName('R'), 'Pôr bateria', y + (txt ? 38 : 0), 0);
+    let X0 = px, y = py + 30 * Z; if (G.place && !G.target && !G.cut && mouseLive()) { const s = placeSpot(), a = at(s); X0 = a[0] * Z + ox; y = a[1] * Z + oy + STRUCTS[G.place].r * 23 * Z + 26; } if (txt) chip(key, txt, y, G.prog); if (mt) chip(keyName('R'), mt, y + (txt ? 38 : 0), G.mend ? G.mend.k : 0); if (fuel) chip(keyName('R'), 'Pôr bateria', y + (txt ? 38 : 0) + (mt ? 38 : 0), 0);
   },
 
   // radar: mesma orientação da tela, alcance de 30 tiles
@@ -275,7 +276,7 @@ const View = {
     const rng = S.sys.nav ? 30 : 11; g.strokeStyle = 'rgba(190,196,210,.16)'; if (!S.sys.nav) { g.beginPath(); g.arc(0, 0, rng * sc, 0, TAU); g.stroke(); }
     for (const n of [...G.W.nodes, ...S.extra]) { if (n.type === 'pedra' || !(ITEMS[n.type] || NODES[n.type] && NODES[n.type].col) || !isUp(n) || dist(n.x, n.y, p.x, p.y) > rng) continue; const q = pos(n); const N = ITEMS[n.type] || NODES[n.type]; if (N.reg) { poly(g, [[q[0], q[1] - 3.6], [q[0] + 3.6, q[1]], [q[0], q[1] + 3.6], [q[0] - 3.6, q[1]]], N.col); continue; } g.fillStyle = N.col; g.fillRect(q[0] - 1.5, q[1] - 1.5, 3, 3); }
     regionRadar(g, pos, rng); lifeRadar(g, pos, rng); stalkRadar(g, pos); packRadar(g, pos);
-    for (const s of S.structs) { const q = pos(s); g.fillStyle = '#74f29a'; g.fillRect(q[0] - 2.5, q[1] - 2.5, 5, 5); }
+    for (const s of S.structs) { const q = pos(s); g.fillStyle = !s.dmg ? '#74f29a' : intact(s) ? '#ffb03a' : '#ff4a3a'; g.fillRect(q[0] - 2.5, q[1] - 2.5, 5, 5); } skyRadar(g, pos);
     const edge = (o, fn) => { const q = pos(o), d = Math.hypot(q[0], q[1]), l = R - 8; if (d > l) { q[0] *= l / d; q[1] *= l / d; } fn(q[0], q[1]); };
     if (G.t % 1 < 0.65) for (const n of G.W.nodes) if (NODES[n.type] && NODES[n.type].part && isUp(n)) edge(n, (x, y) => { ell(g, x, y, 4.5, 4.5, '#ff7a2f'); ell(g, x, y, 2, 2, '#fff'); });
     // entradas de caverna
@@ -287,7 +288,7 @@ const View = {
       if (s === nx) { if (G.t % 1.2 < 0.85) edge(n, mark); } else if (dist(n.x, n.y, p.x, p.y) < (d ? 30 : rng)) { const q = pos(n); mark(q[0], q[1]); }
     }
     if (S.rover && !S.riding && !cave) edge(S.rover, (x, y) => { rrect(g, x - 5, y - 3.5, 10, 7, 2, '#0b0d14'); rrect(g, x - 4, y - 2.5, 8, 5, 1.4, '#f2c14e'); });
-    edge(cave ? G.W.nodes[0] : { x: MID, y: MID }, (x, y) => poly(g, [[x, y - 6.5], [x + 5.5, y + 5], [x - 5.5, y + 5]], '#f4f1ea', '#0b0d14', 1.5));
+    edge(cave ? G.W.nodes[0] : { x: MID, y: MID }, (x, y) => poly(g, [[x, y - 6.5], [x + 5.5, y + 5], [x - 5.5, y + 5]], S.hull > 0 && !cave && G.t % 1 < 0.5 ? '#ff7a2f' : '#f4f1ea', '#0b0d14', 1.5));
     g.save(); g.rotate(Math.atan2(p.fy, p.fx)); poly(g, [[7, 0], [-4, -4.4], [-1.6, 0], [-4, 4.4]], '#7fd4e8'); g.restore(); g.restore();
     // anel externo: relógio do dia
     const c0 = (S.time % CYCLE) / CYCLE; g.lineWidth = 3; g.strokeStyle = '#3a4152'; g.beginPath(); g.arc(0, 0, R + 1, -Math.PI / 2, TAU - Math.PI / 2); g.stroke();

@@ -10,8 +10,9 @@ const hhmm = (t) => { const d = new Date(t), p = (n) => String(n).padStart(2, '0
 const Cloud = {
   // ID do cliente OAuth criado no Google Cloud (termina em .apps.googleusercontent.com). É público. Vazio = o jogo não mostra nada do Google.
   id: '1057404323775-qsbj16ecr9m6mvhb0p7b00856f66s3m2.apps.googleusercontent.com',
-  SCOPE: 'https://www.googleapis.com/auth/drive.appdata', FILE: 'lost-in-moon.json', KEY: 'lost-in-moon-nuvem', API: 'https://www.googleapis.com/', GAP: 45000,
+  SCOPE: 'https://www.googleapis.com/auth/drive.appdata', FILE: 'lost-in-moon.json', KEY: 'lost-in-moon-nuvem', PASS: 'lost-in-moon-passe', API: 'https://www.googleapis.com/', GAP: 45000,
   tok: '', exp: 0, busy: null, err: '', dirty: false, mute: false, skip: false, told: false, timer: 0, last: 0, lk: null, lib: null, copy: null, md5: '', clash: [], redo: null,
+  asking: false, held: false, from: null, swap: null, ahead: false, tried: 0, read: false, // entrada em andamento; pausa aberta por ela; partida aberta e quando; partida mais nova que chegou
 
   on() { return !!this.id && location.protocol.startsWith('http'); },
   link() {
@@ -21,19 +22,24 @@ const Cloud = {
   },
   keep() { try { localStorage.setItem(this.KEY, JSON.stringify(this.link())); } catch { /* armazenamento indisponível */ } },
   linked() { return this.on() && !!this.link().on; },
-  live() { return !!this.tok && Date.now() < this.exp; },
+  // O passe do Google vale cerca de uma hora. Fica neste navegador até vencer, para recarregar a página não pedir a conta de novo.
+  live() {
+    if (!this.read) { this.read = true; try { const q = JSON.parse(localStorage.getItem(this.PASS)); if (q && this.linked() && typeof q.t === 'string' && q.e > Date.now() && q.e < Date.now() + 7200000) { this.tok = q.t; this.exp = q.e; } else if (q) this.drop(); } catch { /* registro ilegível: pede de novo */ } }
+    return !!this.tok && Date.now() < this.exp;
+  },
+  drop() { this.tok = ''; this.exp = 0; try { localStorage.removeItem(this.PASS); } catch { /* armazenamento indisponível */ } },
 
   // ---------- entrada ----------
   load() {
     if (window.google && google.accounts && google.accounts.oauth2) return Promise.resolve();
     return this.lib = this.lib || new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = () => ok(); s.onerror = () => { this.lib = null; s.remove(); no(new Error('Sem conexão com o Google.')); }; document.head.append(s); });
   },
-  // abre a janela do Google; precisa vir de um clique. O passe vale cerca de uma hora e nunca é guardado
+  // abre a janela do Google; precisa vir de um clique. Se a conta já autorizou, a janela fecha sozinha
   enter() {
     return new Promise((ok, no) => {
       const O = google.accounts.oauth2, k = this.link(), fail = (m) => no(new Error(m));
       O.initTokenClient({ client_id: this.id, scope: this.SCOPE, ...(k.mail ? { login_hint: k.mail } : {}),
-        callback: (r) => { if (r.error || !r.access_token) return fail('O Google não liberou o acesso.'); if (!O.hasGrantedAllScopes(r, this.SCOPE)) return fail('Falta marcar a permissão para o jogo guardar os próprios dados.'); this.tok = r.access_token; this.exp = Date.now() + (+r.expires_in || 3600) * 1000 - 60000; this.told = false; ok(); },
+        callback: (r) => { if (r.error || !r.access_token) return fail('O Google não liberou o acesso.'); if (!O.hasGrantedAllScopes(r, this.SCOPE)) return fail('Falta marcar a permissão para o jogo guardar os próprios dados.'); this.tok = r.access_token; this.exp = Date.now() + (+r.expires_in || 3600) * 1000 - 60000; this.read = true; this.told = false; try { localStorage.setItem(this.PASS, JSON.stringify({ t: this.tok, e: this.exp })); } catch { /* sem guardar, só vale até fechar */ } ok(); },
         error_callback: (e) => fail(e && e.type === 'popup_failed_to_open' ? 'O navegador bloqueou a janela do Google. Libere janelas deste site e tente de novo.' : 'A janela do Google foi fechada antes de terminar.') }).requestAccessToken({ prompt: '' });
     });
   },
@@ -45,12 +51,23 @@ const Cloud = {
       if (!k.who) { try { const u = (await (await this.call('drive/v3/about?fields=user(displayName,emailAddress)')).json()).user; k.who = String(u.displayName || ''); k.mail = String(u.emailAddress || ''); this.keep(); } catch { /* o nome é só um enfeite */ } }
     } catch (e) { this.err = e.message; throw e; }
   },
-  leave() { clearTimeout(this.timer); this.timer = 0; Object.assign(this, { tok: '', exp: 0, dirty: false, err: '', copy: null, md5: '', clash: [], last: 0 }); this.lk = { on: 0, who: '', mail: '', file: '', base: Array(SLOTS).fill(0) }; this.keep(); },
+  // menu: com o passe ainda valendo, confere em silêncio; vencido, deixa a biblioteca pronta para o próximo clique
+  peek() { if (!this.linked()) return; if (!this.live()) { this.load().catch(() => {}); return; } if (this.busy || Date.now() - Math.max(this.tried, this.last) < 60000) return; this.tried = Date.now(); this.flush(); },
+  // renova o passe sem parar o jogador; precisa vir de um clique
+  quiet() {
+    if (this.asking) return; this.asking = true; this.held = false;
+    this.connect().catch(() => { this.skip = true; UI.toast('Sem ligação com o Google. O progresso fica neste aparelho.'); }).then(() => { this.asking = false; if (this.held && G.panel === 'pause') UI.close(); this.held = false; this.fresh(); });
+  },
+  // a partida abriu com a janela do Google na frente: espera pausada
+  wait() { if (this.asking && !document.hasFocus() && G.mode === 'play' && !G.panel) { this.held = true; UI.open('pause'); } },
+  // o Google tinha a mesma partida mais adiantada e o jogador acabou de abrir a daqui: troca
+  trade() { if (UI.booting) return; const s = this.swap; this.swap = null; if (!s || G.mode === 'title') return; UI.leaveQuiet(); UI.toast('Abrindo o progresso mais novo, do Google.'); UI.boot(s); },
+  leave() { this.drop(); clearTimeout(this.timer); this.timer = 0; Object.assign(this, { tok: '', exp: 0, dirty: false, err: '', copy: null, md5: '', clash: [], last: 0 }); this.lk = { on: 0, who: '', mail: '', file: '', base: Array(SLOTS).fill(0) }; this.keep(); },
 
   // ---------- arquivo no Drive ----------
   async call(path, opt = {}) {
     let r; try { r = await fetch(this.API + path, { ...opt, headers: { ...opt.headers, Authorization: 'Bearer ' + this.tok } }); } catch { throw new Error('Sem conexão com o Google.'); }
-    if (r.status === 401) { this.tok = ''; throw new Error('A entrada no Google expirou.'); }
+    if (r.status === 401) { this.drop(); throw new Error('A entrada no Google expirou.'); }
     if (!r.ok) throw new Error(r.status === 403 ? 'O Google recusou o acesso. Tente de novo mais tarde.' : `O Google respondeu com erro ${r.status}.`);
     return r;
   },
@@ -72,23 +89,24 @@ const Cloud = {
   },
 
   // ---------- sincronização ----------
-  sync() { return this.busy = this.busy || this.run().finally(() => { this.busy = null; }); },
+  sync() { return this.busy = this.busy || this.run().finally(() => { this.busy = null; this.trade(); }); },
   async run() {
     clearTimeout(this.timer); this.timer = 0; const far = await this.pull(), k = this.link(); this.dirty = false;
     const d = { ...far, slots: Array.from({ length: SLOTS }, (_, i) => far.slots[i] || null) }, base = [...k.base], now = Date.now(); let up = false, got = false; this.clash = [];
     // daqui até o envio nada espera a rede, então a partida não muda no meio da comparação
     for (let i = 0; i < SLOTS; i++) {
       const loc = Save.peek(i), R = d.slots[i]; if ((loc && loc.bad) || (R && !Number.isFinite(R.at))) continue; // o que não dá para ler fica como está
-      const s = R && !R.del ? R.s : null, A = loc ? loc.at || 1 : 0, C = R ? R.at : 0, B = k.base[i], used = G.mode !== 'title' && i === Save.slot;
+      const s = R && !R.del ? R.s : null, A = loc ? loc.at || 1 : 0, C = R ? R.at : 0, B = k.base[i], used = (G.mode !== 'title' || !!UI.booting) && i === Save.slot, f = this.from, young = used && !!f && f.i === i && f.at === B && now - f.t < 30000;
       const send = () => { d.slots[i] = { at: A, s: loc }; base[i] = A; up = true; };
-      const take = () => { if (used) return; const q = Save.parse(JSON.stringify({ jogo: 'lost-in-moon', partida: s })); if (q.err) { this.err = `A ${saveName(i)} do Google não pôde ser aberta nesta versão.`; return; } q.state.at = C; localStorage.setItem(Save.key(i), JSON.stringify(q.state)); base[i] = k.base[i] = C; got = true; };
+      const take = () => { if (used && !young) { if (!this.ahead) { this.ahead = true; UI.toast('No Google há um progresso mais novo desta partida. Volte ao menu para abrir.'); } return; } const q = Save.parse(JSON.stringify({ jogo: 'lost-in-moon', partida: s })); if (q.err) { this.err = `A ${saveName(i)} do Google não pôde ser aberta nesta versão.`; return; } q.state.at = C; localStorage.setItem(Save.key(i), JSON.stringify(q.state)); base[i] = k.base[i] = C; got = true; if (used) this.swap = q.state; };
       if (!loc && !s) base[i] = C;
       else if (!loc) { if (B && C === B) { d.slots[i] = { at: now, del: 1 }; base[i] = now; up = true; } else take(); }   // apagada aqui, ou nova no Google
       else if (!s) { if (R && A === B) { if (!used) { localStorage.removeItem(Save.key(i)); base[i] = k.base[i] = C; got = true; } } else send(); } // apagada em outro aparelho, ou nova aqui
       else if (A === C) base[i] = C;
-      else if (A === B) take();
+      else if (A === B || (young && C !== B)) take();
       else if (C === B) send();
       else if (!used) this.clash.push({ i, loc, s, A, C }); // os dois lados mudaram: o jogador escolhe
+      else if (!this.ahead) { this.ahead = true; UI.toast('Esta partida também avançou em outro aparelho. Ao voltar ao menu, escolha qual vale.'); }
     }
     const L = Log.get(), F = d.feitos && typeof d.feitos === 'object' ? d.feitos : {}; d.feitos = { ...F, f: { ...F.f }, e: { ...F.e } }; let more = false;
     for (const [g, list] of [['f', FEATS], ['e', ENDS]]) for (const { id } of list) { const a = !!L[g][id], c = !!d.feitos[g][id]; if (a && !c) { d.feitos[g][id] = 1; up = true; } if (c && !a) { L[g][id] = 1; more = true; } }
@@ -104,8 +122,13 @@ const Cloud = {
     if (!this.timer) this.timer = setTimeout(() => this.flush(), clamp(this.last + this.GAP - Date.now(), 1500, this.GAP));
   },
   // falhas daqui não atrapalham o jogo: tenta de novo na próxima vez que ele salvar
-  flush() { clearTimeout(this.timer); this.timer = 0; if (this.linked() && this.live()) this.sync().then(() => { this.err = ''; }, (e) => { this.err = e.message; }).then(() => { if (G.panel === 'pause') UI.render(); else if (G.mode === 'title' && document.querySelector('.home nav')) { if (this.clash.length) { this.redo = () => UI.title(); UI.show(clashPanel(), 'clear'); } else UI.title(); } }); },
-  status() { return !this.linked() ? '' : this.busy ? 'Google: enviando…' : this.err ? `Google: ${this.err}` : this.clash.length ? 'Google: falta escolher qual partida vale.' : this.dirty ? 'Google: falta enviar o último progresso.' : this.last ? `Google: tudo salvo às ${hhmm(this.last)}.` : 'Google: ainda não conferido hoje.'; },
+  flush() { clearTimeout(this.timer); this.timer = 0; if (this.linked() && this.live()) this.sync().then(() => { this.err = ''; }, (e) => { this.err = e.message; }).then(() => this.fresh()); },
+  // refaz a tela aberta com o que mudou
+  fresh() {
+    if (G.panel === 'pause') return UI.render(); if (G.mode !== 'title' || UI.booting) return; const home = document.querySelector('.home nav'); if (!home && !document.querySelector('.saves .slots')) return;
+    if (this.clash.length) { this.redo = () => UI.title(); UI.show(clashPanel(), 'clear'); } else if (home) UI.title(); else if (SaveUI.ask < 0 && !SaveUI.swap) UI.show(savesPanel(), 'clear');
+  },
+  status() { return !this.linked() ? '' : this.asking ? 'Google: conferindo sua conta…' : this.busy ? 'Google: enviando…' : this.err ? `Google: ${this.err}` : this.clash.length ? 'Google: falta escolher qual partida vale.' : this.dirty ? 'Google: falta enviar o último progresso.' : this.last ? `Google: tudo salvo às ${hhmm(this.last)}.` : 'Google: conta conectada.'; },
 };
 
 // ---------- telas ----------
@@ -134,7 +157,7 @@ function cloudGo(redo) {
 function cloudAct(a, id) {
   if (!Cloud.on()) return false;
   if (a === 'gnow') { Cloud.connect().catch(() => {}).then(() => { if (G.panel === 'pause') UI.render(); }); return true; }
-  if (a === 'menu' && G.mode !== 'title' && Cloud.linked() && !Cloud.live() && Cloud.dirty && !Cloud.skip) { UI.leaveGame(); cloudGo(() => UI.title()); return true; }
+  if (a === 'menu' && G.mode !== 'title' && Cloud.linked() && !Cloud.live() && Cloud.dirty && !Cloud.skip) { Cloud.quiet(); return false; }
   if (G.mode !== 'title') return false;
   switch (a) {
     case 'gin': cloudGo(() => savesAct('saves')); return true;
@@ -146,8 +169,8 @@ function cloudAct(a, id) {
       if (id === 'both') { const j = Save.free(); if (j < 0 || !Save.write({ ...c.loc }, j)) return true; }
       k.base[c.i] = id === 'loc' ? c.C : c.A; Cloud.keep(); cloudGo(Cloud.redo || (() => UI.title())); return true; // agora só um dos lados conta como mudado
     }
-    // com a conta conectada, a primeira ação do menu busca o que veio de outros aparelhos
-    case 'continue': case 'new': case 'saves': case 'load': if (Cloud.linked() && Cloud.clash.length) { Cloud.redo = () => UI.act(a, id); UI.show(clashPanel(), 'clear'); return true; } if (!Cloud.linked() || Cloud.live() || Cloud.skip || navigator.onLine === false) return false; cloudGo(() => UI.act(a, id)); return true;
+    // com a conta conectada, a primeira ação do menu busca o que veio de outros aparelhos, sem fazer o jogador esperar
+    case 'continue': case 'new': case 'saves': case 'load': if (Cloud.linked() && Cloud.clash.length) { Cloud.redo = () => UI.act(a, id); UI.show(clashPanel(), 'clear'); return true; } if (!Cloud.linked() || Cloud.live() || Cloud.skip || navigator.onLine === false) return false; Cloud.quiet(); return false;
   }
   return false;
 }

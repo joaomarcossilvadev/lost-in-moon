@@ -64,7 +64,7 @@ function stepMarks(dt) {
 
 // ---------- drones ----------
 // luz forte afasta os drones: nave, abrigo, baliza, sinalizador e central com energia
-const litSpot = (x, y) => dist(x, y, MID, MID) < 7 || !!hotSpot(x, y, 4) || G.S.structs.some((s) => (s.id === 'baliza' && dist(x, y, s.x, s.y) < 4.5) || (s.id === 'abrigo' && dist(x, y, s.x, s.y) < 3.2) || (s.id === 'central' && s.e > 0 && dist(x, y, s.x, s.y) < 5));
+const litSpot = (x, y) => dist(x, y, MID, MID) < 7 || !!hotSpot(x, y, 4) || G.S.structs.some((s) => intact(s) && ((s.id === 'baliza' && dist(x, y, s.x, s.y) < 4.5) || (s.id === 'abrigo' && dist(x, y, s.x, s.y) < 3.2) || (s.id === 'central' && s.e > 0 && dist(x, y, s.x, s.y) < 5)));
 const droneFree = (d) => d.up && (d.s === 'patrol' || d.s === 'stun'); // dá para desligar por trás ou caído
 function droneGo(d, x, y, v, dt) {
   const dx = x - d.x, dy = y - d.y, l = Math.hypot(dx, dy); if (l < 0.03) return true; const s = Math.min(l, v * dt), nx = d.x + dx / l * s, ny = d.y + dy / l * s;
