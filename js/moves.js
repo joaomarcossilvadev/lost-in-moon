@@ -63,7 +63,7 @@ function boardCar() {
   G.brd = { dir: 1, ph: 'walk', u: 0, t: 0, x: s[0], y: s[1] };
 }
 function getOff() {
-  leaveRover(); if (G.S.riding) return; const p = G.S.p; busyHands(); G.brd = { dir: -1, ph: 'go', u: 1, t: 0, x: p.x, y: p.y };
+  leaveRover(); if (G.S.riding) return; const p = G.S.p; busyHands(); SFX.play('door'); G.brd = { dir: -1, ph: 'go', u: 1, t: 0, x: p.x, y: p.y };
 }
 // anda sozinho até (x, y); devolve true quando chegou
 function stepTo(o, dt) {
@@ -73,7 +73,7 @@ function stepTo(o, dt) {
 function stepBoard(dt) {
   const p = G.S.p, r = G.S.rover, move = wantsMove(); G.target = null; if (G.fuel) return stepFuel(dt, move);
   const b = G.brd; b.t += dt; if (!r) { G.brd = null; return; }
-  if (b.ph === 'walk') { if (move && b.t > 0.15) { G.brd = null; return stepMove(dt); } if (stepTo(b, dt)) { b.ph = 'go'; b.t = 0; } return; }
+  if (b.ph === 'walk') { if (move && b.t > 0.15) { G.brd = null; return stepMove(dt); } if (stepTo(b, dt)) { b.ph = 'go'; b.t = 0; SFX.play('door'); } return; }
   G.moving = false; const was = b.u; b.u = clamp(b.u + b.dir * dt / BOARD.secs, 0, 1); if ((was < 0.3) !== (b.u < 0.3)) SFX.play('rung');
   const x = r.x - p.x, y = r.y - p.y, q = 1 - Math.exp(-dt * 14), k = b.dir;
   if (b.u > 0.55) turnTo(p, Math.cos(r.a), Math.sin(r.a), q); else turnTo(p, (x - y) * k, (x + y) * k, q); // olha para o carro, depois para a frente dele
