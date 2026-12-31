@@ -80,6 +80,17 @@ const NODES = {
   bico:    { verb: 'Recuperar bico do motor', secs: 2.0, r: 0.6, part: 1, hand: 1 },
 };
 
+// Brocas da furadeira, em ordem de nível. Cada uma sai na oficina e pede a anterior. speed = quantas vezes mais rápida que a de aço.
+const BITS = [
+  { id: '', n: 'Broca de aço', speed: 1, col: ['#f1f2f4', '#7c8292'] },
+  { id: 'broca2', n: 'Broca de silício', speed: 1.4, col: ['#c9f7e4', '#2f9c78'] },
+  { id: 'broca', n: 'Broca de titânio', speed: 2, col: ['#efeaff', '#7f6be0'] },
+  { id: 'broca4', n: 'Broca de hélio', speed: 2.8, col: ['#ffe3f1', '#e0488f'] },
+];
+// nível mínimo da broca para quebrar cada minério; o que não está aqui sai com a de aço
+const HARD = { titanio: 2, azul: 2, vidro: 2, cristal: 3, obsidiana: 3 };
+const hardOf = (k) => HARD[k] || 1;
+
 // A ordem é a sugerida pela missão, mas o jogador pode consertar em qualquer ordem.
 // cost = no Normal (js/game.js ajusta pela dificuldade); old = partidas começadas antes da versão 17, que mantêm o custo antigo.
 const SYSTEMS = [
@@ -97,7 +108,7 @@ const SYSTEMS = [
     fx: 'Separa o gelo em hidrogênio e oxigênio líquidos.' },
 ];
 
-// Ordem de liberação (lockOf, em base.js): item e Central desde o início; struct e mod pedem a Central; up e car pedem a oficina
+// Onde se fabrica (placeOf, em base.js): item e a primeira Central em qualquer lugar; struct e mod perto da base; up, car e o carro lunar na oficina
 const RECIPES = [
   { id: 'cilindro', kind: 'item', n: 'Cilindro de O₂', cost: { gelo: 2, ferro: 1 }, d: '+60 de oxigênio' },
   { id: 'bateria', kind: 'item', n: 'Bateria', cost: { silicio: 2 }, d: '+60 de energia' },
@@ -111,8 +122,10 @@ const RECIPES = [
   { id: 'abrigo', kind: 'struct', n: 'Abrigo', cost: { ferro: 8, titanio: 3, sucata: 2 }, d: 'Protege, aquece e permite dormir' },
   { id: 'baliza', kind: 'struct', n: 'Baliza', cost: { ferro: 1, sucata: 1 }, d: 'Ilumina à noite e aparece no radar' },
 
+  { id: 'broca2', kind: 'up', n: 'Broca de silício', cost: { silicio: 6, ferro: 4 }, d: 'Nível 2: quebra titânio, gelo azul e vidro lunar' },
+  { id: 'broca', kind: 'up', n: 'Broca de titânio', cost: { titanio: 3, ferro: 4 }, d: 'Nível 3: quebra cristal de hélio e obsidiana' },
+  { id: 'broca4', kind: 'up', n: 'Broca de hélio', cost: { cristal: 3, obsidiana: 1, titanio: 2 }, d: 'Nível 4: a mais rápida de todas' },
   { id: 'mochila', kind: 'up', n: 'Mochila reforçada', cost: { sucata: 6, ferro: 4 }, d: 'Carrega 44 materiais' },
-  { id: 'broca', kind: 'up', n: 'Broca de titânio', cost: { titanio: 3, ferro: 4 }, d: 'Minera duas vezes mais rápido' },
   { id: 'tanque', kind: 'up', n: 'Tanque duplo', cost: { titanio: 3, ferro: 4 }, d: 'Oxigênio máximo 160' },
   { id: 'ions', kind: 'up', n: 'Bateria de íons', cost: { silicio: 4, titanio: 3 }, d: 'Energia máxima 160' },
   { id: 'botas', kind: 'up', n: 'Botas propulsoras', cost: { titanio: 3, silicio: 3 }, d: 'Anda mais rápido e salta mais longe' },

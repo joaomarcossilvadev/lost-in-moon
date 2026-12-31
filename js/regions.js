@@ -71,7 +71,8 @@ function addRegionOres(nodes, seed, T) {
   return vents;
 }
 // onde achar um material que só existe em um lugar; norte = parte de cima da tela
-function rareTip(k) {
+function rareTip(k) { const b = bitFor(k); return whereIs(k) + (tooHard(k) ? ` Precisa da ${b.n}.` : ''); }
+function whereIs(k) {
   if (!ITEMS[k].reg) return `${ITEMS[k].n}: raro, só nas cavernas. A entrada é o arco rosa no radar.`;
   const r = REGIONS[ITEMS[k].reg], m = regionMid(ITEMS[k].reg), dx = m.x - MID, dy = m.y - MID, i = Math.round(Math.atan2(dx + dy, dx - dy) / (Math.PI / 4));
   return `${ITEMS[k].n}: ${r.n}, ${['a leste', 'a sudeste', 'ao sul', 'a sudoeste', 'a oeste', 'a noroeste', 'ao norte', 'a nordeste'][(i + 8) % 8]} da nave.`;

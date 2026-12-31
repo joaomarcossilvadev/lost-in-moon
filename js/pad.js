@@ -28,7 +28,7 @@ const Pad = {
   },
   help() {
     const n = PAD_NAMES[this.kind], row = (a, b) => `<dt>${a}</dt><dd>${b}</dd>`;
-    return `<dl class="keys">${row('Alavanca esquerda', 'Andar e dirigir')}${row(n.X, 'Interagir (segure para minerar)')}${row(n.A, 'Saltar. No carro com broca, segure para minerar')}${row(n.L, 'Consertar o traje (segure)')}${row(n.Y, 'Fabricar (inclui o carro lunar)')}${row(n.R, 'Rádio')}${row(n.V, 'Mapa')}${row('Direcional', 'Usar suprimentos')}${row('Alavanca direita', 'Aproximar e afastar. Aperte para acender sinalizador')}</dl>`;
+    return `<dl class="keys">${row('Alavanca esquerda', 'Andar e dirigir')}${row(n.X, 'Interagir (segure para minerar)')}${row(n.A, 'Saltar. No carro com broca, segure para minerar')}${row(n.L, 'Consertar o traje (segure)')}${row(n.Y, 'Fabricar')}${row(n.R, 'Rádio')}${row(n.V, 'Mapa')}${row('Direcional', 'Usar suprimentos')}${row('Alavanca direita', 'Aproximar e afastar. Aperte para acender sinalizador')}</dl>`;
   },
   set(on) {
     if (this.on === on) return; if (on) Touch.set(false); this.on = on; document.body.classList.toggle('pad', on); if (!on) this.release(); UI.retext();
@@ -57,7 +57,7 @@ const Pad = {
     for (const [i, c] of PAD_HOLD) { const v = held(i); if (v) G.keys.add(c); else if (this.held[i]) G.keys.delete(c); this.held[i] = v; }
     [12, 15, 13, 14].forEach((b, i) => { if (hit(b)) useItem(QUICK[i]); }); if (hit(11)) useItem('fogo');
     if (hit(1)) G.place = null; else if (hit(0)) { if (G.place) confirmPlace(); else hop(); } else if (hit(2)) pressInteract();
-    else if (hit(3)) { G.place = null; UI.open('craft'); } else if (hit(5)) openRadio(); else if (hit(9)) { if (G.place) G.place = null; else UI.open('pause'); } else if (hit(8)) openMap();
+    else if (hit(3)) UI.open('craft'); else if (hit(5)) openRadio(); else if (hit(9)) { if (G.place) G.place = null; else UI.open('pause'); } else if (hit(8)) openMap();
   },
 
   // ---------- painéis ----------

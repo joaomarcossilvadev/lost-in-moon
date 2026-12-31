@@ -88,7 +88,7 @@ function drawAstroArt(g, o) {
   }
   // furadeira
   if (D > 0.3) add(Z(18, 0) + (fy < 0 ? -6 : 6), () => {
-    const j = Math.sin(t * 75) * 0.9, bit = up.broca ? ['#efeaff', '#7f6be0'] : ['#f1f2f4', '#7c8292'], p0 = P(8, 0, hu + 10), p1 = P(21 + j, 0, hu + 2), p2 = P(26 + j, 0, hu - 2), p3 = P(37 + j, 0, hu - 11);
+    const j = Math.sin(t * 75) * 0.9, bit = (up.broca4 ? BITS[3] : up.broca ? BITS[2] : up.broca2 ? BITS[1] : BITS[0]).col, p0 = P(8, 0, hu + 10), p1 = P(21 + j, 0, hu + 2), p2 = P(26 + j, 0, hu - 2), p3 = P(37 + j, 0, hu - 11);
     line(g, [p0, p1], '#23262f', 9.5); line(g, [p0, p1], '#5b6171', 7.6); line(g, [[p0[0] - 1, p0[1] - 1.4], [p1[0] - 1, p1[1] - 1.4]], '#f2c14e', 3); line(g, [p1, p2], '#9aa0ae', 6);
     const dx = p3[0] - p2[0], dy = p3[1] - p2[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l; poly(g, [[p2[0] + nx * 3, p2[1] + ny * 3], [p2[0] - nx * 3, p2[1] - ny * 3], p3], bit[0]);
     for (let i = 0; i < 4; i++) { const k = (i + (t * 9) % 1) / 4, w = 3 * (1 - k); line(g, [[p2[0] + dx * k + nx * w, p2[1] + dy * k + ny * w], [p2[0] + dx * (k + 0.1) - nx * w, p2[1] + dy * (k + 0.1) - ny * w]], bit[1], 1.1); }

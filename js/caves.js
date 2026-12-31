@@ -145,7 +145,7 @@ function hintCave() {
 function caveGoal() {
   if (inRuin()) return ruinGoal();
   const n = G.W.nodes.filter((q) => q.type === 'cristal' && isUp(q)).length, left = n > 1 ? `Restam ${n} cristais de hélio.` : n ? 'Resta 1 cristal de hélio.' : 'Você já pegou todos os cristais.';
-  return `<small>Caverna ${G.S.cave + 1} de ${RUIN}</small><b>${CAVES[G.S.cave].n}</b><p>${left} O ar acaba mais rápido aqui. Para sair, siga a seta branca no radar.</p>`;
+  return `<small>Caverna ${G.S.cave + 1} de ${RUIN}</small><b>${CAVES[G.S.cave].n}</b><p>${left}${n && tooHard('cristal') ? ` Precisa da ${bitFor('cristal').n}.` : ''} O ar acaba mais rápido aqui. Para sair, siga a seta branca no radar.</p>`;
 }
 function landRock(m) {
   const S = G.S, p = S.p, d = dist(m.x, m.y, p.x, p.y); SFX.play('land'); SFX.play('bump'); G.cam.shake = Math.max(G.cam.shake, clamp(7 - d, 1, 6));
