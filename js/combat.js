@@ -130,16 +130,27 @@ function gunHint() { // apertou sem poder atirar: diz o motivo
 }
 const wallAt = (x, y) => inCave() && G.W.terrain.sd(x, y) > -0.1;
 const clearShot = (o) => { if (!inCave()) return true; const p = G.S.p, n = Math.ceil(dist(o.x, o.y, p.x, p.y) / 0.35); for (let i = 1; i < n; i++) if (wallAt(lerp(p.x, o.x, i / n), lerp(p.y, o.y, i / n))) return false; return true; };
-// ponto do mundo embaixo do mouse
-function mouseAt() { const X = (G.mx - View.ox) / G.cam.z, Y = (G.my - View.oy) / G.cam.z + 14; return { x: (X / TW + Y / TH) / 2, y: (Y / TH - X / TW) / 2 }; }
-// com o mouse, mira no cursor e gruda no alien mais perto da linha do tiro; no teclado, no controle e no toque, escolhe o alvo sozinho
+// Com o mouse, o raio é a linha reta que se vê na tela, da pistola até o cursor. Tudo é medido em pixels do mundo, na altura
+// da pistola: assim o relevo não desvia a mira, e acerta quem o raio atravessa. Sem ninguém na frente, ele termina no cursor.
+const GUN_H = 36, BODY = { corredor: 25, cuspidor: 25, cascudo: 36 };
+function mouseShot() {
+  const p = G.S.p, T = G.W.terrain, up = (o, h) => [isoX(o.x, o.y), isoY(o.x, o.y, T.h(o.x, o.y)) - h], C = up(p, GUN_H + p.z * 30);
+  let vx = (G.mx - View.ox) / G.cam.z - C[0], vy = (G.my - View.oy) / G.cam.z - C[1], l = Math.hypot(vx, vy); if (l < 6) { vx = p.fx * 2; vy = p.fy; l = Math.hypot(vx, vy); } vx /= l; vy /= l; const tip = 34 / Math.hypot(vx, vy * 2) + 10, far = Math.max(l, tip); // tip = logo depois da ponta da pistola
+  let wx = vx / TW + vy / TH, wy = vy / TH - vx / TW; const w = Math.hypot(wx, wy), K = 2 / w; wx /= w; wy /= w; // direção no chão, e quantos pixels ela anda por tile
+  let best = null, bd = GUN.range, at = 0;
+  for (const q of gunTargets()) {
+    const D = dist(q.o.x, q.o.y, p.x, p.y); if (D > bd) continue; const m = up(q.o, q.h), dx = m[0] - C[0], dy = m[1] - C[1], t = dx * vx + dy * vy; if (t < 0 && D > 0.9) continue;
+    if (Math.abs(dx * vy - dy * vx) < (BODY[q.o.k] || 26) && clearShot(q.o)) { best = q; bd = D; at = Math.max(tip, t); }
+  }
+  let r = best ? at / K : 0; if (!best) { const end = Math.min(GUN.range, far / K); while (r < end && !wallAt(p.x + wx * r, p.y + wy * r)) r = Math.min(end, r + 0.2); at = Math.max(tip, r * K); }
+  return { q: best, x: best ? best.o.x : p.x + wx * r, y: best ? best.o.y : p.y + wy * r, h: GUN_H, fx: vx, fy: vy * 2, wx, wy, end: [C[0] + vx * at, C[1] + vy * at] };
+}
+// no teclado, no controle e no toque, escolhe o alvo sozinho
 function gunAim() {
-  const p = G.S.p, [wx, wy] = facing(), T = gunTargets(); let best = null, bs = 1e9, dir = [wx, wy];
-  if (G.fire) { const m = mouseAt(), l = dist(m.x, m.y, p.x, p.y) || 0.01; dir = [(m.x - p.x) / l, (m.y - p.y) / l]; }
-  for (const q of T) {
+  if (G.fire) return mouseShot(); const p = G.S.p, dir = facing(); let best = null, bs = 1e9;
+  for (const q of gunTargets()) {
     const dx = q.o.x - p.x, dy = q.o.y - p.y, D = Math.hypot(dx, dy) || 0.01, cos = (dx * dir[0] + dy * dir[1]) / D; if (D > GUN.range) continue;
-    if (G.fire) { const off = cos > 0 ? Math.abs(dx * dir[1] - dy * dir[0]) : 9; if (off > 0.75) continue; if (D < bs && clearShot(q.o)) { bs = D; best = q; } }
-    else { if (q.calm) continue; const s = D + (1 - cos) * 1.6; if (s < bs && clearShot(q.o)) { bs = s; best = q; } }
+    if (q.calm) continue; const s = D + (1 - cos) * 1.6; if (s < bs && clearShot(q.o)) { bs = s; best = q; }
   }
   if (best) return { q: best, x: best.o.x, y: best.o.y, h: best.h };
   let r = 0.4; while (r < GUN.range && !wallAt(p.x + dir[0] * r, p.y + dir[1] * r)) r += 0.3; return { q: null, x: p.x + dir[0] * r, y: p.y + dir[1] * r, h: 24 };
@@ -149,9 +160,10 @@ function stepGun(dt) {
   for (const b of g.beams) b.t += dt; g.beams = g.beams.filter((b) => b.t < 0.13); g.cd -= dt; g.rest += dt;
   if (g.lock || g.rest > GUN.rest) g.heat = Math.max(0, g.heat - GUN.cool * dt); if (g.lock && g.heat <= 0) { g.lock = false; SFX.play('rung'); }
   if (!gunHeld() || !gunReady()) return;
-  const a = gunAim(), dx = a.x - p.x, dy = a.y - p.y, sx = dx - dy, sy = dx + dy, l = Math.hypot(sx, sy) || 1, L = Math.hypot(dx, dy) || 1; p.fx = sx / l; p.fy = sy / l; G.gunT = GUN.show; // de frente para o alvo, mesmo andando para trás
+  const a = gunAim(), dx = a.x - p.x, dy = a.y - p.y, sx = a.fx ?? dx - dy, sy = a.fy ?? dx + dy, l = Math.hypot(sx, sy) || 1, L = Math.hypot(dx, dy) || 1; p.fx = sx / l; p.fy = sy / l; G.gunT = GUN.show; // de frente para o alvo, mesmo andando para trás
+  const ray = { x: a.x, y: a.y, h: a.h, end: a.end, fx: p.fx, fy: p.fy, px: p.x, py: p.y, z: p.z }, now = g.beams[g.beams.length - 1]; if (now) Object.assign(now, ray); // o raio aceso acompanha a mira e o jogador
   if (g.lock || g.cd > 0) return; g.cd = GUN.gap; g.rest = 0; g.heat += GUN.heat; S.stats.shots = (S.stats.shots || 0) + 1; SFX.play('laser');
-  g.beams.push({ x: a.x, y: a.y, h: a.h, hit: !!a.q, fx: p.fx, fy: p.fy, px: p.x, py: p.y, z: p.z, t: 0 }); if (a.q) a.q.hit(dx / L, dy / L); else burst(a.x, a.y, 4, { cols: SPARK, kind: 'spark', h: 0.3, spd: 1.6, up: 1.2, r: 1.2, life: 0.35 });
+  g.beams.push({ ...ray, hit: !!a.q, t: 0 }); if (a.q) a.q.hit(a.wx ?? dx / L, a.wy ?? dy / L); else burst(a.x, a.y, 4, { cols: SPARK, kind: 'spark', h: a.end ? 1.2 : 0.3, spd: 1.6, up: 1.2, r: 1.2, life: 0.35 });
   if (g.heat >= 1) { g.heat = 1; g.lock = true; SFX.play('hot'); if (!S.tips.quente) { S.tips.quente = 1; UI.toast('A pistola esquentou. Espere a barra esvaziar, ou atire em rajadas curtas.'); } }
 }
 
@@ -203,7 +215,7 @@ function packGlow(ctx, at, seen, night) {
   }
   const g = G.gun; if (!g) return;
   for (const b of g.beams) {
-    const q = 1 - b.t / 0.13, a = at({ x: b.px, y: b.py }), m = [a[0] + b.fx * 34, a[1] + b.fy * 17 - 36 - b.z * 30], e = at(b), E = [e[0], e[1] - b.h];
+    const q = 1 - b.t / 0.13, a = at({ x: b.px, y: b.py }), m = [a[0] + b.fx * 34, a[1] + b.fy * 17 - 36 - b.z * 30], e = at(b), E = b.end || [e[0], e[1] - b.h];
     line(ctx, [m, E], `rgba(255,60,80,${0.35 * q})`, 11 * q + 2); line(ctx, [m, E], `rgba(255,120,130,${0.9 * q})`, 4.5 * q + 0.6); line(ctx, [m, E], `rgba(255,240,235,${q})`, 1.8); FX.glow(ctx, m[0], m[1], 24, LASER, 0.9 * q); FX.glow(ctx, E[0], E[1], b.hit ? 46 : 26, LASER, 0.95 * q);
   }
 }

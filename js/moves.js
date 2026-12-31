@@ -100,7 +100,7 @@ function stepFuel(dt, move) {
   if (f.ph === 'walk') { if (stepTo(f, dt)) { f.ph = 'go'; f.t = 0; } return; }
   G.moving = false; const x = r.x - p.x, y = r.y - p.y; turnTo(p, x - y || 0.1, (x + y) * (x + y < 0 ? 0.35 : 1), 1 - Math.exp(-dt * 14)); // de costas para a tela, gira um pouco para a bateria aparecer
   if (!f.put && f.t >= BOARD.plug) { // só aqui a bateria sai da mochila
-    f.put = true; inv.bateria--; r.fuel = (r.fuel || 0) + BOARD.amount; SFX.play('use'); floatTxt(`+${BOARD.amount} carga`, '#f2c14e', r.x, r.y);
+    f.put = true; inv.bateria--; r.fuel = (r.fuel || 0) + BOARD.amount; SFX.play('place'); floatTxt(`+${BOARD.amount} carga`, '#f2c14e', r.x, r.y);
     const X = lerp(p.x, r.x, 0.6), Y = lerp(p.y, r.y, 0.6); burst(X, Y, 14, { cols: ['#fff6c9', '#f2c14e', '#9fd4ff'], kind: 'spark', h: 0.7, spd: 2, up: 1.6, r: 1.2, life: 0.45 }); flash(X, Y, 70, 0.4, '#f2c14e');
   }
   if (f.t >= BOARD.fuelSecs) G.fuel = null;

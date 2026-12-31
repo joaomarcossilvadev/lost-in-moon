@@ -39,7 +39,8 @@ function lookAtMouse(p, dt) {
 // ---------- botões ----------
 function mouseDown(e) {
   if (Touch.on || (e.button !== 0 && e.button !== 2)) return; SFX.start(); G.mx = e.clientX; G.my = e.clientY; if (G.mode !== 'play' || G.panel) return; G.mouseOn = true; G.mouseT = G.t;
-  if (G.place) { G.target = findTarget(); if (G.target && G.target.kind !== 'cave') G.target = null; pressInteract(); return; } // com uma construção na mão, qualquer botão a põe no chão
+  if (G.place && e.button === 0) { UI.toast('Use o botão direito para construir.'); return; } // o esquerdo só atira
+  if (G.place) { G.target = findTarget(); if (G.target && G.target.kind !== 'cave') G.target = null; pressInteract(); return; }
   if (e.button === 2) { G.mouse = true; if (!G.S.riding && !G.cut && !boarding()) G.target = findTarget(); if (!G.S.riding) pressInteract(); return; }
   if (G.S.up.laser) { G.fire = true; gunHint(); return; }
   if (!G.S.tips.botao && !G.S.riding) { G.S.tips.botao = 1; UI.toast('Use o botão direito para extrair, interagir e construir. O esquerdo atira, quando você tiver a pistola.'); }

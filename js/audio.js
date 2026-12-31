@@ -55,12 +55,14 @@ const SFX = {
       case 'step': { let i = (Math.random() * 7) | 0; if (i >= this.lastStep) i++; this.lastStep = i; if (!this.clip('passos', 0.95, i * 0.45, 0.4, 0.95 + Math.random() * 0.1)) this.hiss(260, 0.09, 0.16); break; } // nunca a mesma pisada duas vezes seguidas
       case 'rustle': this.hiss(1800 + Math.random() * 1800, 0.13, 0.55); this.tone(1100 + Math.random() * 900, 620, 0.08, 0.13, 'triangle', 0.02); break;
       case 'jet': this.hiss(1700, 0.13, 0.05); break;
-      case 'hop': this.hiss(900, 0.25, 0.08); break;
+      case 'hop': if (!this.clip('pulo', 0.7, 0, 0, 0.96 + Math.random() * 0.08)) { this.hiss(900, 0.25, 0.14); this.tone(170, 330, 0.16, 0.1); } break;
+      case 'board': if (!this.clip('entrar', 0.8)) { this.hiss(420, 0.16, 0.5); this.tone(120, 60, 0.18, 0.25, 'triangle'); this.tone(320, 520, 0.22, 0.07, 'triangle', 0.18); } break;
+      case 'place': if (!this.clip('colocar', 0.8)) { this.hiss(320, 0.2, 0.6); this.tone(105, 48, 0.22, 0.32, 'triangle'); } break;
       case 'crack': this.hiss(260, 1.1, 0.8); this.tone(70, 26, 0.9, 0.4, 'triangle'); this.hiss(1800, 0.18, 0.2); break;
       case 'mark': [98, 147, 196, 294, 392].forEach((f, i) => this.tone(f, f * 1.01, 2.4, 0.1, 'sine', i * 0.12)); this.hiss(500, 1.6, 0.2); break;
       case 'crawl': for (let i = 0; i < 7; i++) this.tone(1500 + Math.random() * 900, 500, 0.035, 0.13, 'square', i * 0.06 + Math.random() * 0.02); break;
       case 'stalk': for (const d of [0, 0.16, 0.5, 0.62]) this.tone(330 + Math.random() * 60, 150, 0.09, 0.2, 'triangle', d); this.hiss(700, 0.8, 0.1); break;
-      case 'laser': this.tone(1850 + Math.random() * 160, 340, 0.13, 0.11, 'sawtooth'); this.tone(2900, 900, 0.07, 0.05, 'square'); this.hiss(5200, 0.06, 0.12); break;
+      case 'laser': if (this.clip('laser', 0.5, 0, 0, 0.96 + Math.random() * 0.08)) break; this.tone(1850 + Math.random() * 160, 340, 0.13, 0.11, 'sawtooth'); this.tone(2900, 900, 0.07, 0.05, 'square'); this.hiss(5200, 0.06, 0.12); break;
       case 'hot': this.hiss(5200, 0.9, 0.3); this.tone(520, 140, 0.4, 0.1, 'square'); break;
       case 'spit': this.hiss(1500, 0.22, 0.4); this.tone(420, 130, 0.2, 0.16, 'triangle'); break;
       case 'splat': this.hiss(850, 0.28, 0.5); this.tone(190, 55, 0.22, 0.2, 'triangle'); break;

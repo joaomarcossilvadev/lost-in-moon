@@ -41,7 +41,7 @@ Jogo de sobrevivência isométrico em 2D. Você é um astronauta preso na Lua: j
 | Consertar o traje | R (segure) | LB | Consertar |
 | Pôr bateria no carro | R, junto dele | LB | Pôr bateria |
 | Fabricar | C | Y | Fabricar |
-| Pôr uma construção no chão | O mouse guia; clique ou E confirma, Esc cancela | X confirma, B cancela | Ação confirma, Cancelar desiste |
+| Pôr uma construção no chão | O mouse guia; botão direito ou E confirma, Esc cancela | X confirma, B cancela | Ação confirma, Cancelar desiste |
 | Usar suprimentos | 1 a 4 | Direcional | Tocar no item |
 | Acender sinalizador | 5 | Apertar a alavanca direita | Tocar no item |
 | Rádio | T | RB | Rádio |
