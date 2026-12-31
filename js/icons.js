@@ -8,6 +8,7 @@ const ICONS = {
   dusk: '<path d="M2 18h20M6 14a6 6 0 0 1 12 0M12 3v3M4 8l2 1.6M20 8l-2 1.6"/>',
   arch: '<path d="M4 20v-8a8 8 0 0 1 16 0v8h-4.5v-7a3.5 3.5 0 0 0-7 0v7z"/>',
   gem: '<path d="M12 3l8 9-8 9-8-9z"/>', ring: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/>', hex: '<path d="M7 3.6h10l5 8.4-5 8.4H7L2 12z"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 6.8V12l3.6 2.2"/>',
   dot: '<circle cx="12" cy="12" r="4.5" fill="currentColor"/><circle cx="12" cy="12" r="9"/>',
   arrow: '<path d="M3 12h16M12.5 5.5 19 12l-6.5 6.5"/>',
   radio: '<path d="M12 11v10M8 21h8M8.5 14.5a5 5 0 1 1 7 0M5.5 17.5a9.2 9.2 0 1 1 13 0"/>',

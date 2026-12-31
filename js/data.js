@@ -123,7 +123,7 @@ const RECIPES = [
   { id: 'abrigo', kind: 'struct', n: 'Abrigo', cost: { ferro: 8, titanio: 3, sucata: 2 }, d: 'Protege, aquece e permite dormir' },
   { id: 'baliza', kind: 'struct', n: 'Baliza', cost: { ferro: 1, sucata: 1 }, d: 'Ilumina à noite e aparece no radar' },
 
-  { id: 'laser', kind: 'up', n: 'Pistola a laser', cost: { ferro: 6, sucata: 5 }, d: 'Derrota aliens. Segure F para atirar' },
+  { id: 'laser', kind: 'up', n: 'Pistola a laser', cost: { ferro: 6, sucata: 5 }, d: 'Derrota aliens e derruba drones' },
   { id: 'broca1', kind: 'up', n: 'Broca de ferro', cost: { ferro: 6, sucata: 2 }, d: 'Nível 2: quebra silício' },
   { id: 'broca2', kind: 'up', n: 'Broca de silício', cost: { silicio: 6, ferro: 4 }, d: 'Nível 3: quebra titânio, gelo azul e vidro lunar' },
   { id: 'broca', kind: 'up', n: 'Broca de titânio', cost: { titanio: 3, ferro: 4 }, d: 'Nível 4: quebra cristal de hélio e obsidiana' },

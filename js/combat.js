@@ -27,7 +27,7 @@ const newAlien = (k, id, x, y) => ({ alien: 1, k, id, x, y, s: 'rise', t: 0, z: 
 function bandSpot(a0) {
   const p = G.S.p; for (let i = 0; i < 24; i++) {
     const a = a0 + (Math.random() - 0.5) * (0.9 + i * 0.25), r = lerp(...BAND.ring, Math.random()), x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r;
-    if (dist(x, y, MID, MID) < PLAY_R - 1 && !stalkShy(x, y) && crackFree(x, y, 0.7) && G.W.nodes.every((n) => !isUp(n) || dist(n.x, n.y, x, y) > n.r + 0.6) && G.S.structs.every((s) => dist(s.x, s.y, x, y) > STRUCTS[s.id].r + 0.8)) return [x, y];
+    if (dist(x, y, MID, MID) < PLAY_R - 1 && !stalkShy(x, y) && crackFree(x, y, 0.7) && G.W.nodes.every((n) => !isUp(n) || dist(n.x, n.y, x, y) > n.r + 0.6) && blocks().every((s) => dist(s.x, s.y, x, y) > STRUCTS[s.id].r + 0.8)) return [x, y];
   }
   return null;
 }
@@ -35,7 +35,7 @@ function callBand(B) {
   const a = Math.random() * TAU, n = bandSize(); let got = 0;
   for (let i = 0; i < n; i++) { const q = bandSpot(a); if (!q) continue; B.list.push(newAlien(bandKind(B.list), B.id++, ...q)); got++; }
   if (!got) return false; SFX.play('dig'); SFX.play('screech'); B.warn = 4; const S = G.S;
-  if (!S.tips.bando) { S.tips.bando = 1; UI.toast(S.up.laser ? 'Aliens! Segure F para atirar.' : 'Um alien! Corra para a luz da nave ou da base. Na oficina dá para fazer uma pistola a laser.'); }
+  if (!S.tips.bando) { S.tips.bando = 1; UI.toast(S.up.laser ? `Aliens! ${fireTip()}` : 'Um alien! Corra para a luz da nave ou da base. Na oficina dá para fazer uma pistola a laser.'); }
   return true;
 }
 function alienSet(c, s) { c.s = s; c.t = 0; }
@@ -100,7 +100,7 @@ function stepPack(dt) {
   B.list = B.list.filter((c) => !c.gone); stepShots(B, dt);
 }
 const bandList = () => (G.pack && G.pack.S === G.S && !inCave() ? G.pack.list.filter((c) => c.z > 0.02) : []);
-const packAlert = () => (!(G.pack && G.pack.warn > 0) || !bandList().length ? '' : G.S.up.laser ? 'Aliens por perto|Segure F para atirar. Salte para escapar dos golpes.' : 'Alien por perto|Corra para a luz da nave ou da base. A pistola a laser sai na oficina.');
+const packAlert = () => (!(G.pack && G.pack.warn > 0) || !bandList().length ? '' : G.S.up.laser ? `Aliens por perto|${fireTip()} Salte para escapar dos golpes.` : 'Alien por perto|Corra para a luz da nave ou da base. A pistola a laser sai na oficina.');
 
 // ---------- dano nos aliens ----------
 const goo = (x, y, n, cols) => burst(x, y, n, { cols, kind: 'spark', h: 0.6, spd: 2.4, up: 1.7, r: 1.7, life: 0.6 });

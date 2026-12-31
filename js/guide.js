@@ -13,7 +13,7 @@ const tutMiss = () => Object.keys(SYSTEMS[0].cost).find((k) => !tutHas(k));
 // Cada passo pede uma coisa só. O que não faz falta no primeiro conserto (saltar, guardar, fabricar) virou dica, na hora em que serve.
 const TUT = [
   { id: 'andar', n: 'Siga a seta laranja', d: 'Ande com <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> até os destroços.', ok: (S) => { if (S.sys.vida || owned('sucata')) return true; const n = nearNode('sucata'); return S.stats.dist > 1 && (!n || dist(n.x, n.y, S.p.x, S.p.y) < n.r + 0.95); }, at: () => nearNode('sucata') },
-  { id: 'sucata', n: 'Recolha sucata', d: 'Segure <kbd>E</kbd> perto dos destroços. Depois vá aos próximos.', bar: 'sucata', ok: (S) => S.sys.vida || tutHas('sucata'), at: () => nearNode('sucata') },
+  { id: 'sucata', n: 'Recolha sucata', d: () => `Segure <kbd>E</kbd>${rightTip()} perto dos destroços. Depois vá aos próximos.`, bar: 'sucata', ok: (S) => S.sys.vida || tutHas('sucata'), at: () => nearNode('sucata') },
   { id: 'ferro', n: 'Quebre rochas para achar ferro', d: 'Segure <kbd>E</kbd> perto de uma rocha cinza. A maioria tem ferro dentro.', bar: 'ferro', ok: (S) => S.sys.vida || tutHas('ferro'), at: () => nearNode('pedra') },
   { id: 'filtro', n: 'Busque a peça que caiu', d: 'É o filtro de CO₂. No radar, as peças da nave são os sinais laranja.', bar: 'filtro', ok: (S) => S.sys.vida || tutHas('filtro'), at: () => nearNode('filtro') },
   { id: 'voltar', n: 'Leve tudo para a nave', d: 'Perto dela, o seu oxigênio enche.', ok: (S) => S.sys.vida || inShip(), at: () => SHIP_AT },
@@ -93,7 +93,7 @@ const GUIDE = [
   ['kit', 'Alertas', 'Meteoros caem nos círculos vermelhos. Na tempestade solar, entre na nave ou num abrigo. No terremoto, saia de cima das linhas vermelhas.'],
   ['mochila', 'Traje', 'Pancadas e o tempo causam defeitos. Segure R para consertar com 1 sucata, ou de graça na nave, no abrigo ou na oficina.'],
   ['abrigo', 'Construções', 'Painel solar e gerador recarregam o traje. A estufa cultiva plantas. O abrigo protege de tudo e permite dormir. Limpe a poeira dos painéis.'],
-  ['central', 'Base', 'Suprimentos e a primeira Central saem em qualquer lugar. Estruturas só aparecem em Fabricar perto da base, e dá para levá-las até o lugar. Brocas, pistola, melhorias e o carro, só ao lado da oficina.'],
+  ['central', 'Base', 'Suprimentos e a primeira Central saem em qualquer lugar. Estruturas só aparecem em Fabricar perto da base, e dá para levá-las até o lugar. Brocas, pistola, melhorias e o carro, só ao lado da oficina. Tudo leva um tempo: itens e melhorias entram em uma fila de até cinco, e as construções sobem no lugar escolhido.'],
   ['broca', 'Brocas', 'A de aço quebra rocha e gelo. A de ferro, silício. A de silício, titânio, gelo azul e vidro lunar. A de titânio, cristal de hélio e obsidiana. A de hélio é a mais rápida. A broca do carro usa o mesmo nível.'],
   ['p_limao', 'Plantio', 'Cápsulas amarelas no radar guardam sementes. Na estufa, cada planta rende algo diferente e devolve a semente na colheita. Regar gasta gelo.'],
   ['rover', 'Carro lunar', 'Aponte para onde quer ir: ele gira, desvia de pedras grandes e contorna obstáculos. Solte para frear. Recarrega perto da nave ou de painéis solares, ou com uma bateria: chegue perto e aperte R. Depressa, salta fendas.'],
@@ -101,7 +101,7 @@ const GUIDE = [
   ['cristal', 'Cavernas', 'São os sinais rosa no radar. Só lá existem silício, titânio e cristal de hélio, e os dois últimos são raros. O ar acaba mais rápido e tremores derrubam pedras.'],
   ['fogo', 'Criaturas', 'Nas cavernas, o rastejador é cego e segue o barulho, sobretudo o da furadeira. Fique parado, saia da frente do bote ou acenda um sinalizador. O enxame de luz é manso e mostra os cristais.'],
   ['bando', 'Aliens', 'Saem do chão em bandos. O corredor morde de perto. O cuspidor atira ácido de longe. O cascudo investe em linha reta: desvie e atire enquanto ele está tonto. A luz da nave e da base os barra, e saltar escapa dos golpes.'],
-  ['laser', 'Pistola a laser', 'Feita na oficina. Segure F, ou o botão direito do mouse para mirar. Ela esquenta: atire em rajadas curtas. Também derrota espreitadores e rastejadores, e derruba drones.'],
+  ['laser', 'Pistola a laser', 'Feita na oficina. Segure o botão esquerdo do mouse para mirar e atirar, ou F para a mira escolher o alvo. Ela esquenta: atire em rajadas curtas. Também derrota espreitadores e rastejadores, e derruba drones.'],
   ['espreita', 'Espreitadores', 'Saem do chão à noite e chegam pelas costas. A lanterna os segura: vire-se e mantenha a luz neles até fugirem. Não entram na luz da nave, do abrigo ou da baliza.'],
   ['farol', 'Sinal estranho', 'Aparece à noite, a partir do segundo dia. Siga os anéis verdes no radar e toque nas pedras, uma de cada vez. Depois da quarta, uma passagem se abre: é o hexágono verde.'],
   ['modnav', 'Rádio', 'Com a energia da nave funcionando, chegam pedidos com prazo e recompensa. Aperte T para ouvir. Falhar não tem castigo.'],
