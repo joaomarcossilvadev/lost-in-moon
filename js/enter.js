@@ -13,7 +13,7 @@ const wantsMove = () => { const [x, y] = steerIn(); return !!(x || y); };
 function cutSpot(c) { const a = c.ship ? SHIP_DOOR : HUT_DOOR, r = (c.ship ? 1.55 : STRUCTS.abrigo.r) + 0.27; return [c.o.x + Math.cos(a) * r, c.o.y + Math.sin(a) * r]; }
 function refuge() { return inShip() ? SHIP_AT : nearStruct('abrigo', 2.7); }
 function startCut(o, sleep) {
-  if (G.cut) return; if (G.S.riding) leaveRover(true);
+  if (G.cut) return; G.brd = G.fuel = null; if (G.S.riding) leaveRover(true);
   G.cut = { o, ship: o === SHIP_AT, ph: 'walk', u: 0, dir: 1, sleep: !!sleep, t: 0, wait: 0, stuck: 0, dark: 0 };
   G.keys.clear(); G.mouse = false; G.drilling = false; SFX.drill(false); G.target = null; G.prog = 0;
 }
@@ -22,7 +22,7 @@ function endCut() { G.cut = null; G.auto = null; G.idleT = 0; }
 // Num alerta, parado perto da nave ou do abrigo, ele entra sozinho. Quem sair no meio do alerta só volta com E.
 function autoShelter(dt) {
   if (!G.event) G.stayOut = false;
-  const ok = needShelter() && !G.stayOut && !G.cut && !G.S.riding && !G.place && !G.drilling && !G.mouse && !G.keys.size && !G.stick && G.S.p.z <= 0 && !inCave(), o = ok && refuge();
+  const ok = needShelter() && !G.stayOut && !G.cut && !boarding() && !G.S.riding && !G.place && !G.drilling && !G.mouse && !G.keys.size && !G.stick && G.S.p.z <= 0 && !inCave(), o = ok && refuge();
   if (!o) { G.idleT = 0; return; } G.idleT = (G.idleT || 0) + dt; if (G.idleT > CUT.idle) startCut(o);
 }
 
@@ -44,13 +44,14 @@ function stepCut(dt) {
   p.x = fx; p.y = fy; G.moving = false;
   if (c.u >= 1 && c.dir > 0) return stepInside(c, dt, move);
   if (move && !c.sleep && c.dir > 0 && c.u < 0.72) { c.dir = -1; c.launch = 0; G.stayOut = true; }
-  const was = c.u; c.u = clamp(c.u + c.dir * dt / (c.ship ? CUT.ship : CUT.abrigo), 0, 1);
+  const was = c.u, from = cutPose(); c.u = clamp(c.u + c.dir * dt / (c.ship ? CUT.ship : CUT.abrigo), 0, 1);
+  const to = cutPose(), gone = Math.hypot(to.x - from.x, (to.y - from.y) * 2) / TILE_PX, pace = () => { G.moving = true; G.pace = 0.2; G.stepF = 1; G.stepS = 0; G.walk += gone * gaitOf(0.2).rate; };
   const cross = (k) => (was < k) !== (c.u < k), q = Math.min(1, dt * 12); p.fx = lerp(p.fx, 0, q);
   if (c.ship) {
-    if (c.u < 0.14) { G.moving = true; G.walk += dt * 9; p.fy = lerp(p.fy, c.dir > 0 ? -1 : 1, q); } else p.fy = lerp(p.fy, c.u > 0.8 && c.dir < 0 ? 1 : -1, q);
+    if (c.u < 0.14) { pace(); p.fy = lerp(p.fy, c.dir > 0 ? -1 : 1, q); } else p.fy = lerp(p.fy, c.u > 0.8 && c.dir < 0 ? 1 : -1, q);
     if (c.u >= 0.14 && c.u < 0.72) { const n = Math.floor(G.walk / Math.PI); G.walk += dt * 9.5; if (Math.floor(G.walk / Math.PI) !== n) SFX.play('rung'); }
     if (cross(0.6)) SFX.play('door');
-  } else { if (c.u < 0.85) { G.moving = true; G.walk += dt * 9; } p.fy = lerp(p.fy, c.dir > 0 ? -1 : 1, q); if (cross(0.5)) SFX.play('door'); }
+  } else { if (c.u < 0.85) pace(); p.fy = lerp(p.fy, c.dir > 0 ? -1 : 1, q); if (cross(0.5)) SFX.play('door'); }
   if (c.dir > 0 && c.u >= 1) { c.wait = 0; SFX.play('door'); }
   if (c.dir < 0 && c.u <= 0) { p.fx = 0; p.fy = 1; endCut(); }
 }

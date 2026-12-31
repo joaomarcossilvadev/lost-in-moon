@@ -5,10 +5,11 @@
 
 // n = nome, d = [distância mínima, máxima da nave], rooms = salões, ore = lugares sorteados para cada tipo,
 // keep = quantos deles valem mesmo; o resto vira rocha comum (assim nada muda de lugar nos jogos já salvos)
+// O ferro daqui virou silício, que só existe nas cavernas. more = jazidas a mais, postas no fim da lista
 const CAVES = [
-  { n: 'Caverna do Eco', d: [14, 20], rooms: 5, tint: [1.12, 0.98, 0.88], ore: { cristal: 4, titanio: 2, silicio: 3, ferro: 4 }, keep: { cristal: 2, titanio: 2 } },
-  { n: 'Caverna Azul', d: [26, 32], rooms: 7, tint: [0.86, 0.99, 1.2], ore: { cristal: 6, titanio: 3, silicio: 3, ferro: 4, gelo: 3 }, keep: { cristal: 3, titanio: 2, gelo: 0 } },
-  { n: 'Caverna Funda', d: [39, 46], rooms: 9, tint: [1.12, 0.88, 1.1], ore: { cristal: 8, titanio: 3, silicio: 3, ferro: 4, gelo: 2 }, keep: { cristal: 5, titanio: 3, gelo: 0 } },
+  { n: 'Caverna do Eco', d: [14, 20], rooms: 5, tint: [1.12, 0.98, 0.88], ore: { cristal: 4, titanio: 2, silicio: 3, ferro: 4 }, keep: { cristal: 2, titanio: 2, ferro: 0 }, more: { silicio: 3 } },
+  { n: 'Caverna Azul', d: [26, 32], rooms: 7, tint: [0.86, 0.99, 1.2], ore: { cristal: 6, titanio: 3, silicio: 3, ferro: 4, gelo: 3 }, keep: { cristal: 3, titanio: 2, gelo: 0, ferro: 0 }, more: { silicio: 4 } },
+  { n: 'Caverna Funda', d: [39, 46], rooms: 9, tint: [1.12, 0.88, 1.1], ore: { cristal: 8, titanio: 3, silicio: 3, ferro: 4, gelo: 2 }, keep: { cristal: 5, titanio: 3, gelo: 0, ferro: 0 }, more: { silicio: 5 } },
   // câmara dos Construtores (js/ruin.js): planta fixa, só abre depois do sinal estranho e não conta como caverna
   { n: 'Câmara dos Construtores', d: [30, 42], rooms: 4, tint: [0.8, 1.05, 1], rough: 0.5, plan: [[0, 0, 3.2], [10, -4, 4.6], [20.5, -9, 4.6], [28, -18, 4.8]], ore: {} },
 ];
@@ -16,13 +17,14 @@ const RUIN = 3; // índice da câmara; as cavernas de verdade vêm antes
 const CAVE = { o2: 1.35, dark: 0.8, quake: [24, 40], quakeLen: 7, rockDmg: 18 };
 const inCave = () => !!G.S && G.S.cave != null;
 // limite da área jogável: raio do mapa na superfície, parede da caverna embaixo
+const CAVE_AT = 60; // as cavernas ficam fora do mapa, sempre no mesmo lugar, seja qual for o tamanho dele
 const inBounds = (x, y, m) => (inCave() ? G.W.terrain.sd(x, y) < -m : dist(x, y, MID, MID) < PLAY_R - m);
 
 const segDist = (x, y, a, b) => { const dx = b.x - a.x, dy = b.y - a.y, t = clamp(((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy), 0, 1); return dist(x, y, a.x + dx * t, a.y + dy * t); };
 
 class CaveTerrain {
   constructor(seed, i, rng) {
-    const X = MID + 300 * (i + 1), Y = MID, rooms = this.rooms = [{ x: X, y: Y, r: 3.3 }], links = this.links = [], plan = CAVES[i].plan, rough = CAVES[i].rough || 1.5;
+    const X = CAVE_AT + 300 * (i + 1), Y = CAVE_AT, rooms = this.rooms = [{ x: X, y: Y, r: 3.3 }], links = this.links = [], plan = CAVES[i].plan, rough = CAVES[i].rough || 1.5;
     if (plan) { rooms.length = 0; for (const [a, b, r] of plan) { rooms.push({ x: X + a, y: Y + b, r }); if (rooms.length > 1) links.push(rooms.slice(-2)); } }
     this.seed = seed + i * 31; this.tint = CAVES[i].tint; this.chunks = new Map(); this.craters = [];
     for (let t = 0, last = 0; t < 900 && rooms.length < CAVES[i].rooms; t++) {
@@ -98,7 +100,8 @@ function makeCave(seed, i) {
   for (const k in c.ore) for (let n = 0; n < c.ore[k]; n++) put(k, NODES[k].r, {}, k === 'cristal' || k === 'titanio' ? deep : far);
   for (let k = 0; k < c.rooms + 2; k++) put('estalagmite', 0.55, { decor: 1, tall: true }, far);
   for (let k = 0; k < c.rooms * 3; k++) put('pedra', 0.42, {}, rooms);
-  for (const k in c.keep) nodes.filter((n) => n.type === k).slice(c.keep[k]).forEach((n) => { n.type = 'pedra'; n.r = NODES.pedra.r; });
+  for (const k in c.keep) nodes.filter((n) => n.type === k).slice(c.keep[k]).forEach((n) => { n.type = k === 'ferro' ? 'silicio' : 'pedra'; n.r = NODES[n.type].r; });
+  for (const k in c.more) for (let n = 0; n < c.more[k]; n++) put(k, NODES[k].r, {}, far);
   // aberturas no teto por onde entra sol
   const lights = [{ x: rooms[0].x - 1.1, y: rooms[0].y - 1.1, r: 1.5, exit: 1 }, ...far.filter((_, k) => k % 3 === 1).map((q) => ({ x: q.x, y: q.y, r: 1.2 }))];
   return { seed, cave: i, terrain, nodes, iceCraters: [], lights };
@@ -111,7 +114,7 @@ function addCaves(nodes, seed, holes) {
 
 // troca o mundo ativo; só a caverna atual fica na memória
 function loadWorld(S) {
-  if (!G.SW || G.SW.seed !== S.seed) { G.SW = makeWorld(S.seed); G.CW = null; }
+  if (!G.SW || G.SW.seed !== S.seed || G.SW.big !== (S.big ? 1 : 0)) { G.SW = makeWorld(S.seed, S.big); G.CW = null; }
   if (S.cave == null) { G.W = G.SW; return; }
   if (!G.CW || G.CW.cave !== S.cave || G.CW.seed !== S.seed) G.CW = makeCave(S.seed, S.cave); G.W = G.CW;
 }
@@ -121,7 +124,7 @@ function goTo(cave, x, y) {
   G.cam.x = isoX(x, y); G.cam.y = isoY(x, y, G.W.terrain.h(x, y)); SFX.play('cave');
 }
 function enterCave(n) {
-  const S = G.S; goTo(n.cave, MID + 300 * (n.cave + 1) + 0.4, MID + 0.4); S.p.fx = 0; S.p.fy = 1; S.caves[n.cave] = 1; UI.toast(CAVES[n.cave].n); if (n.cave === RUIN) return;
+  const S = G.S; goTo(n.cave, CAVE_AT + 300 * (n.cave + 1) + 0.4, CAVE_AT + 0.4); S.p.fx = 0; S.p.fy = 1; S.caves[n.cave] = 1; UI.toast(CAVES[n.cave].n); if (n.cave === RUIN) return;
   if (!S.caveTip) { S.caveTip = 1; UI.toast('Aqui o ar acaba mais rápido. A saída aparece no radar.'); }
   firstFlares();
 }
@@ -145,7 +148,7 @@ function hintCave() {
 function caveGoal() {
   if (inRuin()) return ruinGoal();
   const n = G.W.nodes.filter((q) => q.type === 'cristal' && isUp(q)).length, left = n > 1 ? `Restam ${n} cristais de hélio.` : n ? 'Resta 1 cristal de hélio.' : 'Você já pegou todos os cristais.';
-  return `<small>Caverna ${G.S.cave + 1} de ${RUIN}</small><b>${CAVES[G.S.cave].n}</b><p>${left}${n && tooHard('cristal') ? ` Precisa da ${bitFor('cristal').n}.` : ''} O ar acaba mais rápido aqui. Para sair, siga a seta branca no radar.</p>`;
+  return `<b title="${left}">${ico('arch')}${CAVES[G.S.cave].n}</b><span class="chips"><span class="chip ${n ? '' : 'ok'}" title="${left}">${pic('cristal')}<b>${n}</b>${n && tooHard('cristal') ? pic(bitFor('cristal').id) : ''}</span></span>${tipRow(`${ico('arrow')}<span>Saída: seta branca</span>`)}`;
 }
 function landRock(m) {
   const S = G.S, p = S.p, d = dist(m.x, m.y, p.x, p.y); SFX.play('land'); SFX.play('bump'); G.cam.shake = Math.max(G.cam.shake, clamp(7 - d, 1, 6));

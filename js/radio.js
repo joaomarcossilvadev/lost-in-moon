@@ -121,7 +121,7 @@ function reqState(q, r) {
 }
 function radioSub() {
   if (!radioOn()) return ''; const q = G.S.radio.req; if (!q) return ''; const r = reqOf(q.id);
-  return `<p class="sub rad">${q.on ? `Rádio, ${reqClock(q)}: ${reqState(q, r)}` : `Chamado no rádio: ${r.n}. Aperte T para ouvir.`}</p>`;
+  return `<p class="sub rad">${ico('radio')}<span>${q.on ? `${reqClock(q)} ${reqState(q, r)}` : `Chamado: aperte T`}</span></p>`;
 }
 const reqNeed = (r) => `<div class="chips">${Object.entries(r.cost).map(([k, n]) => { const h = Math.min(owned(k), n); return `<span class="chip ${h >= n ? 'ok' : ''}"><img src="${ART.icon[k]}" alt="">${ITEMS[k].n} <b>${h}/${n}</b></span>`; }).join('')}</div>`;
 const reqGive = (r) => `<div class="chips got"><span class="lab">Recompensa</span>${Object.entries(r.give).map(([k, n]) => `<span class="chip"><img src="${ART.icon[k]}" alt="">${ITEMS[k].n} <b>${n}</b></span>`).join('')}</div>`;

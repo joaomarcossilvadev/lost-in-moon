@@ -88,7 +88,7 @@ function ruinGoal() {
   return `<small>${CAVES[RUIN].n}</small><b>${t[0]}</b><p>${t[1]}</p>`;
 }
 const ruinDoor = () => G.SW.nodes.find((n) => n.cave === RUIN);
-function ruinSub() { if (!allMarks() || G.S.ruin.met) return ''; const n = ruinDoor(), p = G.S.p; return `<p class="sub sig">As pedras abriram uma passagem a ${Math.round(dist(n.x, n.y, p.x, p.y) * 0.3) * 10} m. Siga o hexágono verde no radar.</p>`; }
+function ruinSub() { if (!allMarks() || G.S.ruin.met) return ''; const n = ruinDoor(), p = G.S.p; return `<p class="sub sig" title="As pedras abriram uma passagem. Siga o hexágono verde no radar.">${ico('hex')}<span>Passagem a ${Math.round(dist(n.x, n.y, p.x, p.y) * 0.3) * 10} m</span></p>`; }
 
 // ---------- arte ----------
 const hexPts = (x, y, r, k = 0.5) => [0, 1, 2, 3, 4, 5].map((i) => [x + Math.cos(i * TAU / 6) * r, y + Math.sin(i * TAU / 6) * r * k]);

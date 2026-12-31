@@ -2,7 +2,7 @@
 // Comandos por toque: alavanca que nasce onde o dedo encosta, à esquerda, e botões à direita.
 // O toque assume quando é usado; teclado, mouse ou controle devolvem a tela normal.
 
-const TOUCH_KEY = { E: 'Ação', Espaço: 'Saltar', C: 'Fabricar', R: 'Consertar', T: 'Rádio', M: 'Mapa', Esc: 'Pausar', 1: 'Cilindro', 2: 'Bateria', 3: 'Ração', 4: 'Kit', 5: 'Sinalizador' };
+const TOUCH_KEY = { E: 'Ação', Espaço: 'Saltar', C: 'Fabricar', R: 'Consertar', T: 'Rádio', M: 'Mapa', F: 'Laser', Esc: 'Pausar', 1: 'Cilindro', 2: 'Bateria', 3: 'Ração', 4: 'Kit', 5: 'Sinalizador' };
 const TOUCH_R = 52; // distância do dedo até a velocidade máxima, em pixels
 
 const Touch = {
@@ -11,19 +11,19 @@ const Touch = {
   txt(s) {
     if (!s) return s;
     return s.replace('Aperte M para', 'Toque no radar para').replace('Ande com <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>', 'Arraste o dedo no lado esquerdo da tela').replace('sem descer: segure Espaço', 'sem descer: segure Broca')
-      .replace(/<kbd>(E|R|C|T|M|Espaço|Esc|[1-5])<\/kbd>/g, (_, k) => `<kbd>${this.key(k)}</kbd>`).replace(/(^|[^A-Za-zÀ-ú])(Aperte|aperte|Segure|segure|com) (E|R|C|T|M|Espaço)(?![A-Za-zÀ-ú])/g, (_, a, b, k) => `${a}${b} ${this.key(k)}`)
+      .replace(/<kbd>(E|R|C|T|M|F|Espaço|Esc|[1-5])<\/kbd>/g, (_, k) => `<kbd>${this.key(k)}</kbd>`).replace(/(^|[^A-Za-zÀ-ú])(Aperte|aperte|Segure|segure|com) (E|R|C|T|M|F|Espaço)(?![A-Za-zÀ-ú])/g, (_, a, b, k) => `${a}${b} ${this.key(k)}`)
       .replace('Aponte com WASD', 'Aponte com o dedo esquerdo').replace(' (Esc cancela)', '');
   },
-  help: () => `<dl class="keys"><dt>Lado esquerdo</dt><dd>Arraste para andar e dirigir</dd><dt>Ação</dt><dd>Interagir (segure para minerar)</dd><dt>Saltar</dt><dd>Passar por cima de pedras e fendas</dd><dt>Radar</dt><dd>Toque nele para abrir o mapa</dd><dt>Objetivo e mochila</dt><dd>Toque para ver os detalhes</dd><dt>Dois dedos</dt><dd>Aproximar e afastar</dd></dl>`,
+  help: () => `<dl class="keys"><dt>Lado esquerdo</dt><dd>Arraste para andar e dirigir</dd><dt>Ação</dt><dd>Interagir (segure para minerar)</dd><dt>Saltar</dt><dd>Passar por cima de pedras e fendas</dd><dt>Laser</dt><dd>Segure para atirar. A mira escolhe o alien</dd><dt>Pôr bateria</dt><dd>Aparece junto do carro, se você tiver uma</dd><dt>Radar</dt><dd>Toque nele para abrir o mapa</dd><dt>Objetivo e mochila</dt><dd>Toque para ver os detalhes</dd><dt>Dois dedos</dt><dd>Aproximar e afastar</dd></dl>`,
 
   init() {
     const H = document.createElement('div'); H.id = 'touch';
-    H.innerHTML = '<div id="stick" hidden><i></i></div><button data-t="KeyR" id="t-fix" hidden>Consertar</button><button data-t="cancel" id="t-cancel" hidden>Cancelar</button><button data-t="Space" id="t-jump">Saltar</button><button data-t="KeyE" id="t-act">Ação</button>'; $('hud').append(H);
+    H.innerHTML = '<div id="stick" hidden><i></i></div><button data-t="KeyR" id="t-fix" hidden>Consertar</button><button data-t="cancel" id="t-cancel" hidden>Cancelar</button><button data-t="KeyF" id="t-fire" hidden>Laser</button><button data-t="Space" id="t-jump">Saltar</button><button data-t="KeyE" id="t-act">Ação</button>'; $('hud').append(H);
     for (const b of H.querySelectorAll('button')) {
       const k = b.dataset.t, up = () => { b.classList.remove('hold'); G.keys.delete(k); };
       b.addEventListener('pointerdown', (e) => {
         e.preventDefault(); if (G.mode !== 'play' || G.panel) return; b.classList.add('hold'); try { b.setPointerCapture(e.pointerId); } catch { /* toque já solto */ }
-        if (k === 'cancel') { G.place = null; return; } G.keys.add(k); if (k === 'KeyE') pressInteract(); else if (k === 'Space') hop();
+        if (k === 'cancel') { G.place = null; return; } G.keys.add(k); if (k === 'KeyE') pressInteract(); else if (k === 'Space') hop(); else if (k === 'KeyF') gunHint(); else if (k === 'KeyR') pressFuel();
       });
       for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, up);
     }
@@ -59,14 +59,14 @@ const Touch = {
   },
   drop() { this.id = null; G.stick = null; $('stick').hidden = true; },
   set(on) {
-    if (this.on === on) return; if (on) Pad.set(false); this.on = on; document.body.classList.toggle('touch', on); if (!on) { this.drop(); for (const k of ['KeyE', 'Space', 'KeyR']) G.keys.delete(k); }
+    if (this.on === on) return; if (on) Pad.set(false); this.on = on; document.body.classList.toggle('touch', on); if (!on) { this.drop(); for (const k of ['KeyE', 'Space', 'KeyR', 'KeyF']) G.keys.delete(k); }
     if (on) $('left').prepend($('vitals')); else $('left').after($('vitals')); // no celular tudo fica numa coluna só
     this.check(); View.resize(); UI.retext(); if (G.mode === 'title' && document.querySelector('.home nav')) UI.title();
   },
   // chamado a cada quadro: mostra só os botões que servem agora
   hud() {
     if (!this.on) return; const S = G.S, r = S.riding, set = (id, v) => { const e = $(id); if (e.hidden === v) e.hidden = !v; };
-    set('t-fix', !!S.fault && !G.place); set('t-cancel', !!G.place); set('t-jump', !r || roverUp('r_broca')); const j = $('t-jump'), n = r ? 'Broca' : 'Saltar'; if (j.textContent !== n) j.textContent = n;
+    const fuel = canFuel(), fx = $('t-fix'), ft = fuel ? 'Pôr bateria' : 'Consertar'; if (fx.textContent !== ft) fx.textContent = ft; set('t-fix', fuel || (!!S.fault && !G.place)); set('t-cancel', !!G.place); set('t-fire', !!S.up.laser && !r && !G.place); set('t-jump', !r || roverUp('r_broca')); const j = $('t-jump'), n = r ? 'Broca' : 'Saltar'; if (j.textContent !== n) j.textContent = n;
     const g = $('goal'), b = g.querySelector('b'), q = b ? b.textContent : ''; if (q !== this.goal) { this.goal = q; this.till = G.t + 7; g.classList.add('open'); } else if (this.till && G.t > this.till) { this.till = 0; g.classList.remove('open'); } // objetivo novo: abre sozinho por uns segundos
     const live = !!(G.target || G.place || r || (G.cut && inside())); $('t-act').classList.toggle('idle', !live); if (this.id !== null && (G.panel || G.mode !== 'play')) this.drop();
   },

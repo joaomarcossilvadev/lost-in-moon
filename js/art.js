@@ -59,7 +59,7 @@ function mixCol(a, b, t) {
 const ART = {
   node: {}, struct: {}, icon: {}, astro: null, ship: null, shipKey: '',
   init() {
-    const big = { estalagmite: 4, rochedo: 5, d_rover: 1, d_estagio: 1, d_painel: 1, d_perna: 1, d_placa: 1, d_bandeira: 1 };
+    const big = { ...SCENE_VARS, estalagmite: 4, rochedo: 5, d_rover: 1, d_estagio: 1, d_painel: 1, d_perna: 1, d_placa: 1, d_bandeira: 1 };
     for (const k in NODE_ART) {
       const vars = big[k] || (k === 'pedra' ? 14 : 5); this.node[k] = [];
       for (let v = 0; v < vars; v++) this.node[k].push(makeSprite(big[k] ? 210 : 100, big[k] ? 200 : 90, big[k] ? 105 : 50, big[k] ? 160 : 70, (g) => NODE_ART[k](g, makeRng(v * 97 + 13))));
@@ -75,8 +75,8 @@ const ART = {
     ic('kit', 1, 0, (g) => { rrect(g, -8, -22, 16, 10, 4, '#9aa0ae'); rrect(g, -23, -16, 46, 36, 6, hgrad(g, -23, 23, '#fff', '#b9bec9')); rrect(g, -4, -9, 8, 22, 1, '#e8452a'); rrect(g, -11, -2, 22, 8, 1, '#e8452a'); });
     const up = { mochila: '#ff7a2f', tanque: '#7fd4e8', ions: '#f2c14e', botas: '#56d6a8' };
     ic('mochila', 1, 0, (g) => { rrect(g, -17, -22, 34, 45, 9, hgrad(g, -17, 17, '#ffa565', '#b84d14')); rrect(g, -12, 0, 24, 16, 4, '#4b505f'); line(g, [[-8, -13], [8, -13]], '#fff', 3); });
-    for (const [k, a, b, c, n] of [['broca2', '#d6fbec', '#2f8f70', '#1d5f4a', 2], ['broca', '#efeaff', '#5a4da8', '#40367f', 3], ['broca4', '#ffe3f1', '#c23a7c', '#7d1f4d', 4]]) ic(k, 1, 0, (g) => { // um anel por nível no encaixe
-      rrect(g, -13, -26, 26, 17, 4, '#4b505f'); for (let i = 0; i < n; i++) rrect(g, -9 + i * 5, -22, 3, 9, 1, '#ffd98a'); poly(g, [[-12, -8], [12, -8], [0, 27]], hgrad(g, -12, 12, a, b)); line(g, [[-9, -1], [9, 3]], c, 2.5); line(g, [[-6, 8], [6, 11]], c, 2.5);
+    for (const [k, a, b, c, n] of [['broca1', '#ffdcc0', '#b0572a', '#6b3016', 2], ['broca2', '#d6fbec', '#2f8f70', '#1d5f4a', 3], ['broca', '#efeaff', '#5a4da8', '#40367f', 4], ['broca4', '#ffe3f1', '#c23a7c', '#7d1f4d', 5]]) ic(k, 1, 0, (g) => { // um anel por nível no encaixe
+      rrect(g, -13, -26, 26, 17, 4, '#4b505f'); for (let i = 0; i < n; i++) rrect(g, -n * 2.4 + 0.9 + i * 4.8, -22, 3, 9, 1, '#ffd98a'); poly(g, [[-12, -8], [12, -8], [0, 27]], hgrad(g, -12, 12, a, b)); line(g, [[-9, -1], [9, 3]], c, 2.5); line(g, [[-6, 8], [6, 11]], c, 2.5);
     });
     ic('tanque', 1, 0, (g) => { for (const x of [-20, 2]) { rrect(g, x, -18, 18, 42, 8, hgrad(g, x, x + 18, '#fff', '#6b7180')); rrect(g, x, -2, 18, 8, 0, up.tanque); } line(g, [[-11, -18], [-11, -25], [11, -25], [11, -18]], '#ff7a2f', 4); });
     ic('ions', 1, 0, (g) => { rrect(g, -21, -18, 42, 38, 6, hgrad(g, -21, 21, '#5d6373', '#2a2d3a')); for (let i = 0; i < 3; i++) rrect(g, -15 + i * 11, -10, 8, 22, 2, up.ions); line(g, [[-10, -23], [10, -23]], '#c5cad4', 5); });

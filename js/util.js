@@ -37,6 +37,22 @@ function noise2(x, y, seed) {
   return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
 }
 
+// fbm2 de uma linha inteira: out[i] = fbm2((i / div) * f + ox, y, seed, oct). Dá o mesmo número, mas aproveita os
+// sorteios que pontos vizinhos repetem, e a criação do mapa fica bem mais rápida.
+function noiseRow(out, n, div, f, ox, y, seed, oct) {
+  out.fill(0); let amp = 0.5, tot = 0;
+  for (let o = 0; o < oct; o++) {
+    const s = seed + o * 101, yi = Math.floor(y); let fy = y - yi, last = NaN, a = 0, b = 0, c = 0, d = 0; fy = fy * fy * (3 - 2 * fy);
+    for (let i = 0; i < n; i++) {
+      let x = (i / div) * f + ox; for (let k = 0; k < o; k++) x *= 2.03; const xi = Math.floor(x); let fx = x - xi; fx = fx * fx * (3 - 2 * fx);
+      if (xi !== last) { last = xi; a = hash3(xi, yi, s); b = hash3(xi + 1, yi, s); c = hash3(xi, yi + 1, s); d = hash3(xi + 1, yi + 1, s); }
+      out[i] += (a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy) * amp;
+    }
+    tot += amp; amp *= 0.5; y *= 2.03;
+  }
+  for (let i = 0; i < n; i++) out[i] /= tot; return out;
+}
+
 function noise3(x, y, z) {
   const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
   let fx = x - xi, fy = y - yi, fz = z - zi;

@@ -25,6 +25,7 @@ const FEATS = [
   { id: 'fundo', n: 'Fundo da Lua', d: 'Desça às três cavernas', ic: 'cristal', ok: (S) => [0, 1, 2].every((k) => S.caves[k]) },
   { id: 'susto', n: 'Luz no escuro', d: 'Espante 5 rastejadores com sinalizadores', ic: 'fogo', ok: (S) => S.stats.susto >= 5 },
   { id: 'olho', n: 'Olho no olho', d: 'Espante 10 espreitadores com a lanterna', ic: 'espreita', ok: (S) => S.stats.olho >= 10 },
+  { id: 'laser', n: 'Linha de frente', d: 'Derrote 25 aliens com a pistola a laser', ic: 'laser', ok: (S) => S.stats.kills >= 25 },
   { id: 'sinal', n: 'Três, cinco, oito', d: 'Responda ao sinal estranho', ic: 'farol', ok: () => allMarks() },
   { id: 'construtor', n: 'Primeiro contato', d: 'Acorde o Construtor', ic: 'manto', ok: (S) => S.ruin.met },
   { id: 'radio', n: 'Câmbio, desligo', d: 'Cumpra 5 pedidos do rádio', ic: 'modnav', ok: (S) => S.radio.n >= 5 },

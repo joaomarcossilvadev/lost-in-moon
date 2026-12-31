@@ -2,8 +2,16 @@
 // Terreno lunar: mapa de altura com crateras, luz e sombra calculadas uma vez,
 // e desenho em blocos (chunks) gerados sob demanda.
 
-const MAP = 120, SUB = 8, GN = MAP * SUB + 1, MID = MAP / 2;
-const PLAY_R = 53;                       // raio da área jogável
+// Dois tamanhos de mapa: 0 = o das partidas antigas, 1 = o das novas (S.big), com as regiões mais longe umas das outras.
+// map = lado em quadrados, r = raio da área jogável
+const SIZES = [{ map: 120, r: 53 }, { map: 164, r: 74 }], SUB = 8;
+let BIG = 0, MAP, GN, MID, PLAY_R, TN;
+const SHIP_AT = { x: 0, y: 0 };
+function setSize(big) { BIG = big ? 1 : 0; MAP = SIZES[BIG].map; PLAY_R = SIZES[BIG].r; GN = MAP * SUB + 1; MID = MAP / 2; TN = MAP * 2 + 1; SHIP_AT.x = SHIP_AT.y = MID; }
+setSize(0);
+// distâncias e quantidades são escritas para o mapa antigo; no grande, o que fica perto da nave não muda e o resto se espalha
+const farD = (d) => (!BIG || d <= 14 ? d : 14 + (d - 14) * (SIZES[1].r - 14) / (SIZES[0].r - 14));
+const many = (n) => (BIG ? Math.round(n * 1.7) : n);
 const CHUNK = 512, CHUNK_MAX = 80;
 const SUN = { x: -0.96, y: 0.28, tan: 0.34 }; // direção de onde vem a luz
 
@@ -47,7 +55,6 @@ const DETAIL = (() => {
 })();
 // direção de onde a nave veio ao cair (plano do mapa)
 const TRAIL = { x: -0.99, y: 0.14 };
-const TN = MAP * 2 + 1;
 
 class Terrain {
   constructor(seed, bigCraters, a0) {
@@ -65,12 +72,14 @@ class Terrain {
 
   _shape() {
     const { H, seed } = this, rng = makeRng(seed + 7);
-    for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) {
-      const x = i / SUB, y = j / SUB;
-      let h = fbm2(x * 0.07, y * 0.07, seed, 3) * 3.4 + noise2(x * 0.55, y * 0.55, seed + 9) * 0.16;
-      const d = Math.hypot(x - MID, y - MID);
-      if (d > PLAY_R - 2) h += smooth(PLAY_R - 2, PLAY_R + 12, d) * 4.5;
-      H[j * GN + i] = h;
+    const big = new Float64Array(GN), fine = new Float64Array(GN), R2 = (PLAY_R - 2.1) ** 2;
+    for (let j = 0; j < GN; j++) {
+      const y = j / SUB, dy = y - MID; noiseRow(big, GN, SUB, 0.07, 0, y * 0.07, seed, 3); noiseRow(fine, GN, SUB, 0.55, 0, y * 0.55, seed + 9, 1);
+      for (let i = 0; i < GN; i++) {
+        const dx = i / SUB - MID; let h = big[i] * 3.4 + fine[i] * 0.16;
+        if (dx * dx + dy * dy > R2) { const d = Math.hypot(dx, dy); if (d > PLAY_R - 2) h += smooth(PLAY_R - 2, PLAY_R + 12, d) * 4.5; }
+        H[j * GN + i] = h;
+      }
     }
     // crateras médias e pequenas
     const add = (n, r0, r1, clear) => {
@@ -82,13 +91,13 @@ class Terrain {
         this.craters.push({ x, y, r }); k++;
       }
     };
-    add(75, 1.3, 4.2, 7);
-    add(620, 0.28, 0.9, 3);
+    add(many(75), 1.3, 4.2, 7);
+    add(many(620), 0.28, 0.9, 3);
     for (const c of this.craters) this._stamp(c);
-    this.craters.filter((c) => c.r > 2.1 && !c.ice).slice(0, 8).forEach((c) => { c.fresh = true; });
+    this.craters.filter((c) => c.r > 2.1 && !c.ice).slice(0, many(8)).forEach((c) => { c.fresh = true; });
 
     // vales sinuosos (rilles)
-    for (const [side, off, len] of [[0, 25, 36], [Math.PI * 0.86, 31, 26]]) {
+    for (const [side, off, len] of BIG ? [[0, 27, 52], [Math.PI * 0.86, 44, 40], [Math.PI * 1.45, 52, 34]] : [[0, 25, 36], [Math.PI * 0.86, 31, 26]]) {
       const a = rng() * 1.2 + side + seed % 7, ca = Math.cos(a), sa = Math.sin(a), ph = rng() * 9, pts = [];
       for (let u = -len; u <= len; u += 0.25) { const v = off + Math.sin(u * 0.17 + ph) * 3.2 + (noise2(u * 0.3, ph, seed + 5) - 0.5) * 4; pts.push([MID + ca * u - sa * v, MID + sa * u + ca * v]); }
       this._carve(pts, 2.1, 0.85, 0.12);
@@ -106,11 +115,12 @@ class Terrain {
   }
 
   _carve(pts, w, depth, rim) {
-    const { H } = this, D = new Float32Array(GN * GN).fill(99), R = w * 1.5;
+    const { H } = this, D = new Float32Array(GN * GN).fill(99), R = w * 1.5; let j0 = GN, j1 = 0; // faixa de linhas tocada pelo vale
+    for (const [x, y] of pts) { j0 = Math.min(j0, Math.max(0, Math.floor((y - R) * SUB))); j1 = Math.max(j1, Math.min(GN, Math.ceil((y + R) * SUB) + 1)); }
     for (const [x, y] of pts) for (let j = Math.max(0, Math.floor((y - R) * SUB)); j <= Math.min(GN - 1, (y + R) * SUB); j++) for (let i = Math.max(0, Math.floor((x - R) * SUB)); i <= Math.min(GN - 1, (x + R) * SUB); i++) {
       const d = dist(i / SUB, j / SUB, x, y), k = j * GN + i; if (d < D[k]) D[k] = d;
     }
-    for (let k = 0; k < D.length; k++) if (D[k] < R) { const t = D[k] / w; H[k] += -depth * (1 - smooth(0.12, 1, t)) + rim * smooth(0.6, 1, t) * (1 - smooth(1, 1.5, t)); }
+    for (let k = j0 * GN; k < j1 * GN; k++) if (D[k] < R) { const t = D[k] / w; H[k] += -depth * (1 - smooth(0.12, 1, t)) + rim * smooth(0.6, 1, t) * (1 - smooth(1, 1.5, t)); }
   }
 
   // regiões: basalto azulado, terras altas claras, solo vulcânico alaranjado
@@ -146,23 +156,22 @@ class Terrain {
     const sl = Math.hypot(1, SUN.tan), sx = SUN.x / sl, sy = SUN.y / sl, sz = SUN.tan / sl;
     const steps = [];
     for (let s = 0.2; s < 8; s *= 1.28) steps.push([Math.round(SUN.x * s * SUB), Math.round(SUN.y * s * SUB), s * SUN.tan]);
-    for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) {
-      const k = j * GN + i;
+    const wide = new Float64Array(GN), grit = new Float64Array(GN), R2 = (PLAY_R + 8) ** 2; let top = -99; for (let k = 0; k < H.length; k++) if (H[k] > top) top = H[k];
+    for (let j = 0; j < GN; j++) { const y = j / SUB, dy = y - MID; noiseRow(wide, GN, SUB, 0.045, 40, y * 0.045, seed + 55, 2); noiseRow(grit, GN, SUB, 1.7, 0, y * 1.7, seed + 3, 1); for (let i = 0; i < GN; i++) {
+      const k = j * GN + i, dx = i / SUB - MID; if (BIG && dx * dx + dy * dy > R2) continue; // fora da área visível
       const il = i > 0 ? k - 1 : k, ir = i < GN - 1 ? k + 1 : k, jl = j > 0 ? k - GN : k, jr = j < GN - 1 ? k + GN : k;
       const gx = (H[ir] - H[il]) * SUB * 0.5, gy = (H[jr] - H[jl]) * SUB * 0.5;
       let l = Math.max(0, (-gx * sx - gy * sy + sz) / Math.sqrt(gx * gx + gy * gy + 1));
       let sh = 0; const h = H[k];
       for (let q = 0; q < steps.length; q++) {
         const a = i + steps[q][0], b = j + steps[q][1];
-        if (a < 0 || b < 0 || a >= GN || b >= GN) break;
+        if (a < 0 || b < 0 || a >= GN || b >= GN || top - h < steps[q][2]) break; // daqui para a frente nada é alto o bastante para fazer sombra
         const over = (H[b * GN + a] - h - steps[q][2]) * 14;
         if (over > sh) { sh = over; if (sh >= 1) { sh = 1; break; } }
       }
-      const x = i / SUB, y = j / SUB;
-      const mare = smooth(0.46, 0.62, fbm2(x * 0.045 + 40, y * 0.045, seed + 55, 2));
-      const alb = (1.06 - mare * 0.24) * (0.93 + noise2(x * 1.7, y * 1.7, seed + 3) * 0.14);
+      const alb = (1.06 - smooth(0.46, 0.62, wide[i]) * 0.24) * (0.93 + grit[i] * 0.14);
       L[k] = Math.pow(clamp(l * 1.55, 0, 1), 0.85) * alb * (1 - sh * 0.8);
-    }
+    } }
     // raios claros em volta de crateras recentes e marca do jato embaixo da nave
     const each = (cx, cy, R, fn) => { for (let j = Math.max(0, Math.floor((cy - R) * SUB)); j <= Math.min(GN - 1, (cy + R) * SUB); j++) for (let i = Math.max(0, Math.floor((cx - R) * SUB)); i <= Math.min(GN - 1, (cx + R) * SUB); i++) { const dx = i / SUB - cx, dy = j / SUB - cy, d = Math.hypot(dx, dy); if (d < R) L[j * GN + i] *= fn(d, dx / (d || 1), dy / (d || 1)); } };
     for (const c of this.craters) if (c.fresh) each(c.x, c.y, c.r * 5.5, (d, ux, uy) => { const t = d / c.r, n = noise2(ux * 6 + c.x, uy * 6 + c.y, seed + 12) * 0.6 + noise2(ux * 15 + c.x, uy * 15, seed + 13) * 0.4; return 1 + smooth(0.48, 0.8, n) * 0.45 * (1 - t / 5.5) ** 1.5 * smooth(0.7, 1.2, t) + 0.1 * smooth(2, 1, t); });
