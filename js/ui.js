@@ -72,33 +72,33 @@ const UI = {
     const arm = !!S.up.laser; if (this.cache.arm !== arm) { this.cache.arm = arm; document.body.classList.toggle('armed', arm); }
     for (const k of QUICK) { const n = S.inv[k] || 0; if (this.cache['c' + k] !== n) { this.cache['c' + k] = n; $('q-' + k).textContent = n; $('q-' + k).parentElement.classList.toggle('none', !n); } }
     const fg = !(S.inv.fogo || S.tips.fogo || S.made.fogo); if (this.cache.fg !== fg) { this.cache.fg = fg; $('q-fogo').parentElement.hidden = fg; } // só aparece depois de conhecer o sinalizador
-    this.html('bag', `<span class="cap${room() <= 3 ? ' full' : ''}">Mochila <b>${load()}/${cap()}</b></span>` + (trunkNear() ? `<span class="cap">Baú <b>${trunkLoad()}/${CFG.rover.trunk}</b></span>` : '') + baseHud() + Object.keys(ITEMS).filter((k) => !QUICK.includes(k) && S.inv[k]).map((k) => `<span title="${ITEMS[k].n}"><img src="${ART.icon[k]}" alt="${ITEMS[k].n}">${S.inv[k]}</span>`).join(''));
-    const nt = nightAt(S.time); const c = S.time % CYCLE, left = c < CFG.dayLen ? CFG.dayLen - c : CYCLE - c; this.set('clock', `Dia ${dayNum()}, ${Touch.on || inCave() ? (inCave() ? 'caverna' : nt > 0.5 ? 'noite' : c > 128 ? 'anoitecendo' : 'sol') : `${c < CFG.dayLen ? 'noite' : 'sol'} em ${clock(Math.ceil(left / 5) * 5)}`}`);
+    this.html('bag', `<span class="cap${room() <= 3 ? ' full' : ''}" title="Mochila"><img src="${ART.icon.mochila}" alt="Mochila"><b>${load()}/${cap()}</b></span>` + (trunkNear() ? `<span class="cap" title="Baú do carro"><img src="${ART.icon.r_bau}" alt="Baú"><b>${trunkLoad()}/${CFG.rover.trunk}</b></span>` : '') + baseHud() + Object.keys(ITEMS).filter((k) => !QUICK.includes(k) && S.inv[k]).map((k) => `<span title="${ITEMS[k].n}"><img src="${ART.icon[k]}" alt="${ITEMS[k].n}">${S.inv[k]}</span>`).join(''));
+    this.html('clock', clockHtml());
     this.html('goal', this.goal()); this.html('pins', this.pins()); this.html('tut', tutCard()); tutHud(); radioHud(); mapHud(); regionHud(); Touch.hud(); const ft = faultHud(); this.html('fault', ft); $('fault').hidden = !ft;
     const e = G.event, cv = inCave(); let al = '';
-    if (e && e.type === 'sismo') al = e.t < 0 ? `Terremoto lunar em ${Math.ceil(-e.t)} s|O chão vai rachar. Fique atento às linhas vermelhas.` : 'Terremoto lunar|Saia de cima das linhas vermelhas. Salte para cruzar as fendas.';
-    else if (e) al = e.type === 'meteor' ? (e.t < 0 ? `Chuva de meteoros em ${Math.ceil(-e.t)} s|Fuja dos círculos vermelhos no chão.` : inside() ? 'Chuva de meteoros|Você está protegido. Espere passar.' : 'Chuva de meteoros|Continue andando e evite os círculos vermelhos.') : (e.t < 0 ? `Tempestade solar em ${Math.ceil(-e.t)} s|Corra para a nave ou para um abrigo.` : S.sys.casco && inShip() || nearStruct('abrigo', 2.7) || inCabin() ? 'Tempestade solar|Você está protegido. Espere passar.' : inShip() ? 'Tempestade solar|O casco furado só bloqueia parte da radiação.' : 'Tempestade solar|A radiação está ferindo você. Procure abrigo.');
+    if (e && e.type === 'sismo') al = e.t < 0 ? `Terremoto lunar em ${Math.ceil(-e.t)} s|Fuja das linhas vermelhas.` : 'Terremoto lunar|Fuja das linhas vermelhas e salte as fendas.';
+    else if (e) al = e.type === 'meteor' ? (e.t < 0 ? `Chuva de meteoros em ${Math.ceil(-e.t)} s|Fuja dos círculos vermelhos.` : inside() ? 'Chuva de meteoros|Você está protegido.' : 'Chuva de meteoros|Fuja dos círculos vermelhos.') : (e.t < 0 ? `Tempestade solar em ${Math.ceil(-e.t)} s|Corra para a nave ou para um abrigo.` : S.sys.casco && inShip() || nearStruct('abrigo', 2.7) || inCabin() ? 'Tempestade solar|Você está protegido.' : inShip() ? 'Tempestade solar|O casco furado só protege em parte.' : 'Tempestade solar|Procure abrigo.');
     if (!al) al = ignAlert();
-    if (!al && G.hunted && inCave()) al = 'Rastejador caçando você|Ele segue o barulho. Fique parado longe dele, saia da frente do bote ou acenda um sinalizador.';
+    if (!al && G.hunted && inCave()) al = 'Rastejador caçando você|Fique parado ou acenda um sinalizador.';
     if (!al) al = stalkAlert();
     if (!al) al = packAlert();
-    if (!al && G.hunted && G.hunted !== 'bando') al = 'Drone atrás de você|Fuja para perto da nave ou salte na hora da descarga. Depois, desligue o drone caído com E.';
-    if (cv) al = G.quake && G.quake.t < CAVE.quakeLen ? 'Tremor|Pedras estão caindo do teto. Fuja dos círculos vermelhos.' : e && e.t > 0 && e.type !== 'sismo' ? `${e.type === 'meteor' ? 'Chuva de meteoros' : 'Tempestade solar'} na superfície|Aqui embaixo você está protegido.` : '';
-    this.html('alert', al && `<b>${al.split('|')[0]}</b><span>${al.split('|')[1]}</span>`); $('alert').hidden = !al;
+    if (!al && G.hunted && G.hunted !== 'bando') al = 'Drone atrás de você|Salte na hora da descarga. Depois, desligue com E.';
+    if (cv) al = G.quake && G.quake.t < CAVE.quakeLen ? 'Tremor|Fuja dos círculos vermelhos.' : e && e.t > 0 && e.type !== 'sismo' ? `${e.type === 'meteor' ? 'Chuva de meteoros' : 'Tempestade solar'} na superfície|Aqui embaixo você está protegido.` : '';
+    this.html('alert', al && `${alertIco(al)}<div><b>${al.split('|')[0]}</b><span>${al.split('|')[1]}</span></div>`); $('alert').hidden = !al;
     $('vig').style.opacity = clamp(Math.max((30 - p.o2) / 30, (35 - p.hp) / 35, (12 - p.en) / 20), 0, 1).toFixed(2);
   },
 
   goal() {
     if (inCave()) return caveGoal() + radioSub();
-    const nx = nextSite(); let sub = nx ? `<p class="sub">Missão Aurora: ${sitesFound()} de ${SITES.length} locais. Siga o losango azul no radar.</p>` : ''; sub = radioSub() + (ruinSub() || signalSub() || sub);
-    const S = G.S, s = SYSTEMS.find((q) => !S.sys[q.id]), n = SYSTEMS.filter((q) => S.sys[q.id]).length, head = `<small>Nave: ${n} de ${SYSTEMS.length} sistemas</small>`;
-    if (ign()) return ignGoal(); if (needIgn()) return head + '<b>Abasteça a nave</b><p>Leve cilindros e kits. As válvulas ficam fora da nave, e os meteoros não param.</p>' + sub;
+    const nx = nextSite(); let sub = nx ? `<p class="sub" title="Missão Aurora: siga o losango azul no radar">${ico('gem')}<span>Aurora ${sitesFound()}/${SITES.length}</span></p>` : ''; sub = radioSub() + (ruinSub() || signalSub() || sub);
+    const S = G.S, s = SYSTEMS.find((q) => !S.sys[q.id]), n = SYSTEMS.filter((q) => S.sys[q.id]).length, head = `<small class="pips" role="img" aria-label="Nave: ${n} de ${SYSTEMS.length} sistemas" title="Nave: ${n} de ${SYSTEMS.length} sistemas">${ico('ship')}${SYSTEMS.map((q) => `<i class="${S.sys[q.id] ? 'on' : ''}"></i>`).join('')}</small>`;
+    if (ign()) return ignGoal(); if (needIgn()) return head + '<b>Abasteça a nave</b>' + tipRow(pic('cilindro') + pic('kit') + '<span>Leve cilindros e kits</span>') + sub;
     if (!s) return head + '<b>Entre na nave e decole</b>' + sub;
     const got = (k) => owned(k) + fedOf(s, k), miss = Object.keys(s.cost).filter((k) => got(k) < s.cost[k]), part = miss.find((k) => ITEMS[k].part);
     const rare = miss.find((k) => RARE.includes(k)), plain = miss.some((k) => k !== rare && !RARE.includes(k)); // o que só existe em um lugar ganha a dica quando o resto já está na mão
-    const tip = !miss.length ? 'Você já tem tudo. Leve para a nave.' : part && (miss.length === 1 || part === 'filtro') ? `${ITEMS[part].n}: siga o sinal laranja no radar.` : rare && (!plain || s.id === 'nav') ? rareTip(rare) : { vida: '', energia: rareTip('silicio'), casco: rareTip('titanio'), nav: '', motor: 'O bico caiu na borda da região. Leve cilindros de O₂.', comb: rareTip('gelo') }[s.id];
+    const tip = !miss.length ? tipRow(`${ico('arrow')}${ico('ship')}<span>Leve para a nave</span>`, 'done') : part && (miss.length === 1 || part === 'filtro' || s.id === 'motor') ? tipRow(`${pic(part)}${ico('dot')}<span>Sinal laranja</span>`, 'part') : rare && (!plain || s.id === 'nav') ? tipRare(rare) : { energia: 'silicio', casco: 'titanio', comb: 'gelo' }[s.id] ? tipRare({ energia: 'silicio', casco: 'titanio', comb: 'gelo' }[s.id]) : '';
     const chips = Object.entries(s.cost).map(([k, q]) => { const h = Math.min(got(k), q); return `<span class="chip ${h >= q ? 'ok' : ''}" title="${ITEMS[k].n}"><img src="${ART.icon[k]}" alt=""><em>${ITEMS[k].n}</em><b>${h}/${q}</b></span>`; }).join('');
-    return head + `<b>Consertar: ${s.n}</b><span class="chips">${chips}</span>${tip ? `<p>${tip}</p>` : ''}${sub}`;
+    return head + `<b title="Consertar">${ico('wrench')}${s.n}</b><span class="chips">${chips}</span>${tip}${sub}`;
   },
 
   toast(m, img) { const d = document.createElement('div'); d.textContent = Pad.txt(m); if (img) { const i = new Image(); i.src = img; i.alt = ''; d.prepend(i); d.className = 'feat'; } const t = $('toasts'); t.append(d); while (t.children.length > 3) t.firstChild.remove(); setTimeout(() => d.remove(), 3600); },
@@ -198,7 +198,7 @@ const UI = {
     }).join('');
   },
 
-  KEYS: '<dl class="keys"><dt>W A S D</dt><dd>Andar</dd><dt>E</dt><dd>Interagir (segure para minerar)</dd><dt>Espaço</dt><dd>Saltar. No carro com broca, segure para minerar</dd><dt>F</dt><dd>Atirar com a pistola a laser, ou botão direito do mouse</dd><dt>R</dt><dd>Consertar o traje (segure)</dd><dt>C</dt><dd>Fabricar e construir</dd><dt>T</dt><dd>Rádio</dd><dt>M</dt><dd>Mapa</dd><dt>1 a 4</dt><dd>Usar suprimentos</dd><dt>5</dt><dd>Acender sinalizador</dd><dt>Esc</dt><dd>Pausar</dd></dl>',
+  KEYS: '<dl class="keys"><dt>W A S D</dt><dd>Andar</dd><dt>E</dt><dd>Interagir (segure para minerar)</dd><dt>Espaço</dt><dd>Saltar. No carro com broca, segure para minerar</dd><dt>F</dt><dd>Atirar com a pistola a laser, ou botão direito do mouse</dd><dt>R</dt><dd>Consertar o traje (segure). Junto do carro, pôr uma bateria nele</dd><dt>C</dt><dd>Fabricar e construir</dd><dt>T</dt><dd>Rádio</dd><dt>M</dt><dd>Mapa</dd><dt>1 a 4</dt><dd>Usar suprimentos</dd><dt>5</dt><dd>Acender sinalizador</dd><dt>Esc</dt><dd>Pausar</dd></dl>',
   // cartões de dificuldade: no menu começam um jogo novo; na pausa trocam a da partida atual
   diff() {
     const play = G.mode === 'play', cur = play ? G.S.diff : 'normal', s = play ? null : Save.peek(this.into);
@@ -283,6 +283,7 @@ addEventListener('keydown', (e) => {
   else if (c === 'KeyT') openRadio();
   else if (c === 'KeyM') openMap();
   else if (c === 'KeyF') gunHint();
+  else if (c === 'KeyR') pressFuel();
   else if (c === 'KeyE') pressInteract();
   else if (c === 'Space') hop();
   else if (/^Digit[1-5]$/.test(c)) useItem(QUICK[+c[5] - 1]);
@@ -306,7 +307,7 @@ function frame(now) {
 }
 
 addEventListener('DOMContentLoaded', () => {
-  const s = Save.toLast(); G.SW = G.W = makeWorld(s ? s.seed : (Math.random() * 1e9) | 0);
+  const s = Save.toLast(); G.SW = G.W = makeWorld(s ? s.seed : (Math.random() * 1e9) | 0, !s || s.big ? 1 : 0);
   ART.init(); FX.init(); ART.initRover(); ART.initSites(); ART.initCaves(); ART.initMystery(); ART.initLife(); ART.initRuin(); ART.initIgn(); ART.initNight(); ART.initCombat(); ART.initMap(); ART.initFarm(); ART.initRegions(); View.init(); Quality.init(); UI.init();
   View.cv.addEventListener('mousedown', (e) => { if (e.button === 0 && !Touch.on) { SFX.start(); G.mouse = true; if (!(G.S && G.S.riding)) pressInteract(); } });
   View.cv.addEventListener('mousedown', (e) => { if (e.button !== 2 || Touch.on || G.mode !== 'play' || G.panel) return; SFX.start(); G.mx = e.clientX; G.my = e.clientY; G.fire = true; gunHint(); });

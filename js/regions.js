@@ -23,8 +23,8 @@ function regionField(seed, a0) {
   const W = new Float32Array(TN * TN), id = new Uint8Array(TN * TN);
   for (let j = 0; j < TN; j++) for (let i = 0; i < TN; i++) {
     const x = i / 2, y = j / 2, d = dist(x, y, MID, MID); if (d < 14) continue; const a = Math.atan2(y - MID, x - MID), k = j * TN + i;
-    const far = smooth(20, 23, d + (fbm2(x * 0.16 + 11, y * 0.16, seed + 91, 2) - 0.5) * 12), edge = (fbm2(x * 0.11, y * 0.11 + 31, seed + 92, 2) - 0.5) * 0.6;
-    REG_IDS.forEach((q, n) => { const u = Math.abs(angDiff(a, a0 + REGIONS[q].a)) + edge, w = far * (1 - smooth(0.6, 0.7, u)); if (w > W[k]) { W[k] = w; id[k] = n + 1; } });
+    const far = smooth(BIG ? 33 : 20, BIG ? 37 : 23, d + (fbm2(x * 0.16 + 11, y * 0.16, seed + 91, 2) - 0.5) * 12), edge = (fbm2(x * 0.11, y * 0.11 + 31, seed + 92, 2) - 0.5) * 0.6;
+    REG_IDS.forEach((q, n) => { const u = Math.abs(angDiff(a, a0 + REGIONS[q].a)) + edge, w = far * (1 - (BIG ? smooth(0.48, 0.58, u) : smooth(0.6, 0.7, u))); if (w > W[k]) { W[k] = w; id[k] = n + 1; } });
   }
   return { W, id };
 }
@@ -35,12 +35,12 @@ function paintRegions(T, a0) {
     const q = (j >> 2) * TN + (i >> 2), n = F.id[q] || F.id[q + 1] || F.id[q + TN]; if (!n) continue;
     const u = (i & 3) / 4, v = (j & 3) / 4, W = F.W, w = lerp(lerp(W[q], W[q + 1] || 0, u), lerp(W[q + TN] || 0, W[q + TN + 1] || 0, u), v); if (w <= 0) continue;
     const x = i / SUB, y = j / SUB, k = j * GN + i;
-    if (n === 1) { L[k] *= 1 + 0.2 * w; I[k] = Math.max(I[k], w * (0.08 + 0.42 * smooth(0.5, 0.72, fbm2(x * 0.42, y * 0.42, seed + 93, 2)))); }
+    if (n === 1) { L[k] = L[k] * (1 + 0.24 * w) + w * 0.3 * smooth(0.5, 0.66, fbm2(x * 0.24 + 5, y * 0.24, seed + 97, 2)) * (0.35 + L[k]); I[k] = Math.max(I[k], w * (0.08 + 0.42 * smooth(0.5, 0.72, fbm2(x * 0.42, y * 0.42, seed + 93, 2)))); }
     else if (n === 2) { // rocha escura com veios em brasa
-      L[k] *= 1 - 0.42 * w; const e = smooth(0.03, 0.004, Math.abs(noise2(x * 0.62, y * 0.62, seed + 94) - 0.5)) * smooth(0.48, 0.64, noise2(x * 0.21 + 7, y * 0.21, seed + 95)); if (e > 0 && I[k] <= 0) I[k] = -e * w;
+      L[k] *= 1 - 0.5 * w; const e = smooth(0.03, 0.004, Math.abs(noise2(x * 0.62, y * 0.62, seed + 94) - 0.5)) * smooth(0.48, 0.64, noise2(x * 0.21 + 7, y * 0.21, seed + 95)); if (e > 0 && I[k] <= 0) I[k] = -e * w;
     } else L[k] = lerp(L[k], L[k] * 0.62 + 0.24 + Math.sin((x * 0.8 + y * 0.42) * 6.2 + noise2(x * 0.32, y * 0.32, seed + 96) * 9) * 0.05 * (0.3 + L[k]), w); // dunas baixas
   }
-  const tint = [[0.82, 0.98, 1.2], [1.18, 0.86, 0.74], [1.24, 1.05, 0.72]];
+  const tint = [[0.76, 0.98, 1.26], [1.2, 0.82, 0.68], [1.3, 1.05, 0.64]];
   for (let q = 0; q < F.id.length; q++) if (F.id[q]) for (let c = 0; c < 3; c++) C[q * 3 + c] = lerp(C[q * 3 + c], tint[F.id[q] - 1][c], F.W[q] * 0.9);
 }
 function regionOf(T, x, y) {
@@ -53,11 +53,12 @@ const regionAt = (x, y) => (inCave() ? null : regionOf(G.SW.terrain, x, y));
 // entram no fim da lista: os jogos já salvos ganham as jazidas sem mudar o resto
 // sorteia um lugar livre dentro de uma região, longe dos já escolhidos
 function regionSpot(nodes, rng, T) {
+  const taken = (x, y, m) => { for (let i = 0; i < nodes.length; i++) { const n = nodes[i], dx = x - n.x, dy = y - n.y, R = n.r + m; if (dx * dx + dy * dy < R * R) return true; } return false; };
   return (id, r, gap, done) => {
     let best = null, score = -1;
     for (let t = 0, ok = 0; t < 900 && ok < 14; t++) {
       const a = rng() * TAU, d = Math.sqrt(rng()) * (PLAY_R - 2.5), x = MID + Math.cos(a) * d, y = MID + Math.sin(a) * d;
-      if (regionOf(T, x, y) !== id || nodes.some((n) => dist(x, y, n.x, n.y) < n.r + r + gap)) continue;
+      if (regionOf(T, x, y) !== id || taken(x, y, r + gap)) continue;
       ok++; const s = done.length ? Math.min(...done.map((q) => dist(x, y, q.x, q.y))) : rng(); if (s > score) { score = s; best = { x, y }; }
     }
     return best;
@@ -65,9 +66,9 @@ function regionSpot(nodes, rng, T) {
 }
 function addRegionOres(nodes, seed, T) {
   const rng = makeRng(seed ^ 0x2c9f), spot = regionSpot(nodes, rng, T);
-  for (const id of REG_IDS) { const type = REGIONS[id].ore, done = []; for (let k = 0; k < REG.ores; k++) { const o = spot(id, NODES[type].r, 0.55, done); if (!o) break; done.push(o); nodes.push({ id: nodes.length + 1, type, ...o, v: (rng() * 28) | 0, r: NODES[type].r }); } }
-  const vents = []; for (let k = 0; k < REG.vents; k++) { const o = spot('fumo', 0.5, 0.75, vents); if (!o || vents.some((v) => dist(v.x, v.y, o.x, o.y) < 3.4)) continue; vents.push({ ...o, ph: rng() * 9, per: 7 + rng() * 4 }); }
-  let k = 0; for (const n of nodes) if (n.type === 'obsidiana' && k++ >= REG.rare) { n.type = 'ferro'; n.r = NODES.ferro.r; } // obsidiana é rara: as outras jazidas do campo viram rocha
+  for (const id of REG_IDS) { const type = REGIONS[id].ore, done = []; for (let k = 0; k < many(REG.ores); k++) { const o = spot(id, NODES[type].r, 0.55, done); if (!o) break; done.push(o); nodes.push({ id: nodes.length + 1, type, ...o, v: (rng() * 28) | 0, r: NODES[type].r }); } }
+  const vents = []; for (let k = 0; k < many(REG.vents); k++) { const o = spot('fumo', 0.5, 0.75, vents); if (!o || vents.some((v) => dist(v.x, v.y, o.x, o.y) < 3.4)) continue; vents.push({ ...o, ph: rng() * 9, per: 7 + rng() * 4 }); }
+  let k = 0; for (const n of nodes) if (n.type === 'obsidiana' && k++ >= many(REG.rare)) { n.type = 'ferro'; n.r = NODES.ferro.r; } // obsidiana é rara: as outras jazidas do campo viram rocha
   return vents;
 }
 // onde achar um material que só existe em um lugar; norte = parte de cima da tela
@@ -99,8 +100,6 @@ function stepRegion(dt) {
   const id = G.reg = regionAt(p.x, p.y), hid = !!G.cut;
   if (id && !S.regs[id] && !hid) { S.regs[id] = 1; SFX.play('use'); UI.toast(`${REGIONS[id].n}. ${REGIONS[id].tip}`); }
   const near = (n, o) => { const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * 9; burst(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, n, o); };
-  if (id === 'geada' && Math.random() < dt * 9) near(1, { cols: ['#ffffff', '#cfeaff'], h: 1.6 + Math.random() * 2, up: 0.1, spd: 0.7, r: 1, life: 2.4 });
-  if (id === 'fumo' && Math.random() < dt * 5) near(1, { cols: ['#ff9a4d', '#ff6a2a'], kind: 'spark', h: 0.1, up: 2.2, spd: 0.5, r: 1.3, life: 1.6 });
   if (id === 'poeira' && Math.random() < dt * 6) near(1, { cols: DUST, kind: 'puff', h: 0.1, up: 0.3, spd: 0.9, r: 3.2, life: 2 });
   if (!hid) { stepVents(dt); stepDevils(dt); }
 }
@@ -116,10 +115,10 @@ function stepVents(dt) {
   }
 }
 // redemoinhos de poeira com carga elétrica: vagam sem perseguir o jogador
-function devilGoal(T) { for (let t = 0; t < 200; t++) { const a = Math.random() * TAU, d = 20 + Math.random() * 30, x = MID + Math.cos(a) * d, y = MID + Math.sin(a) * d; if (regionOf(T, x, y) === 'poeira') return [x, y]; } return null; }
+function devilGoal(T) { for (let t = 0; t < 200; t++) { const a = Math.random() * TAU, d = lerp(BIG ? 34 : 20, PLAY_R - 3, Math.random()), x = MID + Math.cos(a) * d, y = MID + Math.sin(a) * d; if (regionOf(T, x, y) === 'poeira') return [x, y]; } return null; }
 function stepDevils(dt) {
   const S = G.S, p = S.p, T = G.SW.terrain;
-  if (!G.devils) { G.devils = []; for (let k = 0; k < 40 && G.devils.length < REG.devils; k++) { const o = devilGoal(T); if (o && dist(o[0], o[1], p.x, p.y) > 6) G.devils.push({ devil: 1, x: o[0], y: o[1], go: devilGoal(T), rest: 0, ph: Math.random() * 9 }); } }
+  if (!G.devils) { G.devils = []; for (let k = 0; k < 80 && G.devils.length < many(REG.devils); k++) { const o = devilGoal(T); if (o && dist(o[0], o[1], p.x, p.y) > 6) G.devils.push({ devil: 1, x: o[0], y: o[1], go: devilGoal(T), rest: 0, ph: Math.random() * 9 }); } }
   for (const d of G.devils) {
     d.rest = Math.max(0, d.rest - dt); let dx = d.go[0] - d.x, dy = d.go[1] - d.y, l = Math.hypot(dx, dy); if (l < 0.5) { d.go = devilGoal(T) || d.go; continue; }
     const a = Math.atan2(dy, dx) + Math.sin(G.t * 0.7 + d.ph) * 0.9; d.x += Math.cos(a) * DEVIL.spd * dt; d.y += Math.sin(a) * DEVIL.spd * dt; if (regionOf(T, d.x, d.y) !== 'poeira' && l < 60 && !d.back) { d.back = 1; d.go = devilGoal(T) || d.go; } else if (regionOf(T, d.x, d.y) === 'poeira') d.back = 0;
@@ -156,6 +155,7 @@ function regionGlow(ctx, at, seen, t, night) {
     for (const [w0, w1, c, m] of [[13, 34, '255,150,80', 0.35], [8, 20, '255,214,160', 0.45], [4, 9, '255,250,235', 0.6]]) { const g = ctx.createLinearGradient(0, y, 0, y - H); g.addColorStop(0, `rgba(${c},${m * a})`); g.addColorStop(1, `rgba(${c},0)`); const s = Math.sin(t * 21 + v.ph) * 3; poly(ctx, [[x - w0, y], [x - w1 + s, y - H], [x + w1 + s, y - H], [x + w0, y]], g); }
     FX.glow(ctx, x, y - 50, 90, '#ffb27a', 0.45 * a);
   }
+  sceneGlow(ctx, at, seen, t, night);
   if (inCave() || !G.devils) return;
   for (const d of G.devils) { const [x, y] = at(d); if (!seen([x, y], 120)) continue; FX.glow(ctx, x, y - 30, 58, '#7fc8ff', 0.14 + 0.2 * night); if ((t * 2.3 + d.ph) % 1 < 0.22) { const q = [[x + Math.sin(d.ph + t * 40) * 9, y - 4]]; for (let i = 1; i < 5; i++) q.push([x + Math.sin(t * 57 + i * 2.4) * (6 + i * 4), y - i * 14]); line(ctx, q, 'rgba(190,232,255,.95)', 1.7); } }
 }

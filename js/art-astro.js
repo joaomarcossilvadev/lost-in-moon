@@ -10,32 +10,35 @@ function limb(g, a, b, w, near) {
 /* o: fx, fy   direção na tela
       walk     fase da passada; t = relógio
       a        pesos suaves de pose {walk, air, drill, grab, tired, land, dead}
+      gait     ritmo da passada (0 devagar, 1 correndo); sf, ss = para onde ele anda em relação ao rosto
+      vf, vs   velocidade no ar em relação ao rosto; cell = bateria nas mãos (0..1)
       up       melhorias instaladas; lamp = 0..1 */
 function drawAstroArt(g, o) {
-  const { fx, fy, t } = o, a = o.a || {}, up = o.up || {}, W = a.walk || 0, A = a.air || 0, D = a.drill || 0, T = a.tired || 0, K = a.land || 0, X = a.dead || 0, V = a.sit || 0, C = a.climb || 0, Q = a.fix || 0, B = a.grab || 0, M = a.aim || 0; // V: sentado no carro; B: agachado, pegando com as mãos
+  const { fx, fy, t } = o, a = o.a || {}, up = o.up || {}, W = a.walk || 0, A = a.air || 0, D = a.drill || 0, T = a.tired || 0, K = a.land || 0, X = a.dead || 0, V = a.sit || 0, C = a.climb || 0, Q = a.fix || 0, B = a.grab || 0, M = a.aim || 0, U = a.plug || 0, gk = o.gait ?? 1, sf = o.sf ?? 1, ss = o.ss || 0, vf = (o.vf || 0) * A, vs = (o.vs || 0) * A; // V: sentado no carro; B: agachado, pegando com as mãos
   const P = (f, s, u) => [f * fx - s * fy, (f * fy + s * fx) * 0.5 - u], Z = (f, s) => f * fy + s * fx;
   const ax = Math.abs(fx), ay = Math.abs(fy), idle = (1 - W) * (1 - C) * (1 - D) * (1 - B) * (1 - A) * (1 - X), ph = o.walk || 0;
   const br = Math.sin(t * (1.7 + T * 3.2)) * (0.45 + T * 0.55) * (1 - X);
-  const hu = V ? 8.5 : 22.5 - K * 6 - D * 2.6 - B * 7.5 - T * 2 - X * 9 + W * Math.abs(Math.sin(ph)) * 2.4 + A * 0.8;
-  const lean = V * 1.5 + W * 2.6 + D * 5 + B * 8 + T * 4.5 + K * 3 - A * 0.8 + X * 6, shU = hu + 17.6 - B * 5 + br * 0.5;
+  const hu = lerp(22.5 - K * 6 - D * 2.6 - B * 7.5 - U * 3 - T * 2 - X * 9 + W * (hipBob(ph, gk) - 1.6) + A * 0.8, 8.5, V);
+  const lean = V * 1.5 + W * lerp(1.4, 3.4, gk) * sf + vf * 6 + U * 3 + D * 5 + B * 8 + T * 4.5 + K * 3 - A * 0.8 + X * 6, shU = hu + 17.6 - B * 5 + br * 0.5;
   const parts = [], add = (z, f) => parts.push([z, f]);
 
   // pernas
   const legs = [];
   for (const s of [-1, 1]) {
     const q = ph + (s > 0 ? 0 : Math.PI), near = Z(0, s) >= -0.15;
-    let ff = Math.cos(q) * 9.5 * W + (s > 0 ? 6 : -5) * (D + B) + (s > 0 ? 5 : -5) * A + idle * s * 0.8 - X * 6, fu = Math.max(0, -Math.sin(q)) * 6.5 * W + (s > 0 ? 8 : 4.5) * A;
-    if (V) { ff = 15; fu = 0.5; } if (C) { ff = lerp(ff, 3.5, C); fu = lerp(fu, 4.5 + Math.sin(q) * 4.5, C); }
+    const [stride, up1, tip] = footAt(q, gk);
+    let ff = stride * sf * W - vf * 6 + (s > 0 ? 6 : -5) * (D + B) + (s > 0 ? 3 : -3) * U + (s > 0 ? 5 : -5) * A + idle * s * 0.8 - X * 6, fu = up1 * W + (s > 0 ? 8 : 4.5) * A;
+    if (C) { ff = lerp(ff, 3.5, C); fu = lerp(fu, 4.5 + Math.sin(q) * 4.5, C); } ff = lerp(ff, 15, V); fu = lerp(fu, 0.5, V);
     const hip = [lean * 0.1, hu], an = [ff - 0.6, fu + 4.6]; let df = an[0] - hip[0], du = an[1] - hip[1]; const d = Math.min(20.2, Math.hypot(df, du)), L = 10.3, b = Math.sqrt(Math.max(0.4, L * L - d * d / 4));
-    const m = [(hip[0] + an[0]) / 2 - du / d * b, (hip[1] + an[1]) / 2 + df / d * b], sd = s * (4.4 + (D + B) * 1.5);
-    const H = P(hip[0], s * 4.2, hip[1]), N = P(m[0], sd, m[1]), F = P(an[0], sd, an[1]), pitch = Math.max(0, -Math.sin(q)) * W * 2.2 + A * 2;
+    const m = [(hip[0] + an[0]) / 2 - du / d * b, (hip[1] + an[1]) / 2 + df / d * b], sd = s * (4.4 + (D + B) * 1.5) + stride * ss * W - vs * 6;
+    const H = P(hip[0], s * 4.2, hip[1]), N = P(m[0], sd, m[1]), F = P(an[0], sd, an[1]), pitch = tip * W * 2.4 + A * 2;
     legs.push([Z(ff * 0.4, s * 5), () => {
       const heel = P(ff - 3.6, sd, fu + 2 + pitch), toe = P(ff + 5.4, sd, fu + 2 - pitch * 0.4);
       limb(g, N, F, 8, near); limb(g, H, N, 9.2, near);
       ell(g, N[0], N[1], 4.6, 3.8, near ? '#a4a9b6' : '#737989'); ell(g, N[0] - 0.8, N[1] - 0.6, 3.2, 2.5, near ? '#eceae5' : '#9da2b0');
       line(g, [heel, toe], '#23262f', 7.6); line(g, [[heel[0], heel[1] - 1.6], [toe[0], toe[1] - 1.6]], near ? '#8b91a1' : '#5b6171', 6.2); line(g, [[heel[0] - 0.8, heel[1] - 3], [toe[0] - 0.8, toe[1] - 2.8]], near ? '#c9ccd4' : '#7d8393', 2.4);
       line(g, [[F[0] - 3.6, F[1] + 0.4], [F[0] + 3.6, F[1] + 0.4]], up.botas ? '#56d6a8' : '#ff7a2f', 2);
-      if (up.botas && A > 0.2) { const l = P(ff - 3, sd, fu - 5 - Math.random() * 4); line(g, [heel, l], 'rgba(120,255,215,.8)', 3.4); }
+      if (up.botas && A > 0.2) { const z = 9 + Math.random() * 5 + Math.hypot(vf, vs) * 5, n = Math.hypot(1, vf * 1.5, vs * 1.5), l = P(ff - 1 - vf * 1.5 * z / n, sd - vs * 1.5 * z / n, fu - z / n), c = P(ff - 1, sd, fu); line(g, [c, l], 'rgba(86,240,200,.45)', 6); line(g, [c, [lerp(c[0], l[0], 0.7), lerp(c[1], l[1], 0.7)]], 'rgba(190,255,236,.95)', 2.8); }
     }]);
   }
   legs.sort((p, q) => p[0] - q[0]).forEach((l) => l[1]());
@@ -71,13 +74,14 @@ function drawAstroArt(g, o) {
   // braços
   for (const s of [-1, 1]) {
     const q = ph + (s > 0 ? Math.PI : 0), near = Z(0, s) >= -0.15, mix = (v, to, k) => v.map((c, i) => lerp(c, to[i], k));
-    let h = [lean * 0.7 + 2 + Math.cos(q) * 8.5 * W, s * (12.6 + idle * 0.5), hu + 1.5 + W * (2 + Math.max(0, Math.cos(q)) * 4) + br * 0.4];
+    let h = [lean * 0.7 + 2 + Math.cos(q) * 8.5 * W * sf - vf * 5, s * (12.6 + idle * 0.5), hu + 1.5 + W * (2 + Math.max(0, Math.cos(q)) * 4) + br * 0.4];
     h = mix(h, [3 + s * 3, s * 19, hu + 13 + Math.sin(t * 5 + s) * 1.2], A); if (s > 0) h = mix(h, [9, 1.5, hu + 11], T * (1 - D) * (1 - W * 0.6));
     h = mix(h, [s > 0 ? 17 : 11, s * 3.4, hu + (s > 0 ? 5.5 : 9) + Math.sin(t * 60) * 0.5], D);
     if (B) { const m = Math.sin(t * 8.5 + s * 1.57); h = mix(h, [15 + m * 2.6, s * 4.4, 8 + Math.max(0, m) * 11], B); } // uma mão de cada vez
     if (Q) h = mix(h, [9.5, s * (3.4 + Math.sin(t * 9 + s) * 1.6), hu + 10 + Math.cos(t * 11 + s * 2) * 1.6], Q); // mexendo no painel do peito
     if (M) h = mix(h, s > 0 ? [18, 2.4, hu + 13.5] : [13.5, -1.6, hu + 12], M); // pistola com as duas mãos
-    if (V) h = [16.5, s * 4, hu + 9]; if (C) h = mix(h, [6, s * 7, hu + 24 + Math.sin(q) * 5], C); // mãos nos degraus
+    if (U) h = mix(h, [13 + (o.cell ?? 1) * 5, s * 5.5, hu + 8], U); // segurando a bateria do carro
+    if (C) h = mix(h, [6, s * 7, hu + 24 + Math.sin(q) * 5], C); if (V) h = mix(h, [16.5, s * 4, hu + 9], V); // mãos nos degraus e no manche
     const S = [lean, s * 9.4, shU - 1.4], dd = Math.hypot(h[0] - S[0], h[1] - S[1], h[2] - S[2]), b = Math.sqrt(Math.max(0, 81 - dd * dd / 4)) * 0.85;
     const E = [(S[0] + h[0]) / 2 - b * 0.55, (S[1] + h[1]) / 2 + s * b * 0.55, (S[2] + h[2]) / 2 - b * 0.55], ps = P(...S), pe = P(...E), ph2 = P(...h);
     add(Z(h[0] * 0.45, s * 9.5) + (near ? 0.5 : -0.5), () => {
@@ -95,8 +99,9 @@ function drawAstroArt(g, o) {
     for (let i = 0; i < 4; i++) { const k = (i + (t * 9) % 1) / 4, w = 3 * (1 - k); line(g, [[p2[0] + dx * k + nx * w, p2[1] + dy * k + ny * w], [p2[0] + dx * (k + 0.1) - nx * w, p2[1] + dy * (k + 0.1) - ny * w]], bit[1], 1.1); }
   });
 
+  if (U > 0.4 && o.cell != null && o.cell < 1) add(Z(16, 0) + (fy < 0 ? -5 : 5), () => { const c = P(15 + o.cell * 9, 0, hu + 8), x = c[0], y = c[1]; rrect(g, x - 4, y - 12, 8, 4, 1, '#c5cad4'); rrect(g, x - 7.5, y - 9, 15, 17, 2.4, hgrad(g, x - 7, x + 7, '#6b7284', '#2a2d3a')); poly(g, [[x + 1.5, y - 6], [x - 4, y + 1], [x, y + 1], [x - 1.5, y + 6], [x + 4, y - 1.4], [x + 0.4, y - 1.4]], '#f2c14e'); });
   // pistola a laser
-  if (M > 0.4 && !V && !C) add(Z(20, 2) + (fy < 0 ? -6 : 6), () => {
+  if (M > 0.4 && V < 0.5 && !C) add(Z(20, 2) + (fy < 0 ? -6 : 6), () => {
     const p0 = P(18, 2, hu + 14.5), p1 = P(30, 2, hu + 14.5), p2 = P(35, 2, hu + 14.5), gr = P(17, 2, hu + 10); line(g, [p0, gr], '#23262f', 5); line(g, [p0, gr], '#5d6373', 3.2);
     line(g, [p0, p1], '#23262f', 8.4); line(g, [p0, p1], '#e4e6ea', 6.2); line(g, [[p0[0], p0[1] + 1], [lerp(p0[0], p1[0], 0.55), lerp(p0[1], p1[1], 0.55) + 1]], '#ff7a2f', 2.4); line(g, [p1, p2], '#4b505f', 4.4); ell(g, p2[0], p2[1], 1.9, 1.9, '#ff8a92');
   });

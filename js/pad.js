@@ -28,7 +28,7 @@ const Pad = {
   },
   help() {
     const n = PAD_NAMES[this.kind], row = (a, b) => `<dt>${a}</dt><dd>${b}</dd>`;
-    return `<dl class="keys">${row('Alavanca esquerda', 'Andar e dirigir')}${row(n.X, 'Interagir (segure para minerar)')}${row(n.A, 'Saltar. No carro com broca, segure para minerar')}${row(n.Z, 'Atirar com a pistola a laser')}${row(n.L, 'Consertar o traje (segure)')}${row(n.Y, 'Fabricar')}${row(n.R, 'Rádio')}${row(n.V, 'Mapa')}${row('Direcional', 'Usar suprimentos')}${row('Alavanca direita', 'Aproximar e afastar. Aperte para acender sinalizador')}</dl>`;
+    return `<dl class="keys">${row('Alavanca esquerda', 'Andar e dirigir')}${row(n.X, 'Interagir (segure para minerar)')}${row(n.A, 'Saltar. No carro com broca, segure para minerar')}${row(n.Z, 'Atirar com a pistola a laser')}${row(n.L, 'Consertar o traje (segure). Junto do carro, pôr uma bateria nele')}${row(n.Y, 'Fabricar')}${row(n.R, 'Rádio')}${row(n.V, 'Mapa')}${row('Direcional', 'Usar suprimentos')}${row('Alavanca direita', 'Aproximar e afastar. Aperte para acender sinalizador')}</dl>`;
   },
   set(on) {
     if (this.on === on) return; if (on) Touch.set(false); this.on = on; document.body.classList.toggle('pad', on); if (!on) this.release(); UI.retext();
@@ -55,7 +55,7 @@ const Pad = {
     const p = G.S.p; if (this.shake + 2 < G.cam.shake) this.rumble(G.cam.shake / 12, 140 + G.cam.shake * 18); else if (this.hp - p.hp > 5) this.rumble(0.8, 220); this.shake = G.cam.shake; this.hp = p.hp;
     G.stick = L; if (R && Math.abs(R[1]) > 0.3) View.zoomUser = clamp(View.zoomUser * (1 - R[1] * dt * 0.9), 0.7, 1.5);
     for (const [i, c] of PAD_HOLD) { const v = held(i); if (v) G.keys.add(c); else if (this.held[i]) G.keys.delete(c); this.held[i] = v; }
-    [12, 15, 13, 14].forEach((b, i) => { if (hit(b)) useItem(QUICK[i]); }); if (hit(11)) useItem('fogo'); if (hit(7)) gunHint();
+    [12, 15, 13, 14].forEach((b, i) => { if (hit(b)) useItem(QUICK[i]); }); if (hit(11)) useItem('fogo'); if (hit(7)) gunHint(); if (hit(4)) pressFuel();
     if (hit(1)) G.place = null; else if (hit(0)) { if (G.place) confirmPlace(); else hop(); } else if (hit(2)) pressInteract();
     else if (hit(3)) UI.open('craft'); else if (hit(5)) openRadio(); else if (hit(9)) { if (G.place) G.place = null; else UI.open('pause'); } else if (hit(8)) openMap();
   },

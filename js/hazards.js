@@ -100,7 +100,7 @@ function stepFault(dt) {
   if (!free && scrap) pay({ sucata: 1 }); UI.toast(`${FAULTS[S.fault].n}: consertado.`); S.fault = null; G.fix = 0; G.fixing = false; S.wear = S.time + lerp(240, 400, Math.random()) * diff().gap; SFX.play('fix');
 }
 function faultHud() {
-  const f = G.S.fault && FAULTS[G.S.fault]; if (!f) return ''; const how = freeFix() ? 'Segure R para consertar.' : have('sucata') > 0 ? 'Pare e segure R (usa 1 sucata).' : 'Pare e segure R. Sem sucata, demora mais.';
+  const f = G.S.fault && FAULTS[G.S.fault]; if (!f) return ''; const how = freeFix() ? 'Segure R.' : have('sucata') > 0 ? 'Pare e segure R (1 sucata).' : 'Pare e segure R (sem sucata, demora).';
   return `<b>${f.n}</b><span><em>${f.d}</em> ${how}</span><i style="width:${Math.round(clamp(G.fix || 0, 0, 1) * 100)}%"></i>`;
 }
 

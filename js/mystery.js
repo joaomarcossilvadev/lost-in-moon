@@ -110,7 +110,7 @@ function stepPet(dt) {
 function stepMystery(dt) { stepDrones(dt); if (G.mode === 'play') { stepPet(dt); stepMarks(dt); } }
 function signalSub() {
   const S = G.S; if (allMarks() || dayNum() < 2 || !S.sigTip) return ''; const on = signalOn();
-  if (!on && nextSite()) return ''; return `<p class="sub sig">${on ? `Sinal estranho: ${S.marks} de ${MARKS.length} marcos. Siga os anéis verdes no radar.` : 'O sinal estranho volta à noite.'}</p>`;
+  if (!on && nextSite()) return ''; return `<p class="sub sig" title="Sinal estranho: siga os anéis verdes no radar, à noite">${ico('ring')}<span>Marcos ${S.marks}/${MARKS.length}</span>${on ? '' : ico('moon')}</p>`;
 }
 function markPanel() {
   const { mark, first } = G.log, m = MARKS[mark], got = Object.entries(m.give).map(([k, n]) => `<span class="chip"><img src="${ART.icon[k]}" alt="">${ITEMS[k].n} <b>${n}</b></span>`).join('');

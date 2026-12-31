@@ -70,7 +70,7 @@ const DUST = ['#8d8b8a', '#b5b0a6', '#6a6a72'];
 function hurt(n, cause) {
   const p = G.S.p; if (G.mode !== 'play') return;
   p.hp -= n * diff().dmg * armour(cause); if (p.hp > 0) { if (['meteoro', 'pedra', 'fenda', 'garra', 'bote', 'chifre'].includes(cause) && Math.random() < 0.4) setFault(); return; }
-  if (G.S.riding) leaveRover(true); if (G.cut) endCut();
+  G.brd = G.fuel = null; if (G.S.riding) leaveRover(true); if (G.cut) endCut();
   p.hp = 0; G.mode = 'dead'; noteDeath(); G.drilling = false; SFX.drill(false); SFX.play('hurt'); G.place = null; UI.dead(cause);
 }
 
@@ -79,11 +79,11 @@ function save(show) {
 }
 
 function startGame(state) {
-  state.sites = state.sites || {}; if (state.rover) { state.rover.up = state.rover.up || {}; state.rover.bag = state.rover.bag || {}; }
+  state.big = state.big ? 1 : 0; state.sites = state.sites || {}; if (state.rover) { state.rover.up = state.rover.up || {}; state.rover.bag = state.rover.bag || {}; }
   for (let i = BITS.length - 1, has = 0; i > 0; i--) { has = has || state.up[BITS[i].id]; if (has) state.up[BITS[i].id] = 1; } // partidas de antes de um nível existir ganham as brocas de baixo
   if (!DIFFS[state.diff]) state.diff = 'normal'; state.caves = state.caves || {}; state.ruin = state.ruin || { a: 0, b: 0, met: 0 }; state.cracks = state.cracks || []; if (!FAULTS[state.fault]) state.fault = null; state.wear = state.wear ?? state.time + 150; state.marks = state.marks || 0; state.off = state.off || {}; state.fed = state.fed || {}; state.store = state.store || {}; state.deaths = state.deaths ?? 1; state.easiest = state.easiest ?? state.diff; state.tut = state.tut ?? -1; state.tips = state.tips || {}; state.made = state.made || {}; state.pins = (state.pins || []).filter((k) => RECIPES.some((r) => r.id === k)); if (!radioOk(state.radio)) state.radio = newRadio(); loadWorld(state); if (!seenOk(state.seen)) state.seen = seenFrom(state); if (!flagOk(state.flag)) state.flag = null; const found = loadFarm(state); loadRegions(state); state.extra = state.extra.filter((n) => n.type !== 'ferro' && !DEEP.includes(n.type)); // minérios que terremotos e meteoros deixavam na superfície
   // jogo antigo: mortes desconhecidas
-  Object.assign(G, { S: state, mode: 'play', panel: null, place: null, target: null, prog: 0, parts: [], floats: [], prints: [], scars: [], meteors: [], flares: [], life: null, night: null, pack: null, gun: null, gunT: 0, fire: false, ruin: null, stone: false, rings: [], flashes: [], tracks: [], anim: {}, event: null, quake: null, quakeIn: 20, cut: null, auto: null, stayOut: false, idleT: 0, fix: 0, fixing: false, featT: 1.5, ending: null, tip: null, tutT: 0, tutAim: null, read: null, mapT: 0, safe: true, saveT: 0, lowT: 0, lowLv: 0, was: {}, lt: 0, fade: 1 });
+  Object.assign(G, { S: state, mode: 'play', panel: null, place: null, target: null, prog: 0, parts: [], floats: [], prints: [], scars: [], meteors: [], flares: [], life: null, night: null, pack: null, gun: null, gunT: 0, fire: false, ruin: null, stone: false, rings: [], flashes: [], tracks: [], anim: {}, event: null, quake: null, quakeIn: 20, cut: null, brd: null, fuel: null, airV: null, vel: null, pace: 0, stepF: 1, stepS: 0, auto: null, stayOut: false, idleT: 0, fix: 0, fixing: false, featT: 1.5, ending: null, tip: null, tutT: 0, tutAim: null, read: null, mapT: 0, safe: true, saveT: 0, lowT: 0, lowLv: 0, was: {}, lt: 0, fade: 1 });
   startMystery(); G.keys.clear(); G.mouse = false; document.getElementById('toasts').replaceChildren(); if (found) UI.toast('Havia sementes da missão Aurora embaixo de uma construção. Plante na estufa.');
   for (const n of G.SW.nodes) if (n.decor && !SITE_ART[n.type] && n.mark == null && state.structs.some((s) => dist(s.x, s.y, n.x, n.y) < STRUCTS[s.id].r + n.r + 0.2)) state.taken[n.id] = FOREVER;
   const p = state.p; G.cam.x = isoX(p.x, p.y); G.cam.y = isoY(p.x, p.y, G.W.terrain.h(p.x, p.y));
@@ -96,6 +96,7 @@ function useItem(id) {
   if (!inv[id]) return fail(`Você não tem ${ITEMS[id].n.toLowerCase()}.`);
   if (id === 'fogo') { if (G.S.riding || G.cut) return fail('Saia para acender o sinalizador.'); return lightFlare(); }
   const [stat, amt, max, msg] = { cilindro: ['o2', 60, maxO2(), 'O tanque de oxigênio já está cheio.'], bateria: ['en', 60, maxEn(), 'A energia já está cheia.'], racao: ['food', 45, 100, 'Você está sem fome.'], kit: ['hp', 50, 100, 'Sua saúde já está cheia.'] }[id];
+  if (id === 'bateria' && p.en > max - 5 && canFuel()) return void pressFuel();
   if (p[stat] > max - 5) return fail(msg);
   p[stat] = Math.min(max, p[stat] + amt); inv[id]--; SFX.play('use'); floatTxt(`+${amt} ${{ o2: 'oxigênio', en: 'energia', food: 'comida', hp: 'saúde' }[stat]}`, ITEMS[id].col);
 }
@@ -200,7 +201,7 @@ function findTarget() {
   return best;
 }
 function targetLabel(tg) {
-  if (tg.kind === 'rover') return `Dirigir o carro (bateria ${roverPct()}%)`;
+  if (tg.kind === 'rover') return `Dirigir o carro (${roverPct()}%)`;
   if (tg.kind === 'mark') return markDone(tg.o) ? `${MARKS[tg.o.mark].n}: ouvir de novo` : signalOn() ? 'Tocar na pedra' : 'A pedra está em silêncio até a noite';
   if (tg.kind === 'drone') return tg.o.s === 'sleep' ? 'Drone fechado, recarregando ao sol' : 'Desligar o drone';
   if (tg.kind === 'ruin') return ruinLabel(tg.o);
@@ -220,10 +221,10 @@ function targetLabel(tg) {
 function pressInteract() {
   if (G.mode !== 'play' || G.panel) return;
   if (G.cut) { if (inside() && !G.cut.sleep) { if (G.cut.ship) UI.open('ship'); else { G.stayOut = !!G.event; G.cut.dir = -1; SFX.play('door'); } } return; }
-  if (G.S.riding) return leaveRover();
+  if (boarding()) return; if (G.S.riding) return getOff();
   if (G.place && !(G.target && G.target.kind === 'cave')) return confirmPlace(); // com uma construção na mão ainda dá para entrar e sair das cavernas
   const tg = G.target; if (!tg || tg.kind === 'valve') return;
-  if (tg.kind === 'rover') return enterRover();
+  if (tg.kind === 'rover') return boardCar();
   if (tg.kind === 'site') return visitSite(tg.o);
   if (tg.kind === 'mark') return touchMark(tg.o);
   if (tg.kind === 'drone') return switchOff(tg.o);
@@ -304,28 +305,21 @@ function stepMeteors(dt) {
 // ---------- passo da simulação ----------
 function stepMove(dt) {
   if (G.S.riding) return stepDrive(dt);
-  const S = G.S, p = S.p, T = G.W.terrain, air = p.z > 0.02;
+  const S = G.S, p = S.p, T = G.W.terrain, air = p.z > 0.02, x0 = p.x, y0 = p.y, fly = p.z > 0; let dv = [0, 0, 0];
   let [ix, iy] = steerIn(); const push1 = G.auto ? 1 : clamp(Math.hypot(ix, iy), 0.3, 1); // alavanca pouco inclinada: passo lento
   if (G.auto) [ix, iy] = G.auto; // andando sozinho até a porta
   G.moving = !!(ix || iy) && !G.drilling;
   if (G.moving) {
     const l = Math.hypot(ix, iy); ix /= l; iy /= l;
-    const q = Math.min(1, dt * 14), nx = lerp(p.fx, ix, q), ny = lerp(p.fy, iy, q), nl = Math.hypot(nx, ny);
-    if (nl > 0.05) { p.fx = nx / nl; p.fy = ny / nl; } else { p.fx = ix; p.fy = iy; }
+    turnTo(p, ix, iy, 1 - Math.exp(-dt * (fly ? AIR.face : 16)));
     const wx = (ix + iy) * Math.SQRT1_2, wy = (iy - ix) * Math.SQRT1_2;
     const slope = (T.h(p.x + wx * 0.4, p.y + wy * 0.4) - T.h(p.x, p.y)) / 0.4;
     let v = CFG.walkSpeed * (S.up.botas ? 1.22 : 1) * clamp(1 - slope * 0.7, 0.5, 1.15);
     if (p.z > 0) v *= S.up.botas ? 1.6 : 1.35;
     if (p.en <= 0) v *= 0.7; v *= faultMul('walk') * push1 * regionWalk();
-    p.x += wx * v * dt; p.y += wy * v * dt; S.stats.dist += v * dt;
-    if (p.z <= 0) {
-      const a = Math.floor(G.walk / Math.PI); G.walk += v * dt * 3.1;
-      if (Math.floor(G.walk / Math.PI) !== a) {
-        const s = a % 2 ? 1 : -1; G.prints.push({ x: p.x - wy * 0.1 * s, y: p.y + wx * 0.1 * s, a: Math.atan2((wx + wy) * TH, (wx - wy) * TW) });
-        if (G.prints.length > 600) G.prints.shift(); SFX.play('step'); dustUp(p.x, p.y, 2, { spd: 0.45, up: 0.35, life: 0.8, r: 1.7 }); burst(p.x, p.y, 2, { cols: DUST, spd: 0.7, up: 0.6, life: 0.7, r: 0.9 });
-      }
-    }
+    dv = [wx, wy, v]; if (!fly) { p.x += wx * v * dt; p.y += wy * v * dt; S.stats.dist += v * dt; }
   }
+  if (fly) airMove(dt, ...dv);
   // salto de baixa gravidade
   if (p.z > 0 || p.vz > 0) {
     p.vz -= 4.4 * dt; p.z += p.vz * dt;
@@ -339,10 +333,11 @@ function stepMove(dt) {
   push(MID, MID, 1.55); if (S.rover) push(S.rover.x, S.rover.y, 0.62);
   crackWalk(air); const dc = dist(p.x, p.y, MID, MID);
   if (inCave()) T.keepIn(p, 0.35); else if (dc > PLAY_R) { p.x = MID + (p.x - MID) * PLAY_R / dc; p.y = MID + (p.y - MID) * PLAY_R / dc; }
+  if (fly) return; if (G.moving) walkBy(p.x - x0, p.y - y0, dt); else G.pace = 0; G.vel = dt > 0 && G.moving ? [(p.x - x0) / dt, (p.y - y0) / dt] : [0, 0]; // embalo que o salto aproveita
 }
 function hop() {
-  const p = G.S.p; if (G.mode !== 'play' || G.panel || G.cut || G.S.riding || p.z > 0 || G.drilling || p.en <= 0) return; if (G.S.fault && FAULTS[G.S.fault].lock) { SFX.play('no'); return; }
-  p.vz = G.S.up.botas ? 3.3 : 2.8; p.z = 0.001; p.en = Math.max(0, p.en - CFG.hopEnergy); SFX.play('hop'); dustUp(p.x, p.y, 8, { spd: 1, up: 0.45, life: 0.9, r: 2.4 });
+  const p = G.S.p; if (G.mode !== 'play' || G.panel || G.cut || boarding() || G.S.riding || p.z > 0 || G.drilling || p.en <= 0) return; if (G.S.fault && FAULTS[G.S.fault].lock) { SFX.play('no'); return; }
+  p.vz = G.S.up.botas ? 3.3 : 2.8; p.z = 0.001; const run = G.S.up.botas ? 1.6 : 1.35; G.airV = G.moving && G.vel ? [G.vel[0] * run, G.vel[1] * run] : [0, 0]; p.en = Math.max(0, p.en - CFG.hopEnergy); SFX.play('hop'); dustUp(p.x, p.y, 8, { spd: 1, up: 0.45, life: 0.9, r: 2.4 });
 }
 
 // oxigênio gasto por segundo agora, contando dificuldade, defeitos, carro, caverna e melhorias
@@ -400,7 +395,7 @@ function stepParticles(dt) {
 // Pesos de animação: mudam aos poucos para uma pose virar a outra sem saltos
 function stepAnim(dt) {
   const a = G.anim, p = G.S.p, to = (k, v, r) => { a[k] = (a[k] || 0) + (v - (a[k] || 0)) * Math.min(1, dt * r); }, air = p.z > 0.02, live = G.mode === 'play' && !G.panel;
-  to('walk', live && G.moving && !air ? 1 : 0, 10); to('climb', G.cut && G.cut.ph === 'go' && G.cut.ship && G.cut.u > 0.12 && G.cut.u < 0.7 ? 1 : 0, 12); to('air', air ? 1 : 0, 12); to('drill', G.drilling && !G.byHand ? 1 : 0, 12); to('grab', G.drilling && G.byHand ? 1 : 0, 11); to('fix', G.fixing ? 1 : 0, 10); G.gunT = Math.max(0, (G.gunT || 0) - dt); to('aim', live && G.gunT > 0 && !G.drilling && !G.S.riding && !G.cut ? 1 : 0, 16); to('tired', p.o2 < 22 || p.hp < 30 || p.en <= 0 ? 1 : 0, 2.5);
+  const [vx, vy] = air && G.airV ? G.airV : [0, 0]; to('roll', clamp((vx - vy) * 0.045, -0.3, 0.3), 10); to('walk', live && G.moving && !air && G.pace > 0.05 ? 1 : 0, 16); to('plug', G.fuel && G.fuel.ph === 'go' ? 1 : 0, 9); to('climb', G.cut && G.cut.ph === 'go' && G.cut.ship && G.cut.u > 0.12 && G.cut.u < 0.7 ? 1 : 0, 12); to('air', air ? 1 : 0, 12); to('drill', G.drilling && !G.byHand ? 1 : 0, 12); to('grab', G.drilling && G.byHand ? 1 : 0, 11); to('fix', G.fixing ? 1 : 0, 10); G.gunT = Math.max(0, (G.gunT || 0) - dt); to('aim', live && G.gunT > 0 && !G.drilling && !G.S.riding && !G.cut && !boarding() ? 1 : 0, 16); to('tired', p.o2 < 22 || p.hp < 30 || p.en <= 0 ? 1 : 0, 2.5);
   a.land = Math.max(0, (a.land || 0) - dt * 4.5);
   if (G.mode === 'dead') { const was = a.dead || 0; a.dead = Math.min(1, was + dt / 1.9); if (was < 0.72 && a.dead >= 0.72) { dustUp(p.x + 0.3, p.y - 0.3, 14, { spd: 1.2, up: 0.5 }); SFX.play('land'); } } else a.dead = 0;
   for (const s of G.scars) s.t += dt; for (const k of ['rings', 'flashes']) { for (const q of G[k]) q.t += dt; G[k] = G[k].filter((q) => q.t < q.life); }
@@ -413,7 +408,7 @@ function step(dt) {
   Pad.tick(dt); Music.tick(); if (G.mode === 'play') stepTut(dt); G.t += dt; G.fade = Math.max(0, G.fade - dt * 0.9); G.cam.shake = Math.max(0, G.cam.shake - dt * 16);
   if (G.mode === 'play' && !G.panel) {
     const S = G.S, p = S.p; S.time += dt;
-    G.target = G.cut ? null : S.riding ? roverTarget() : findTarget(); if (G.place && G.target && G.target.kind !== 'cave') G.target = null;
+    G.target = G.cut || boarding() ? null : S.riding ? roverTarget() : findTarget(); if (G.place && G.target && G.target.kind !== 'cave') G.target = null;
     const tg = G.target, hold = (G.mouse || G.keys.has(S.riding ? 'Space' : 'KeyE')) && tg && tg.kind === 'node' && p.z <= 0 && !(gunHeld() && gunReady()) && (!S.riding || S.rover.bat > 0);
     const hard = hold && tooHard(tg.o.type), full = hold && !hard && isOre(tg.o) && room() <= 0;
     if (hard && !G.hardMsg) { UI.toast(`${ITEMS[tg.o.type].n} é duro demais. Faça a ${bitFor(tg.o.type).n} na oficina.`); SFX.play('no'); burst(lerp(p.x, tg.o.x, 0.65), lerp(p.y, tg.o.y, 0.65), 12, { cols: SPARK, kind: 'spark', h: 0.5, spd: 2.8, up: 2, r: 1.4, life: 0.4 }); }
@@ -435,7 +430,7 @@ function step(dt) {
       }
       if (G.prog >= 1) { G.prog = 0; G.progId = null; finishNode(n); }
     } else { G.prog = 0; G.progId = null; }
-    autoShelter(dt); if (G.cut) stepCut(dt); else stepMove(dt); stepRegion(dt); if (G.mode !== 'play') return; chargeRover(dt); stepBase(dt); stepVitals(dt); if (G.mode === 'play') stepEvent(dt); stepCracks(); stepDust(dt); if (G.mode === 'play') stepFault(dt); if (G.mode === 'play') stepIgn(dt); if (G.mode === 'play') stepMystery(dt); if (G.mode === 'play') { stepLife(dt); stepRuin(dt); } if (G.mode === 'play') stepNight(dt); if (G.mode === 'play') stepPack(dt); if (G.mode === 'play') stepGun(dt); if (G.mode === 'play') stepRadio(dt); if (G.mode === 'play') stepMap(dt); if (G.mode === 'play') stepFeats(dt); stepMeteors(dt); stepParticles(dt);
+    autoShelter(dt); if (G.cut) stepCut(dt); else if (boarding()) stepBoard(dt); else stepMove(dt); stepRegion(dt); if (G.mode !== 'play') return; chargeRover(dt); pourFuel(dt); stepBase(dt); stepVitals(dt); if (G.mode === 'play') stepEvent(dt); stepCracks(); stepDust(dt); if (G.mode === 'play') stepFault(dt); if (G.mode === 'play') stepIgn(dt); if (G.mode === 'play') stepMystery(dt); if (G.mode === 'play') { stepLife(dt); stepRuin(dt); } if (G.mode === 'play') stepNight(dt); if (G.mode === 'play') stepPack(dt); if (G.mode === 'play') stepGun(dt); if (G.mode === 'play') stepRadio(dt); if (G.mode === 'play') stepMap(dt); if (G.mode === 'play') stepFeats(dt); stepMeteors(dt); stepParticles(dt);
     if (!S.sys.casco && Math.random() < dt * 0.7) burst(MID + 0.7, MID - 0.3, 9, { cols: SPARK, kind: 'spark', h: 6.6, spd: 1.8, up: 1.1, life: 0.7, r: 1.4 });
   } else if (G.mode === 'dead') stepParticles(dt);
   else if (G.mode === 'launch') {

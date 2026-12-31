@@ -1,15 +1,15 @@
 'use strict';
 // Mapa grande: relevo da região, lugares já vistos e uma marca do jogador, que aparece no radar.
-// S.seen = 30 números, um por faixa de 4 tiles; cada bit é um quadrado de 4x4 tiles já visto.
+// S.seen = 30 números, um por faixa do mapa; cada bit é um quadrado (4x4 tiles no mapa antigo) já visto.
 // S.flag = { x, y, go } ou null; go = 1 depois que o jogador se afastou, para a marca sumir só na chegada.
 
-const FOG = { cell: 4, n: MAP / 4, r: 10, far: 14, start: 14 }; // far = alcance com a navegação consertada
+const FOG = { get cell() { return MAP / this.n; }, n: 30, r: 10, far: 14, start: 14 }; // far = alcance com a navegação consertada
 const FLAG = { reach: 2.6, col: '#ff4a5e' };
 const MAP_TXT = { ship: 'Nave', flag: 'Sua marca', rover: 'Carro lunar', struct: 'Construções', part: 'Peças da nave', site: 'Missão Aurora', cave: 'Cavernas', sig: 'Sinal estranho', read: 'Medição' };
 
 // ---------- área vista ----------
 const seenOk = (a) => Array.isArray(a) && a.length === FOG.n && a.every((v) => Number.isInteger(v) && v >= 0 && v < 2 ** FOG.n);
-const flagOk = (f) => f === null || (!!f && typeof f === 'object' && Number.isFinite(f.x) && Number.isFinite(f.y) && dist(f.x, f.y, MID, MID) <= PLAY_R);
+const flagOk = (f, big = BIG) => f === null || (!!f && typeof f === 'object' && Number.isFinite(f.x) && Number.isFinite(f.y) && dist(f.x, f.y, SIZES[big].map / 2, SIZES[big].map / 2) <= SIZES[big].r);
 const isSeen = (x, y) => !!((G.S.seen[Math.floor(y / FOG.cell)] >> Math.floor(x / FOG.cell)) & 1);
 function reveal(a, x, y, r) {
   const C = FOG.cell, lo = (v) => Math.max(0, Math.floor((v - r) / C)), hi = (v) => Math.min(FOG.n - 1, Math.floor((v + r) / C));
@@ -144,7 +144,7 @@ function mapPanel() {
     <p>${Math.floor(explored() * 100)}% da região explorada.${inCave() ? ' Você está na caverna: a seta mostra a entrada.' : ''}</p></aside></section>`;
 }
 function mapHud() {
-  const f = G.S.flag, v = f && !inCave() ? `Marca: ${Math.round(dist(f.x, f.y, G.S.p.x, G.S.p.y) * 3)} m` : ''; if (UI.cache.flag === v) return; UI.cache.flag = v; const e = $('flag'); e.hidden = !v; e.textContent = v;
+  const f = G.S.flag, v = f && !inCave() ? `${Math.round(dist(f.x, f.y, G.S.p.x, G.S.p.y) * 3)} m` : ''; if (UI.cache.flag === v) return; UI.cache.flag = v; const e = $('flag'); e.hidden = !v; e.innerHTML = v && ico('flag') + v;
 }
 const flagHere = () => (G.S.flag && !inCave() ? G.S.flag : null);
 function mapRadar(g, edge) { const f = flagHere(); if (f) edge(f, (x, y) => { g.save(); g.translate(x, y + 3); g.scale(0.85, 0.85); MAP_ICON.flag(g); g.restore(); }); }

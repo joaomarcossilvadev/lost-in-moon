@@ -17,13 +17,14 @@ const RUIN = 3; // índice da câmara; as cavernas de verdade vêm antes
 const CAVE = { o2: 1.35, dark: 0.8, quake: [24, 40], quakeLen: 7, rockDmg: 18 };
 const inCave = () => !!G.S && G.S.cave != null;
 // limite da área jogável: raio do mapa na superfície, parede da caverna embaixo
+const CAVE_AT = 60; // as cavernas ficam fora do mapa, sempre no mesmo lugar, seja qual for o tamanho dele
 const inBounds = (x, y, m) => (inCave() ? G.W.terrain.sd(x, y) < -m : dist(x, y, MID, MID) < PLAY_R - m);
 
 const segDist = (x, y, a, b) => { const dx = b.x - a.x, dy = b.y - a.y, t = clamp(((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy), 0, 1); return dist(x, y, a.x + dx * t, a.y + dy * t); };
 
 class CaveTerrain {
   constructor(seed, i, rng) {
-    const X = MID + 300 * (i + 1), Y = MID, rooms = this.rooms = [{ x: X, y: Y, r: 3.3 }], links = this.links = [], plan = CAVES[i].plan, rough = CAVES[i].rough || 1.5;
+    const X = CAVE_AT + 300 * (i + 1), Y = CAVE_AT, rooms = this.rooms = [{ x: X, y: Y, r: 3.3 }], links = this.links = [], plan = CAVES[i].plan, rough = CAVES[i].rough || 1.5;
     if (plan) { rooms.length = 0; for (const [a, b, r] of plan) { rooms.push({ x: X + a, y: Y + b, r }); if (rooms.length > 1) links.push(rooms.slice(-2)); } }
     this.seed = seed + i * 31; this.tint = CAVES[i].tint; this.chunks = new Map(); this.craters = [];
     for (let t = 0, last = 0; t < 900 && rooms.length < CAVES[i].rooms; t++) {
@@ -113,7 +114,7 @@ function addCaves(nodes, seed, holes) {
 
 // troca o mundo ativo; só a caverna atual fica na memória
 function loadWorld(S) {
-  if (!G.SW || G.SW.seed !== S.seed) { G.SW = makeWorld(S.seed); G.CW = null; }
+  if (!G.SW || G.SW.seed !== S.seed || G.SW.big !== (S.big ? 1 : 0)) { G.SW = makeWorld(S.seed, S.big); G.CW = null; }
   if (S.cave == null) { G.W = G.SW; return; }
   if (!G.CW || G.CW.cave !== S.cave || G.CW.seed !== S.seed) G.CW = makeCave(S.seed, S.cave); G.W = G.CW;
 }
@@ -123,7 +124,7 @@ function goTo(cave, x, y) {
   G.cam.x = isoX(x, y); G.cam.y = isoY(x, y, G.W.terrain.h(x, y)); SFX.play('cave');
 }
 function enterCave(n) {
-  const S = G.S; goTo(n.cave, MID + 300 * (n.cave + 1) + 0.4, MID + 0.4); S.p.fx = 0; S.p.fy = 1; S.caves[n.cave] = 1; UI.toast(CAVES[n.cave].n); if (n.cave === RUIN) return;
+  const S = G.S; goTo(n.cave, CAVE_AT + 300 * (n.cave + 1) + 0.4, CAVE_AT + 0.4); S.p.fx = 0; S.p.fy = 1; S.caves[n.cave] = 1; UI.toast(CAVES[n.cave].n); if (n.cave === RUIN) return;
   if (!S.caveTip) { S.caveTip = 1; UI.toast('Aqui o ar acaba mais rápido. A saída aparece no radar.'); }
   firstFlares();
 }
@@ -147,7 +148,7 @@ function hintCave() {
 function caveGoal() {
   if (inRuin()) return ruinGoal();
   const n = G.W.nodes.filter((q) => q.type === 'cristal' && isUp(q)).length, left = n > 1 ? `Restam ${n} cristais de hélio.` : n ? 'Resta 1 cristal de hélio.' : 'Você já pegou todos os cristais.';
-  return `<small>Caverna ${G.S.cave + 1} de ${RUIN}</small><b>${CAVES[G.S.cave].n}</b><p>${left}${n && tooHard('cristal') ? ` Precisa da ${bitFor('cristal').n}.` : ''} O ar acaba mais rápido aqui. Para sair, siga a seta branca no radar.</p>`;
+  return `<b title="${left}">${ico('arch')}${CAVES[G.S.cave].n}</b><span class="chips"><span class="chip ${n ? '' : 'ok'}" title="${left}">${pic('cristal')}<b>${n}</b>${n && tooHard('cristal') ? pic(bitFor('cristal').id) : ''}</span></span>${tipRow(`${ico('arrow')}<span>Saída: seta branca</span>`)}`;
 }
 function landRock(m) {
   const S = G.S, p = S.p, d = dist(m.x, m.y, p.x, p.y); SFX.play('land'); SFX.play('bump'); G.cam.shake = Math.max(G.cam.shake, clamp(7 - d, 1, 6));

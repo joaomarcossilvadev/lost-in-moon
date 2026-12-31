@@ -13,8 +13,8 @@ Jogo de sobrevivência isométrico em 2D. Você é um astronauta preso na Lua: j
 - **Base:** a Central libera as estruturas, que só se fabricam perto dela, e liga painéis solares, gerador de ar, estufa, abrigo e depósito. Na oficina saem as brocas, a pistola a laser, as melhorias do traje e o carro lunar.
 - **Brocas:** cinco níveis, de aço, ferro, silício, titânio e hélio. Cada minério pede um nível mínimo.
 - **Plantio:** ache cápsulas de sementes pelo mapa e cultive na estufa plantas que rendem ar, energia, remédio e cristal.
-- **Regiões:** o Planalto Gelado, o Campo de Fumarolas e o Mar de Poeira têm perigos e materiais próprios.
-- **Carro lunar:** construa o carro e melhore bateria, baú, broca, cabine e motor.
+- **Regiões:** o Planalto Gelado, o Campo de Fumarolas e o Mar de Poeira ficam longe uns dos outros e têm perigos, materiais, cenário e clima próprios: neve, cinza e poeira.
+- **Carro lunar:** construa o carro e melhore bateria, baú, broca, cabine e motor. Sem carga, encaixe uma bateria nele.
 - **Exploração:** três cavernas, os cinco locais da missão Aurora e um sinal estranho para decifrar.
 - **Combate:** bandos de aliens saem do chão na superfície, de três tipos: o corredor, o cuspidor e o cascudo. A pistola a laser, feita na oficina, derrota todos.
 - **Criaturas:** nas cavernas, rastejadores cegos caçam pelo barulho, e um enxame de luz mostra os cristais. Na superfície, os espreitadores só saem à noite, chegam pelas costas e temem a lanterna.
@@ -38,6 +38,7 @@ Jogo de sobrevivência isométrico em 2D. Você é um astronauta preso na Lua: j
 | Saltar, ou usar a broca do carro | Espaço | A | Saltar ou Broca |
 | Atirar com a pistola a laser | F, ou botão direito do mouse para mirar | RT | Laser |
 | Consertar o traje | R (segure) | LB | Consertar |
+| Pôr bateria no carro | R, junto dele | LB | Pôr bateria |
 | Fabricar e construir | C | Y | Fabricar |
 | Usar suprimentos | 1 a 4 | Direcional | Tocar no item |
 | Acender sinalizador | 5 | Apertar a alavanca direita | Tocar no item |
@@ -76,6 +77,9 @@ HTML5 Canvas e JavaScript puro, sem bibliotecas. Os desenhos, a música e a maio
 | `ignition.js` | Abastecimento da nave, o último desafio |
 | `ui.js`, `guide.js`, `enter.js` | Painéis, tutorial e entrada na nave |
 | `regions.js` | Regiões, fumarolas e redemoinhos |
+| `scenery.js` | Cenário próprio de cada região e o que cai do céu |
+| `moves.js` | Passos, salto, entrada no carro e recarga com bateria |
+| `icons.js` | Ícones da tela |
 | `farm.js` | Sementes, plantas e tela da estufa |
 | `map.js` | Mapa grande, área explorada e marca do jogador |
 | `radio.js` | Pedidos pelo rádio, com prazo e recompensa |

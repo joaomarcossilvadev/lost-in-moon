@@ -96,7 +96,7 @@ const GUIDE = [
   ['central', 'Base', 'Suprimentos e a primeira Central saem em qualquer lugar. Estruturas só aparecem em Fabricar perto da base, e dá para levá-las até o lugar. Brocas, pistola, melhorias e o carro, só ao lado da oficina.'],
   ['broca', 'Brocas', 'A de aço quebra rocha e gelo. A de ferro, silício. A de silício, titânio, gelo azul e vidro lunar. A de titânio, cristal de hélio e obsidiana. A de hélio é a mais rápida. A broca do carro usa o mesmo nível.'],
   ['p_limao', 'Plantio', 'Cápsulas amarelas no radar guardam sementes. Na estufa, cada planta rende algo diferente e devolve a semente na colheita. Regar gasta gelo.'],
-  ['rover', 'Carro lunar', 'Aponte para onde quer ir: ele gira, desvia de pedras grandes e contorna obstáculos. Solte para frear. Recarrega perto da nave ou de painéis solares. Depressa, salta fendas.'],
+  ['rover', 'Carro lunar', 'Aponte para onde quer ir: ele gira, desvia de pedras grandes e contorna obstáculos. Solte para frear. Recarrega perto da nave ou de painéis solares, ou com uma bateria: chegue perto e aperte R. Depressa, salta fendas.'],
   ['r_bau', 'Missão Aurora', 'O losango azul no radar leva a cinco locais antigos. Cada um tem um diário, materiais e projetos para o carro.'],
   ['cristal', 'Cavernas', 'São os sinais rosa no radar. Só lá existem silício, titânio e cristal de hélio, e os dois últimos são raros. O ar acaba mais rápido e tremores derrubam pedras.'],
   ['fogo', 'Criaturas', 'Nas cavernas, o rastejador é cego e segue o barulho, sobretudo o da furadeira. Fique parado, saia da frente do bote ou acenda um sinalizador. O enxame de luz é manso e mostra os cristais.'],

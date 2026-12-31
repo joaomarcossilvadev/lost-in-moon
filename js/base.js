@@ -103,7 +103,7 @@ function basePanel() {
     <div class="chips got">${got}</div><p>Painel solar, gerador, estufa e abrigo se ligam sozinhos quando ficam perto da base.</p><button data-act="open" data-id="craft">Construir estruturas</button>
     <h4>Módulos</h4><ul class="list">${rows}</ul></div><aside>${r.count.deposito ? UI.depot(r.c.store, 'Base') : '<h4>Depósito</h4><p>Construa um depósito para guardar materiais aqui.</p>'}${shop}</aside></div></section>`;
 }
-const baseHud = () => { const r = nearBase(); return r ? `<span class="cap">Base: energia <b>${Math.floor(r.c.e)}</b> ar <b>${Math.floor(r.c.a)}</b></span>` : ''; };
+const baseHud = () => { const r = nearBase(); return r ? `<span class="cap" title="Base: energia e ar guardados"><img src="${ART.icon.central}" alt="Base"><img src="${ART.icon.bateria}" alt="energia"><b>${Math.floor(r.c.e)}</b><img src="${ART.icon.cilindro}" alt="ar"><b>${Math.floor(r.c.a)}</b></span>` : ''; };
 
 // ---------- tubos ----------
 const thisWorld = (o) => (o.x > MID + 200) === inCave();

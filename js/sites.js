@@ -36,7 +36,7 @@ function addSites(nodes, seed, holes) {
 }
 // Lugar com folga em volta, perto do ângulo pedido e entre as distâncias d[0] e d[1] da nave.
 function roomySpot(nodes, r, [d0, d1], ang, rng, holes) {
-  let best = null, score = -1e9;
+  let best = null, score = -1e9; d0 = farD(d0); d1 = farD(d1);
   for (let t = 0; t < 500; t++) {
     const a = ang + (rng() - 0.5) * (0.8 + t * 0.012), d = lerp(d0, d1, rng()), x = MID + Math.cos(a) * d, y = MID + Math.sin(a) * d;
     // folga até o objeto mais próximo, medida de borda a borda; crateras grandes ficam de fora

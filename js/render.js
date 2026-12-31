@@ -74,15 +74,16 @@ const View = {
     push(SHIP_AT, ART.shipSprite(S.sys), 420);
     if (!cave && !launch) for (const d of G.drones) if (d.up) push(d, null, 330); if (!cave && !launch) for (const d of G.devils || []) push(d, null, 130); if (G.pet && !launch && !hid) push(G.pet, null, 200); if (cave && G.life) for (const c of G.life.bugs) push(c, null, 100); if (!cave && !launch) for (const c of [...stalkList(), ...bandList()]) push(c, null, 110);
     const dead = an.dead || 0;
+    const bp = launch ? null : boardPose(), [vf, vs] = airLook(), fuel = G.fuel && G.fuel.ph === 'go' ? G.fuel : null;
     const pilot = { fx: p.fx, fy: p.fy, t, up: S.up, lamp: night, a: an };
     if (S.rover && !ride) push(S.rover, ART.roverSprite(roverLook(S.rover, null)), 170);
     if (ride) push(p, ART.roverSprite(roverLook(ride, pilot)), 170);
-    else if (!launch) push(p, ART.astroSprite({ fx: p.fx, fy: p.fy, walk: G.walk, t, up: S.up, lamp: p.en > 0 && !dead ? night : 0, a: { ...an, dead: smooth(0, 0.4, dead) } }), 120);
+    else if (!launch) push(p, ART.astroSprite({ fx: p.fx, fy: p.fy, walk: G.walk, gait: G.pace || 0, sf: G.stepF, ss: G.stepS, vf, vs, cell: fuel ? (fuel.put ? 1 : smooth(0.35, BOARD.plug, fuel.t)) : null, t, up: S.up, lamp: p.en > 0 && !dead ? night : 0, a: { ...an, sit: bp ? bp.sit : 0, climb: bp ? bp.climb : an.climb, dead: smooth(0, 0.4, dead) } }), 120);
     const reach = !ride && S.up.farol ? 1.65 : 1; this.reach = reach;
     const ship = list.find((e) => e.o === SHIP_AT), topple = smooth(0.38, 0.8, dead) * 1.42;
     for (const e of list) {
       if (e.o.devil || e.o.crawl || e.o.stalk || e.o.alien) continue; if (e.o.drone) { droneShadow(ctx, e.o, e.q[0], e.q[1], sun); continue; }
-      let dx = 0, dy = 0; if (e.o === p) { if (cp && (cp.s < 0.95 || G.cut.ship && G.cut.u > 0.14)) continue; dx = p.z * 26; dy = p.z * 8; if (topple > 0.1) continue; } if (e.o === SHIP_AT) { dx = lift * 0.9; dy = lift * 0.25; }
+      let dx = 0, dy = 0; if (e.o === p) { if (cp && (cp.s < 0.95 || G.cut.ship && G.cut.u > 0.14)) continue; if (bp && bp.u > 0.25) continue; dx = p.z * 26; dy = p.z * 8; if (topple > 0.1) continue; } if (e.o === SHIP_AT) { dx = lift * 0.9; dy = lift * 0.25; }
       blitShadow(ctx, e.sp, e.q[0] + dx, e.q[1] + dy, sun * (e.o === SHIP_AT ? Math.max(0, 1 - lift / 500) : 1), e.o.mark != null ? len * markRise(e.o) : len);
     }
     // à noite a lanterna projeta sombras que giram com o jogador
@@ -92,7 +93,8 @@ const View = {
       blitShadowDir(ctx, e.sp, e.q[0], e.q[1], ux, uy, 0.75 * night * smooth(0.72, 0.9, k) * smooth(9, 4, l));
     }
 
-    list.sort((a, b) => a.d - b.d);
+    list.sort((a, b) => a.d - b.d); if (S.rover) sortCar(list, ride ? p : S.rover, S.rover); // o carro entra na ordem pelo comprimento dele
+    if (bp && bp.u > 0.25) { const i = list.findIndex((e) => e.o === p), [me] = i < 0 ? [] : list.splice(i, 1), j = list.findIndex((e) => e.o === S.rover); if (me) list.splice(j + 1, 0, me); }
     const pq = this.pq = cp ? [cp.x, cp.y] : at(p), ease = (map, o, to, r) => { const v = map.get(o) ?? to; const n = v + (to - v) * Math.min(1, dt * r); map.set(o, n); return n; };
     for (const e of list) {
       const [x, y] = e.q, o = e.o; ctx.imageSmoothingQuality = !Lite.on && (o === p || o === SHIP_AT || o === S.rover) ? 'medium' : 'low';
@@ -102,8 +104,9 @@ const View = {
           if (hid) continue; ctx.save(); if (cp.clip) { ctx.beginPath(); ctx.roundRect(...cp.clip, 11); ctx.clip(); }
           ctx.globalAlpha = cp.a; if (!(G.cut.ship && G.cut.u > 0.14)) ell(ctx, cp.x, cp.y + 1, 13 * cp.s, 5.6 * cp.s, 'rgba(8,10,18,.45)'); ctx.translate(cp.x, cp.y); ctx.scale(cp.s, cp.s); blit(ctx, e.sp, 0, 0); ctx.restore(); continue;
         }
+        if (bp) { ell(ctx, bp.x0, bp.y0 + 1, 13, 5.6, `rgba(8,10,18,${0.45 * (1 - smooth(0.1, 0.6, bp.u))})`); blit(ctx, e.sp, bp.x, bp.y); continue; }
         if (topple > 0) { ell(ctx, x + 18 * topple, y + 2, 14 + topple * 18, 8, 'rgba(8,10,18,.4)'); ctx.save(); ctx.translate(x, y + topple * 3); ctx.rotate(topple); blit(ctx, e.sp, 0, topple * 4); ctx.restore(); }
-        else { ell(ctx, x, y + 1, ride ? 40 : 13, ride ? 20 : 5.6, `rgba(8,10,18,${0.5 - Math.min(0.34, p.z * 0.28)})`); blit(ctx, e.sp, x, y - p.z * 30); }
+        else { ell(ctx, x, y + 1, ride ? 40 : 13, ride ? 20 : 5.6, `rgba(8,10,18,${0.5 - Math.min(0.34, p.z * 0.28)})`); if (!ride && Math.abs(an.roll || 0) > 0.01) { ctx.save(); ctx.translate(x, y - p.z * 30 - 22); ctx.rotate(an.roll); blit(ctx, e.sp, 0, 22); ctx.restore(); } else blit(ctx, e.sp, x, y - p.z * 30); }
         continue;
       }
       // objetos altos ficam translúcidos quando escondem o jogador
@@ -128,7 +131,8 @@ const View = {
     for (const q of G.parts) FX.particle(ctx, q, isoX(q.x, q.y), isoY(q.x, q.y, q.h));
     ctx.globalAlpha = 1; ctx.restore();
 
-    if (gold > 0.01) { ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = `rgb(255,${lerp(255, 212, gold) | 0},${lerp(255, 160, gold) | 0})`; ctx.fillRect(0, 0, w, h); ctx.restore(); }
+    Weather.step(dt); Weather.fall(ctx, w, h, Z);
+    const [mr, mg, mb] = Weather.tone([255, lerp(255, 212, gold), lerp(255, 160, gold)]); if (mr + mg + mb < 762) { ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = `rgb(${mr | 0},${mg | 0},${mb | 0})`; ctx.fillRect(0, 0, w, h); ctx.restore(); }
     if (night > 0.01) this.night(night, ox, oy, Z, at, lift, lampOn);
 
     // luzes somadas por cima da escuridão
@@ -166,7 +170,7 @@ const View = {
     }
     for (const q of G.parts) FX.particleGlow(ctx, q, isoX(q.x, q.y), isoY(q.x, q.y, q.h));
     for (const q of G.flashes) { const s = at(q), k = q.t / q.life; FX.glow(ctx, s[0], s[1] - 14, q.r * (0.6 + k * 0.7), q.col || '#ffc070', (1 - k) ** 2 * 1.4); }
-    ctx.restore();
+    ctx.restore(); Weather.embers(ctx, w, h, Z);
 
     this.overlays(ctx, w, h);
     if (Quality.bloom) FX.bloom(ctx, this.cv, w, h, 0.13 + night * 0.17);
@@ -237,21 +241,24 @@ const View = {
       const a = at(f), x = a[0] * Z + ox, y = (a[1] - 70) * Z + oy - f.t * 34 - f.k * 21; ctx.globalAlpha = clamp((1.7 - f.t) * 2, 0, 1);
       ctx.font = '600 15px Bahnschrift, "DIN Alternate", "Segoe UI", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(6,7,11,.85)'; ctx.strokeText(f.txt, x, y); ctx.fillStyle = f.col; ctx.fillText(f.txt, x, y);
     }
-    ctx.globalAlpha = 1; if (G.mode !== 'play' || G.panel) return; packBars(ctx, ox, oy, Z, at, px, py); tutArrow(ctx, px, py, ox, oy, Z, at, this.w, this.h);
-    let txt = null, key = 'E'; if (G.S.riding && G.target) { txt = targetLabel(G.target); key = 'Espaço'; } else if (G.cut) txt = inside() && !G.cut.sleep ? (G.cut.ship ? 'Painel da nave (ande para sair)' : 'Sair do abrigo') : null; else if (G.S.riding) txt = (G.S.rover.v || 0) < 0.4 ? 'Sair do carro' : null; else if (G.place && !G.target) txt = 'Construir aqui (Esc cancela)'; else if (G.target && !(tutOn() && G.S.tut < 4 && G.target.kind === 'ship')) txt = targetLabel(G.target); if (!txt) return; key = keyName(key); txt = Pad.txt(txt);
-    const tc = Touch.on; ctx.font = `600 ${tc ? 13 : 15}px Bahnschrift, "DIN Alternate", "Segoe UI", sans-serif`; ctx.textAlign = 'left';
+    ctx.globalAlpha = 1; if (G.mode !== 'play' || G.panel) return; packBars(ctx, ox, oy, Z, at, px, py); fuelGauge(ctx, ox, oy, Z, at); tutArrow(ctx, px, py, ox, oy, Z, at, this.w, this.h);
+    let txt = null, key = 'E'; if (G.S.riding && G.target) { txt = targetLabel(G.target); key = 'Espaço'; } else if (G.cut) txt = inside() && !G.cut.sleep ? (G.cut.ship ? 'Painel da nave (ande para sair)' : 'Sair do abrigo') : null; else if (G.S.riding) txt = (G.S.rover.v || 0) < 0.4 ? 'Sair do carro' : null; else if (G.place && !G.target) txt = 'Construir aqui (Esc cancela)'; else if (G.target && !(tutOn() && G.S.tut < 4 && G.target.kind === 'ship')) txt = targetLabel(G.target);
+    const tc = Touch.on, fuel = !tc && canFuel(); if (!txt && !fuel) return; key = keyName(key); txt = txt && Pad.txt(txt); ctx.font = `600 ${tc ? 13 : 15}px Bahnschrift, "DIN Alternate", "Segoe UI", sans-serif`; ctx.textAlign = 'left';
     // no toque, o botão Ação já fica aceso: basta dizer o que ele faz
     if (tc && !G.S.riding) { const W = ctx.measureText(txt).width + 18, x = px - W / 2, y = py + 30 * Z; ctx.fillStyle = 'rgba(9,11,17,.7)'; ctx.beginPath(); ctx.roundRect(x, y - 12, W, 24, 4); ctx.fill(); ctx.fillStyle = '#f4f1ea'; ctx.fillText(txt, x + 9, y + 1); if (G.prog > 0) { ctx.fillStyle = '#ff7a2f'; ctx.fillRect(x, y + 9, W * Math.min(1, G.prog), 3); } return; }
-    const K = key.length < 2 ? 22 : tc ? 50 : 62, W = ctx.measureText(txt).width + 28 + K, x = px - W / 2, y = py + 30 * Z;
-    ctx.fillStyle = 'rgba(9,11,17,.88)'; ctx.beginPath(); ctx.roundRect(x, y - 17, W, 34, 4); ctx.fill();
-    ctx.fillStyle = '#f4f1ea'; ctx.beginPath(); ctx.roundRect(x + 7, y - 11, K, 22, 3); ctx.fill(); ctx.fillStyle = '#0b0d14'; ctx.textAlign = 'center'; ctx.fillText(key, x + 7 + K / 2, y + 1);
-    ctx.textAlign = 'left'; ctx.fillStyle = '#f4f1ea'; ctx.fillText(txt, x + 16 + K, y + 1);
-    if (G.prog > 0) { ctx.fillStyle = '#ff7a2f'; ctx.fillRect(x, y + 14, W * Math.min(1, G.prog), 3); }
+    const chip = (key, txt, y, prog) => {
+      const K = key.length < 2 ? 22 : tc ? 50 : key.length < 4 ? 34 : 62, W = ctx.measureText(txt).width + 28 + K, x = px - W / 2;
+      ctx.fillStyle = 'rgba(9,11,17,.88)'; ctx.beginPath(); ctx.roundRect(x, y - 17, W, 34, 4); ctx.fill();
+      ctx.fillStyle = '#f4f1ea'; ctx.beginPath(); ctx.roundRect(x + 7, y - 11, K, 22, 3); ctx.fill(); ctx.fillStyle = '#0b0d14'; ctx.textAlign = 'center'; ctx.fillText(key, x + 7 + K / 2, y + 1);
+      ctx.textAlign = 'left'; ctx.fillStyle = '#f4f1ea'; ctx.fillText(txt, x + 16 + K, y + 1);
+      if (prog > 0) { ctx.fillStyle = '#ff7a2f'; ctx.fillRect(x, y + 14, W * Math.min(1, prog), 3); }
+    };
+    const y = py + 30 * Z; if (txt) chip(key, txt, y, G.prog); if (fuel) chip(keyName('R'), 'Pôr bateria', y + (txt ? 38 : 0), 0);
   },
 
   // radar: mesma orientação da tela, alcance de 30 tiles
   radar() {
-    const c = document.getElementById('radar'), k = Math.min(2, devicePixelRatio || 1), N = Touch.on ? 118 : 164; // no celular o radar é menor: desenha em escala maior
+    const c = document.getElementById('radar'), k = Math.min(2, devicePixelRatio || 1), N = Touch.on ? 118 : 148; // no celular o radar é menor: desenha em escala maior
     if (c.width !== N * k) c.width = c.height = N * k;
     const g = c.getContext('2d'), S = G.S, p = S.p, R = N / 2 - 3, sc = R / 30; g.setTransform(k, 0, 0, k, N / 2 * k, N / 2 * k); g.clearRect(-N, -N, N * 2, N * 2);
     g.save(); g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fillStyle = 'rgba(9,11,17,.84)'; g.fill(); g.clip();

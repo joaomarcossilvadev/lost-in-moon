@@ -59,7 +59,7 @@ function mixCol(a, b, t) {
 const ART = {
   node: {}, struct: {}, icon: {}, astro: null, ship: null, shipKey: '',
   init() {
-    const big = { estalagmite: 4, rochedo: 5, d_rover: 1, d_estagio: 1, d_painel: 1, d_perna: 1, d_placa: 1, d_bandeira: 1 };
+    const big = { ...SCENE_VARS, estalagmite: 4, rochedo: 5, d_rover: 1, d_estagio: 1, d_painel: 1, d_perna: 1, d_placa: 1, d_bandeira: 1 };
     for (const k in NODE_ART) {
       const vars = big[k] || (k === 'pedra' ? 14 : 5); this.node[k] = [];
       for (let v = 0; v < vars; v++) this.node[k].push(makeSprite(big[k] ? 210 : 100, big[k] ? 200 : 90, big[k] ? 105 : 50, big[k] ? 160 : 70, (g) => NODE_ART[k](g, makeRng(v * 97 + 13))));
