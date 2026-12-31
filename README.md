@@ -10,7 +10,8 @@ Jogo de sobrevivência isométrico em 2D. Você é um astronauta preso na Lua: j
 
 - **Sobrevivência:** cuide do oxigênio, da energia, da comida e da saúde durante o dia e a noite lunar.
 - **Nave:** recupere peças e minérios para consertar seis sistemas. Cada minério tem seu lugar: titânio e cristal de hélio são raros e só existem nas cavernas, o gelo fica no Planalto Gelado, a obsidiana no Campo de Fumarolas, e quebrar rochas pode render ferro.
-- **Base:** a Central libera as estruturas e o carro lunar, e liga painéis solares, gerador de ar, estufa, abrigo e depósito. A oficina libera as melhorias do traje e do carro.
+- **Base:** a Central libera as estruturas, que só se fabricam perto dela, e liga painéis solares, gerador de ar, estufa, abrigo e depósito. Na oficina saem as brocas, as melhorias do traje e o carro lunar.
+- **Brocas:** quatro níveis, de aço, silício, titânio e hélio. Cada minério pede um nível mínimo.
 - **Plantio:** ache cápsulas de sementes pelo mapa e cultive na estufa plantas que rendem ar, energia, remédio e cristal.
 - **Regiões:** o Planalto Gelado, o Campo de Fumarolas e o Mar de Poeira têm perigos e materiais próprios.
 - **Carro lunar:** construa o carro e melhore bateria, baú, broca, cabine e motor.

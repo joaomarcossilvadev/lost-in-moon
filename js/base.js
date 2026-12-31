@@ -4,7 +4,7 @@
 // As ligações não são salvas: saem das posições e são refeitas quando algo é construído.
 
 const BASE = {
-  link: 5, near: 2,                 // distância máxima de um tubo; folga em volta de uma construção para usar a base
+  link: 5, near: 2, shop: 2.5,      // distância máxima de um tubo; folga em volta de uma construção para usar a base; e em volta da oficina
   e: 200, eBank: 250, a: 150, aHut: 150, // capacidade da central, de cada acumulador, e de ar da central e de cada abrigo
   sun: 3, storm: 3,                 // energia/s por painel; a tempestade solar multiplica
   use: 0.15, hut: 0.1, hutCold: 0.3, farm: 0.35, gen: 0.4, // consumo/s
@@ -13,11 +13,11 @@ const BASE = {
 };
 const MODS = ['central', 'acumulador', 'deposito', 'oficina'];
 Object.assign(STRUCTS, { central: { n: 'Central da base', r: 0.95 }, acumulador: { n: 'Acumulador', r: 0.6 }, deposito: { n: 'Depósito', r: 0.85 }, oficina: { n: 'Oficina', r: 0.85 } });
-RECIPES.splice(RECIPES.findIndex((r) => r.id === 'mochila'), 0,
-  { id: 'central', kind: 'struct', n: 'Central da base', cost: { ferro: 8, silicio: 4, sucata: 4 }, d: 'Libera estruturas e o carro. Divide energia e ar' },
+RECIPES.splice(RECIPES.findIndex((r) => r.id === 'broca2'), 0,
+  { id: 'central', kind: 'struct', n: 'Central da base', cost: { ferro: 8, silicio: 4, sucata: 4 }, d: 'Libera as estruturas e a oficina. Divide energia e ar' },
   { id: 'acumulador', kind: 'mod', n: 'Acumulador', cost: { silicio: 4, ferro: 2 }, d: `Guarda mais ${BASE.eBank} de energia para a noite` },
   { id: 'deposito', kind: 'mod', n: 'Depósito', cost: { ferro: 6, sucata: 4 }, d: 'Guarda materiais aqui e manda gelo para os geradores' },
-  { id: 'oficina', kind: 'mod', n: 'Oficina', cost: { titanio: 3, ferro: 5, silicio: 3 }, d: 'Libera as melhorias do traje e do carro' });
+  { id: 'oficina', kind: 'mod', n: 'Oficina', cost: { ferro: 6, silicio: 5, sucata: 3 }, d: 'Faz brocas, melhorias do traje e o carro lunar' });
 
 // ---------- rede ----------
 const canLink = (id) => id !== 'baliza' && id !== 'rover';
@@ -44,15 +44,25 @@ function nearBase() {
 // A nave não guarda mais nada. S.store só existe em partidas antigas: dá para retirar o que sobrou nela até acabar.
 const oldStash = () => RAW.some((k) => G.S.store[k] > 0);
 const depot = () => { const r = nearBase(), b = r && r.count.deposito ? r.c.store : null; return inShip() && oldStash() && (G.panel === 'ship' || !b) ? G.S.store : b; };
-const workshop = () => { const r = nearBase(); return powered(r) && r.list.find((s) => s.id === 'oficina') || null; };
+// oficina com energia ao lado do jogador; não basta estar em outro ponto da base
+const workshop = () => { const p = G.S.p; return G.S.structs.find((s) => s.id === 'oficina' && dist(s.x, s.y, p.x, p.y) - STRUCTS.oficina.r < BASE.shop && powered(netOf(s))) || null; };
 const canWork = () => !!workshop();
-// Fabricação em etapas: no início só suprimentos e a Central; a Central libera estruturas, módulos e carro; a oficina, as melhorias
-const SHOP_FAR = () => (nearBase() && !powered(nearBase()) ? 'A oficina está sem energia.' : 'Vá até a oficina da base.');
+// Cada receita tem o seu lugar: '' = qualquer um, 'base' = perto de uma construção ligada, 'oficina' = ao lado da oficina
+const SHOP_FAR = () => (nearBase() && !powered(nearBase()) ? 'A oficina está sem energia.' : 'Só na oficina. Chegue perto dela.');
 const hasCentral = () => G.S.structs.some((s) => s.id === 'central'), hasShop = () => G.S.structs.some((s) => s.id === 'oficina');
-const lockOf = (r) => (r.kind === 'up' || r.kind === 'car' ? (hasShop() ? '' : hasCentral() ? 'Construa uma oficina na base.' : 'Construa a Central da base e depois uma oficina.') : r.kind === 'item' || r.id === 'central' || hasCentral() ? '' : 'Construa a Central da base.');
+const placeOf = (r) => (r.kind === 'item' ? '' : r.kind === 'up' || r.kind === 'car' || r.id === 'rover' ? 'oficina' : r.id === 'central' && !hasCentral() ? '' : 'base');
+const lockOf = (r) => { const w = placeOf(r); return !w || (w === 'base' ? hasCentral() : hasShop()) ? '' : w === 'base' || !hasCentral() ? `Construa a Central da base${w === 'base' ? '.' : ' e depois uma oficina.'}` : 'Construa uma oficina na base.'; };
+const farOf = (r) => { const w = placeOf(r); return w === 'base' && !nearBase() ? 'Só na base. Chegue perto dela.' : w === 'oficina' && !canWork() ? SHOP_FAR() : ''; };
+const canHere = (r) => !lockOf(r) && !farOf(r);
+// brocas: nível atual, a que falta para um material, e a anterior que uma broca nova pede
+const bitLv = () => { for (let i = BITS.length; i > 1; i--) if (G.S.up[BITS[i - 1].id]) return i; return 1; };
+const tooHard = (k) => hardOf(k) > bitLv();
+const bitFor = (k) => BITS[hardOf(k) - 1];
+const bitBefore = (r) => { const i = BITS.findIndex((b) => b.id === r.id); return i > 1 && bitLv() < i ? `Instale antes a ${BITS[i - 1].n}.` : ''; };
 // ponto da rede mais próximo de um lugar onde se quer construir
 function linkSpot(x, y) { let best = null, bd = BASE.link; for (const s of net().map.keys()) { const d = dist(x, y, s.x, s.y); if (d < bd) { bd = d; best = s; } } return best; }
 function baseRule(id, x, y) {
+  if (id === 'rover') return canWork() ? '' : 'Monte o carro ao lado da oficina.';
   if (id === 'central') return G.S.structs.some((s) => s.id === 'central' && dist(x, y, s.x, s.y) < 9) ? 'Já existe uma central aqui perto.' : '';
   return MODS.includes(id) && !linkSpot(x, y) ? 'Longe demais da base. O tubo não alcança.' : '';
 }
@@ -87,10 +97,10 @@ function basePanel() {
   const meter = (k, n, v, max, d) => `<div class="meter ${k}"><b>${n}</b><span>${Math.floor(v)} de ${max}, ${d}</span><div class="bar"><i style="width:${Math.round(v / max * 100)}%"></i></div></div>`;
   const got = Object.entries(r.count).map(([k, n]) => `<span class="chip"><img src="${ART.icon[k]}" alt="">${STRUCTS[k].n} <b>${n}</b></span>`).join('');
   const rows = RECIPES.filter((q) => q.kind === 'mod').map((q) => `<li><img src="${ART.icon[q.id]}" alt=""><div><h3>${q.n}</h3><p>${q.d}</p>${UI.chips(q.cost)}</div><button data-act="craft" data-id="${q.id}" ${canPay(q.cost) ? '' : 'disabled'}>Construir</button></li>`).join('');
-  const shop = r.count.oficina ? `<h4>Oficina</h4><p>${powered(r) ? 'Pronta para usar.' : 'Sem energia.'}</p><button data-act="open" data-id="craft" ${powered(r) ? '' : 'disabled'}>Melhorar traje e carro</button>` : '<h4>Oficina</h4><p>Construa uma oficina para melhorar o traje e o carro.</p>';
+  const shop = r.count.oficina ? `<h4>Oficina</h4><p>${powered(r) ? 'Funcionando. Chegue perto dela para usar.' : 'Sem energia.'}</p>` : '<h4>Oficina</h4><p>Construa uma oficina para fazer brocas, melhorias e o carro.</p>';
   return `<section class="panel" role="dialog" aria-label="Base"><header><h2>Base</h2><span>${powered(r) ? 'Funcionando' : 'Sem energia'}</span><button class="x" data-act="close" data-focus>Fechar</button></header><div class="cols"><div class="basecol">
     ${meter('en', 'Energia', r.c.e, r.cap, perSec(r.re || 0))}${meter('o2', 'Ar', r.c.a, r.air, perSec(r.ra || 0))}
-    <div class="chips got">${got}</div><p>Painel solar, gerador, estufa e abrigo se ligam sozinhos quando ficam perto da base.</p>
+    <div class="chips got">${got}</div><p>Painel solar, gerador, estufa e abrigo se ligam sozinhos quando ficam perto da base.</p><button data-act="open" data-id="craft">Construir estruturas</button>
     <h4>Módulos</h4><ul class="list">${rows}</ul></div><aside>${r.count.deposito ? UI.depot(r.c.store, 'Base') : '<h4>Depósito</h4><p>Construa um depósito para guardar materiais aqui.</p>'}${shop}</aside></div></section>`;
 }
 const baseHud = () => { const r = nearBase(); return r ? `<span class="cap">Base: energia <b>${Math.floor(r.c.e)}</b> ar <b>${Math.floor(r.c.a)}</b></span>` : ''; };

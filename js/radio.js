@@ -46,7 +46,7 @@ function radioOk(R) {
 
 // ---------- andamento ----------
 function offerReq() {
-  const S = G.S, R = S.radio, was = R.last.length ? reqOf(R.last[R.last.length - 1]).k : ''; const can = REQS.filter((r) => R.n >= r.min);
+  const S = G.S, R = S.radio, was = R.last.length ? reqOf(R.last[R.last.length - 1]).k : ''; const can = REQS.filter((r) => R.n >= r.min && !Object.keys(r.cost || {}).some(tooHard)); // só pede o que a broca atual quebra
   let pool = can.filter((r) => !R.last.includes(r.id)); if (!pool.length) pool = can.filter((r) => r.id !== R.last[R.last.length - 1]); // no começo há poucos tipos: só não repete o último
   const other = pool.filter((r) => r.k !== was); if (other.length) pool = other; const r = pool[(Math.random() * pool.length) | 0];
   R.last = [...R.last, r.id].slice(-3); R.req = { id: r.id, on: 0, end: S.time + RADIO.open };
@@ -145,7 +145,7 @@ function radioAct(a) {
   if (a === 'radyes') { acceptReq(); UI.close(); } else if (a === 'radno') { dropReq(); UI.close(); } else if (a === 'radsend') { if (sendReq()) UI.close(); } else return false;
   return true;
 }
-function openRadio() { if (!radioOn()) { SFX.play('no'); UI.toast('O rádio só funciona com a energia da nave consertada.'); return; } G.place = null; UI.open('radio'); }
+function openRadio() { if (!radioOn()) { SFX.play('no'); UI.toast('O rádio só funciona com a energia da nave consertada.'); return; } UI.open('radio'); }
 function radioHud() {
   const v = radioOn() ? (G.S.radio.req && !G.S.radio.req.on ? 2 : 1) : 0; if (UI.cache.radio === v) return; UI.cache.radio = v;
   const b = $('b-radio'); b.hidden = !v; b.classList.toggle('new', v === 2);

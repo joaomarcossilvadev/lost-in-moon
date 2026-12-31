@@ -121,7 +121,7 @@ const View = {
     ctx.imageSmoothingQuality = 'low';
     // pedras do teto caindo durante um tremor
     for (const m of G.meteors) if (m.rock && m.t < 0.55) { const q = at(m), a = ART.node.pedra; blit(ctx, a[(m.x * 7 | 0) % a.length], q[0], q[1] - (m.t / 0.55) ** 1.3 * 420); }
-    if (G.place && G.mode === 'play') {
+    if (G.place && !G.target && G.mode === 'play') {
       const s = placeSpot(), q = at(s), R = STRUCTS[G.place].r * 45 + 6; drawPlaceLink(ctx, s);
       ell(ctx, q[0], q[1], R, R / 2, s.ok ? 'rgba(116,242,154,.3)' : 'rgba(255,80,50,.35)'); ctx.strokeStyle = s.ok ? '#74f29a' : '#ff6b4a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(q[0], q[1], R, R / 2, 0, 0, TAU); ctx.stroke(); ctx.globalAlpha = 0.72; blit(ctx, ART.struct[G.place], q[0], q[1]); ctx.globalAlpha = 1;
     }
@@ -238,7 +238,7 @@ const View = {
       ctx.font = '600 15px Bahnschrift, "DIN Alternate", "Segoe UI", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(6,7,11,.85)'; ctx.strokeText(f.txt, x, y); ctx.fillStyle = f.col; ctx.fillText(f.txt, x, y);
     }
     ctx.globalAlpha = 1; if (G.mode !== 'play' || G.panel) return; tutArrow(ctx, px, py, ox, oy, Z, at, this.w, this.h);
-    let txt = null, key = 'E'; if (G.S.riding && G.target) { txt = targetLabel(G.target); key = 'Espaço'; } else if (G.cut) txt = inside() && !G.cut.sleep ? (G.cut.ship ? 'Painel da nave (ande para sair)' : 'Sair do abrigo') : null; else if (G.S.riding) txt = (G.S.rover.v || 0) < 0.4 ? 'Sair do carro' : null; else if (G.place) txt = 'Construir aqui (Esc cancela)'; else if (G.target && !(tutOn() && G.S.tut < 4 && G.target.kind === 'ship')) txt = targetLabel(G.target); if (!txt) return; key = keyName(key); txt = Pad.txt(txt);
+    let txt = null, key = 'E'; if (G.S.riding && G.target) { txt = targetLabel(G.target); key = 'Espaço'; } else if (G.cut) txt = inside() && !G.cut.sleep ? (G.cut.ship ? 'Painel da nave (ande para sair)' : 'Sair do abrigo') : null; else if (G.S.riding) txt = (G.S.rover.v || 0) < 0.4 ? 'Sair do carro' : null; else if (G.place && !G.target) txt = 'Construir aqui (Esc cancela)'; else if (G.target && !(tutOn() && G.S.tut < 4 && G.target.kind === 'ship')) txt = targetLabel(G.target); if (!txt) return; key = keyName(key); txt = Pad.txt(txt);
     const tc = Touch.on; ctx.font = `600 ${tc ? 13 : 15}px Bahnschrift, "DIN Alternate", "Segoe UI", sans-serif`; ctx.textAlign = 'left';
     // no toque, o botão Ação já fica aceso: basta dizer o que ele faz
     if (tc && !G.S.riding) { const W = ctx.measureText(txt).width + 18, x = px - W / 2, y = py + 30 * Z; ctx.fillStyle = 'rgba(9,11,17,.7)'; ctx.beginPath(); ctx.roundRect(x, y - 12, W, 24, 4); ctx.fill(); ctx.fillStyle = '#f4f1ea'; ctx.fillText(txt, x + 9, y + 1); if (G.prog > 0) { ctx.fillStyle = '#ff7a2f'; ctx.fillRect(x, y + 9, W * Math.min(1, G.prog), 3); } return; }

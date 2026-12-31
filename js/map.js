@@ -135,7 +135,7 @@ const MapUI = {
     if (hit(0)) { if (this.cur) this.set(this.cur); } else if (hit(2)) this.unset(); else if (hit(1) || hit(8) || hit(9)) UI.close();
   },
 };
-function openMap() { G.place = null; MapUI.info = ''; MapUI.cur = null; UI.open('map'); }
+function openMap() { MapUI.info = ''; MapUI.cur = null; UI.open('map'); }
 function mapPanel() {
   const S = G.S, has = new Set(mapItems().map((o) => o.k)), keys = Object.keys(MAP_TXT).filter((k) => has.has(k)), ores = RAW.filter((k) => (ITEMS[k].reg ? S.regs[ITEMS[k].reg] : !DEEP.includes(k)));
   return `<section class="panel mapa" role="dialog" aria-label="Mapa"><canvas id="map" tabindex="0" data-focus aria-label="Mapa da região. Setas movem a mira e Enter põe a marca."></canvas>
