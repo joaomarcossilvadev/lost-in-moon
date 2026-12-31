@@ -8,12 +8,22 @@ const clock = (s) => `${Math.floor(s / 60)}:${String(Math.max(0, s % 60)).padSta
 const VERSION = +new URL(document.currentScript.src).searchParams.get('v') || 0;
 
 const UI = {
-  newer: 0, asked: 0, into: 0, // into = espaço em que o jogo novo vai ficar
+  newer: 0, asked: 0, hinted: 0, into: 0, // into = espaço em que o jogo novo vai ficar
   // pergunta ao site se já saiu uma versão mais nova que a aberta (sem internet ou direto do arquivo, não faz nada)
   checkVersion() {
     if (!location.protocol.startsWith('http') || (this.asked && Date.now() - this.asked < 60000)) return; this.asked = Date.now();
-    fetch('index.html?t=' + this.asked, { cache: 'no-store' }).then((r) => (r.ok ? r.text() : '')).then((t) => { const m = /ui\.js\?v=(\d+)/.exec(t); if (m && +m[1] > VERSION) { this.newer = +m[1]; if (G.mode === 'title' && document.querySelector('.home nav')) this.title(); } }).catch(() => { /* sem rede */ });
+    fetch('index.html?t=' + this.asked, { cache: 'no-store' }).then((r) => (r.ok ? r.text() : '')).then((t) => { const m = /ui\.js\?v=(\d+)/.exec(t); if (!m || +m[1] <= VERSION) return; this.newer = +m[1]; if (G.mode === 'title') { if (document.querySelector('.home nav')) this.title(); } else if (this.hinted !== this.newer) { this.hinted = this.newer; this.toast(`Saiu a versão ${this.newer}. Ela entra sozinha quando você voltar ao menu.`); } }).catch(() => { /* sem rede */ });
   },
+  // Entra na versão nova sozinho, só no menu, para nunca interromper uma partida. Se a página voltar ainda antiga (cópia guardada
+  // pelo navegador), espera uns minutos antes de tentar de novo, e o botão fica no menu enquanto isso. Devolve true se vai recarregar.
+  UPD: 'lost-in-moon-versao',
+  reload() { location.reload(); },
+  update() {
+    if (!this.newer || Cloud.busy || (Cloud.dirty && Cloud.live() && !Cloud.err)) return false; // primeiro termina de enviar a partida
+    try { const w = JSON.parse(sessionStorage.getItem(this.UPD)); if (w && w.v === this.newer && Date.now() - w.t < 300000) return false; sessionStorage.setItem(this.UPD, JSON.stringify({ v: this.newer, t: Date.now() })); } catch { return false; }
+    this.show(`<div class="home"><p>Atualizando para a versão ${this.newer}…</p></div>`, 'clear'); this.reload(); return true;
+  },
+  updated() { try { const w = JSON.parse(sessionStorage.getItem(this.UPD)); return !!w && w.v === VERSION && Date.now() - w.t < 120000; } catch { return false; } },
   cache: {},
   set(id, v) { if (this.cache[id] !== v) { this.cache[id] = v; $(id).textContent = v; } },
   // refaz os textos que citam teclas quando o jogador troca de aparelho
@@ -194,11 +204,11 @@ const UI = {
     return `<section class="panel small" role="dialog" aria-label="Dificuldade"><h2>${play ? 'Dificuldade' : 'Novo jogo'}</h2>${s ? `<p class="warn">Escolher uma dificuldade apaga a ${saveName(this.into)}${s.bad ? '' : ` (dia ${saveDay(s)})`}.</p>` : ''}<div class="diffs">${cards}</div>${play ? '<p>A troca vale a partir de agora.</p>' : '<p>Você pode trocar depois, na pausa.</p>'}<button data-act="${play ? 'open' : 'menu'}" data-id="pause">Voltar</button></section>`;
   },
   pause() {
-    return `<section class="panel small pausa" role="dialog" aria-label="Pausa"><h2>Pausa</h2>${Touch.on ? Touch.help() : Pad.on ? Pad.help() : this.KEYS}<p>O jogo salva sozinho quando você está na nave ou em um abrigo.</p><button class="go" data-act="close" data-focus>Continuar</button><div class="vols">${[['m', 'Música'], ['s', 'Efeitos']].map(([k, n]) => `<label>${n}<input type="range" min="0" max="10" step="1" value="${SFX.vol[k]}" data-vol="${k}"></label>`).join('')}<button data-act="mute">${SFX.muted ? 'Ligar o som' : 'Desligar o som'}</button></div><div class="duo"><button data-act="guide">Guia</button><button data-act="open" data-id="diff">Dificuldade: ${DIFFS[G.S.diff].n}</button><button data-act="open" data-id="logs">Diários e mensagens (${sitesFound() + G.S.marks})</button><button data-act="feats">Conquistas (${featCount()} de ${FEATS.length})</button><button data-act="gfx">Imagem: ${Quality.NAMES[Quality.pref]}</button>${canFull() ? '<button data-act="full">Tela cheia</button>' : ''}${tutOn() ? '<button data-act="skiptut">Pular tutorial</button>' : ''}</div><button data-act="menu">Sair para o menu</button></section>`;
+    return `<section class="panel small pausa" role="dialog" aria-label="Pausa"><h2>Pausa</h2>${Touch.on ? Touch.help() : Pad.on ? Pad.help() : this.KEYS}<p>O jogo salva sozinho quando você está na nave ou em um abrigo.</p>${cloudPause()}<button class="go" data-act="close" data-focus>Continuar</button><div class="vols">${[['m', 'Música'], ['s', 'Efeitos']].map(([k, n]) => `<label>${n}<input type="range" min="0" max="10" step="1" value="${SFX.vol[k]}" data-vol="${k}"></label>`).join('')}<button data-act="mute">${SFX.muted ? 'Ligar o som' : 'Desligar o som'}</button></div><div class="duo"><button data-act="guide">Guia</button><button data-act="open" data-id="diff">Dificuldade: ${DIFFS[G.S.diff].n}</button><button data-act="open" data-id="logs">Diários e mensagens (${sitesFound() + G.S.marks})</button><button data-act="feats">Conquistas (${featCount()} de ${FEATS.length})</button><button data-act="gfx">Imagem: ${Quality.NAMES[Quality.pref]}</button>${canFull() ? '<button data-act="full">Tela cheia</button>' : ''}${tutOn() ? '<button data-act="skiptut">Pular tutorial</button>' : ''}</div><button data-act="menu">Sair para o menu</button></section>`;
   },
   title() {
-    this.checkVersion(); document.body.classList.remove('playing'); G.mode = 'title'; if (G.SW) G.W = G.SW; const s = Save.read() || Save.toLast(), many = Save.all().some((q) => q);
-    this.show(`<div class="home"><h1>Lost in<br>Moon</h1><p>Sobreviva na Lua. Conserte a nave. Volte para casa.</p><nav>${this.newer ? `<button class="go" data-act="update">Atualizar o jogo (versão ${this.newer})</button>` : ''}${s ? `<button class="go" data-act="continue" data-focus>Continuar (dia ${saveDay(s)}${s.diff && s.diff !== 'normal' ? ', ' + DIFFS[s.diff].n.toLowerCase() : ''})</button>` : ''}<button class="${s ? '' : 'go'}" data-act="new">Novo jogo</button><button data-act="saves">${many ? 'Partidas salvas' : 'Abrir partida salva'}</button><button data-act="guide">Guia</button><button data-act="feats">Conquistas e finais</button>${canFull() ? '<button data-act="full">Tela cheia</button>' : ''}</nav><small>Versão ${VERSION}</small></div>`, 'clear');
+    document.body.classList.remove('playing'); G.mode = 'title'; if (this.update()) return; this.checkVersion(); if (Cloud.linked()) Cloud.load().catch(() => {}); if (G.SW) G.W = G.SW; const s = Save.read() || Save.toLast(), many = Save.all().some((q) => q);
+    this.show(`<div class="home"><h1>Lost in<br>Moon</h1><p>Sobreviva na Lua. Conserte a nave. Volte para casa.</p><nav>${this.newer ? `<button class="go" data-act="update">Atualizar o jogo (versão ${this.newer})</button>` : ''}${s ? `<button class="go" data-act="continue" data-focus>Continuar (dia ${saveDay(s)}${s.diff && s.diff !== 'normal' ? ', ' + DIFFS[s.diff].n.toLowerCase() : ''})</button>` : ''}<button class="${s ? '' : 'go'}" data-act="new">Novo jogo</button><button data-act="saves">${many ? 'Partidas salvas' : 'Abrir partida salva'}</button>${Cloud.on() && !Cloud.linked() ? '<button data-act="gin">Entrar com Google</button>' : ''}<button data-act="guide">Guia</button><button data-act="feats">Conquistas e finais</button>${canFull() ? '<button data-act="full">Tela cheia</button>' : ''}</nav><small>Versão ${VERSION}${this.updated() ? ', atualizada agora' : ''}${Cloud.linked() ? `<br>${esc(Cloud.status())}` : ''}</small></div>`, 'clear');
   },
   dead(cause) {
     document.body.classList.remove('playing');
@@ -215,13 +225,14 @@ const UI = {
       this.close(); if (intro) { save(); this.open('intro'); }
     }, 60);
   },
+  leaveGame() { if (G.mode === 'play' && G.S && inShip()) save(); this.close(); SFX.drill(false); document.body.classList.remove('playing'); G.mode = 'title'; },
   act(a, id) {
-    if (G.mode === 'title' && savesAct(a, id)) return; if (G.mode === 'play' && radioAct(a)) return;
+    if (cloudAct(a, id)) return; if (G.mode === 'title' && savesAct(a, id)) return; if (G.mode === 'play' && radioAct(a)) return;
     switch (a) {
       case 'start': { const seed = Save.all().some((q) => q) ? (Math.random() * 1e9) | 0 : G.W.seed; Save.slot = this.into; this.boot(newState(seed, id), true); return; }
       case 'setdiff': G.S.diff = id; noteDiff(id); SFX.play('craft'); this.open('pause'); return;
       case 'continue': { const s = Save.read(); if (s) this.boot(s); else this.title(); return; }
-      case 'menu': if (G.mode === 'play' && G.S && inShip()) save(); this.close(); SFX.drill(false); this.title(); return;
+      case 'menu': this.leaveGame(); this.title(); if (Cloud.dirty) Cloud.flush(); return;
       case 'close': this.close(); return;
       case 'feats': if (G.mode === 'play') this.open('feats'); else this.show(featPanel(), G.mode === 'end' ? '' : 'clear'); return;
       case 'guide': if (G.mode === 'play') this.open('guide'); else this.show(guidePanel(), 'clear'); return;
@@ -276,6 +287,8 @@ addEventListener('keydown', (e) => {
 addEventListener('keyup', (e) => G.keys.delete(e.code));
 addEventListener('blur', () => { G.keys.clear(); G.mouse = false; if (G.mode === 'play' && !G.panel) UI.open('pause'); });
 addEventListener('mouseup', () => { G.mouse = false; });
+setInterval(() => { if (!document.hidden) UI.checkVersion(); }, 300000); // o jogo aberto por muito tempo também descobre versões novas
+document.addEventListener('visibilitychange', () => { if (!document.hidden && G.mode) UI.checkVersion(); });
 addEventListener('pointerdown', () => SFX.start()); // o navegador só libera som depois do primeiro clique
 addEventListener('input', (e) => { const k = e.target.dataset && e.target.dataset.vol; if (!k) return; SFX.start(); SFX.setVol(k, +e.target.value); const b = document.querySelector('.vols button'); if (b) b.textContent = 'Desligar o som'; });
 addEventListener('change', (e) => { if (e.target.dataset && e.target.dataset.vol === 's') SFX.play('get'); });

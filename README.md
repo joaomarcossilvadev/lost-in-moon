@@ -20,6 +20,7 @@ Jogo de sobrevivência isométrico em 2D. Você é um astronauta preso na Lua: j
 - **Perigo crescente:** cada conserto deixa os alertas mais fortes, e a decolagem só sai depois de abastecer a nave sob uma chuva de meteoros.
 - **Os Construtores:** quem responde às quatro pedras do sinal abre uma câmara com enigmas de luz e som.
 - **Rádio:** pedidos com prazo e recompensa, como mandar amostras, medir pontos do mapa e passar a noite fora.
+- **Atualização:** o jogo entra na versão nova sozinho, no menu, sem interromper a partida.
 - **Perigos:** tempestades solares, meteoros, tremores, fendas, poeira e defeitos no traje.
 - **Rejogar:** três dificuldades, que mudam o consumo, os alertas e os materiais que a nave pede, seis finais e 25 conquistas.
 
@@ -76,10 +77,16 @@ HTML5 Canvas e JavaScript puro, sem bibliotecas. Os desenhos, a música e a maio
 | `farm.js` | Sementes, plantas e tela da estufa |
 | `map.js` | Mapa grande, área explorada e marca do jogador |
 | `radio.js` | Pedidos pelo rádio, com prazo e recompensa |
-| `saves.js` | Partidas salvas e cópia em arquivo |
+| `saves.js`, `cloud.js` | Partidas salvas, cópia em arquivo e conta Google |
 | `pad.js`, `touch.js` | Controle de videogame e toque |
 
 Os scripts são carregados em ordem pelo `index.html` e compartilham o mesmo escopo.
+
+## Salvar na conta Google
+
+O jogo guarda as partidas e conquistas na pasta reservada a aplicativos do Google Drive de cada jogador (permissão `drive.appdata`). Ele não vê nenhum outro arquivo, e não há servidor no meio. Sem configurar, os botões do Google não aparecem.
+
+Para ligar, crie um ID de cliente OAuth do tipo "Aplicativo da Web" no Google Cloud, com a API do Google Drive ativada e os endereços do jogo em "Origens JavaScript autorizadas". Depois, coloque o ID em `Cloud.id`, no `js/cloud.js`. Esse ID é público. A chave secreta do cliente não é usada e não deve ir para o repositório.
 
 ## Branches
 

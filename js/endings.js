@@ -41,7 +41,7 @@ const FEATS = [
 const Log = {
   KEY: 'lost-in-moon-feitos', d: null,
   get() { if (!this.d) { try { this.d = JSON.parse(localStorage.getItem(this.KEY)); } catch { /* registro ilegível: começa vazio */ } if (!this.d || typeof this.d !== 'object') this.d = {}; this.d.f = this.d.f || {}; this.d.e = this.d.e || {}; } return this.d; },
-  save() { try { localStorage.setItem(this.KEY, JSON.stringify(this.d)); } catch { /* armazenamento indisponível */ } },
+  save() { try { localStorage.setItem(this.KEY, JSON.stringify(this.d)); Cloud.touch(); } catch { /* armazenamento indisponível */ } },
 };
 const featCount = () => FEATS.filter((f) => Log.get().f[f.id]).length, endCount = () => ENDS.filter((e) => Log.get().e[e.id]).length;
 
