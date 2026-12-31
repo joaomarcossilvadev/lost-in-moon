@@ -63,7 +63,7 @@ function boardCar() {
   G.brd = { dir: 1, ph: 'walk', u: 0, t: 0, x: s[0], y: s[1] };
 }
 function getOff() {
-  leaveRover(); if (G.S.riding) return; const p = G.S.p; busyHands(); G.brd = { dir: -1, ph: 'go', u: 1, t: 0, x: p.x, y: p.y };
+  leaveRover(); if (G.S.riding) return; const p = G.S.p; busyHands(); SFX.play('door'); G.brd = { dir: -1, ph: 'go', u: 1, t: 0, x: p.x, y: p.y };
 }
 // anda sozinho até (x, y); devolve true quando chegou
 function stepTo(o, dt) {
@@ -73,7 +73,7 @@ function stepTo(o, dt) {
 function stepBoard(dt) {
   const p = G.S.p, r = G.S.rover, move = wantsMove(); G.target = null; if (G.fuel) return stepFuel(dt, move);
   const b = G.brd; b.t += dt; if (!r) { G.brd = null; return; }
-  if (b.ph === 'walk') { if (move && b.t > 0.15) { G.brd = null; return stepMove(dt); } if (stepTo(b, dt)) { b.ph = 'go'; b.t = 0; } return; }
+  if (b.ph === 'walk') { if (move && b.t > 0.15) { G.brd = null; return stepMove(dt); } if (stepTo(b, dt)) { b.ph = 'go'; b.t = 0; SFX.play('door'); } return; }
   G.moving = false; const was = b.u; b.u = clamp(b.u + b.dir * dt / BOARD.secs, 0, 1); if ((was < 0.3) !== (b.u < 0.3)) SFX.play('rung');
   const x = r.x - p.x, y = r.y - p.y, q = 1 - Math.exp(-dt * 14), k = b.dir;
   if (b.u > 0.55) turnTo(p, Math.cos(r.a), Math.sin(r.a), q); else turnTo(p, (x - y) * k, (x + y) * k, q); // olha para o carro, depois para a frente dele
@@ -100,7 +100,7 @@ function stepFuel(dt, move) {
   if (f.ph === 'walk') { if (stepTo(f, dt)) { f.ph = 'go'; f.t = 0; } return; }
   G.moving = false; const x = r.x - p.x, y = r.y - p.y; turnTo(p, x - y || 0.1, (x + y) * (x + y < 0 ? 0.35 : 1), 1 - Math.exp(-dt * 14)); // de costas para a tela, gira um pouco para a bateria aparecer
   if (!f.put && f.t >= BOARD.plug) { // só aqui a bateria sai da mochila
-    f.put = true; inv.bateria--; r.fuel = (r.fuel || 0) + BOARD.amount; SFX.play('use'); floatTxt(`+${BOARD.amount} carga`, '#f2c14e', r.x, r.y);
+    f.put = true; inv.bateria--; r.fuel = (r.fuel || 0) + BOARD.amount; SFX.play('place'); floatTxt(`+${BOARD.amount} carga`, '#f2c14e', r.x, r.y);
     const X = lerp(p.x, r.x, 0.6), Y = lerp(p.y, r.y, 0.6); burst(X, Y, 14, { cols: ['#fff6c9', '#f2c14e', '#9fd4ff'], kind: 'spark', h: 0.7, spd: 2, up: 1.6, r: 1.2, life: 0.45 }); flash(X, Y, 70, 0.4, '#f2c14e');
   }
   if (f.t >= BOARD.fuelSecs) G.fuel = null;

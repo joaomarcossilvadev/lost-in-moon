@@ -7,7 +7,7 @@ const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 function enterRover() {
   const S = G.S, r = S.rover, p = S.p;
   Object.assign(r, { v: 0, vx: 0, vy: 0, vh: 0, hy: G.W.terrain.h(r.x, r.y), steer: 0 });
-  S.riding = 1; p.x = r.x; p.y = r.y; p.z = p.vz = 0; p.fx = Math.cos(r.a); p.fy = Math.sin(r.a); G.target = null; SFX.play('craft');
+  S.riding = 1; p.x = r.x; p.y = r.y; p.z = p.vz = 0; p.fx = Math.cos(r.a); p.fy = Math.sin(r.a); G.target = null;
   if (roverUp('r_bau')) fillTrunk();
   if (!r.used) { r.used = 1; UI.toast('Aponte com WASD e o carro vai para lá. Solte para frear e aperte E para sair.'); }
 }

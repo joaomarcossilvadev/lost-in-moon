@@ -39,7 +39,7 @@ function finishJob(id) {
   UI.toast(id === 'laser' ? `Pistola a laser pronta. ${fireTip()}` : `${r.n}: instalada n${BITS.some((b) => b.id === id) ? 'a furadeira' : 'o traje'}.`);
 }
 function startBuild(id, x, y) {
-  const n = secsOf(id), w = { id, x, y, t: 0, n }; if (n <= 0) return finishBuild(w); G.S.wip.push(w); if (id === 'rover') unpin(id); SFX.play('rung');
+  const n = secsOf(id), w = { id, x, y, t: 0, n }; if (n <= 0) return finishBuild(w); G.S.wip.push(w); if (id === 'rover') unpin(id); SFX.play('place');
 }
 // o que dizer embaixo da construção que está na mão: onde não dá, o motivo
 function placeLabel() { const s = placeSpot(), why = s.ok ? '' : baseRule(G.place, s.x, s.y); return `${s.ok ? 'Construir aqui' : why ? why.split('.')[0] : 'Não cabe aqui'} (Esc cancela)`; }
