@@ -48,7 +48,7 @@ const Save = {
       if (!num(r, ['nid', 'reserve', 'dust', 'marks', 'wear']) || !r.structs.every((q) => obj(q) && Object.hasOwn(STRUCTS, q.id) && num(q, ['x', 'y']) && (q.store === undefined || nums(q.store)) && farmOk(q)) || !r.extra.every((q) => obj(q) && Object.hasOwn(NODES, q.type) && num(q, ['id', 'x', 'y', 'r']))) return err;
       if (!r.cracks.every((q) => obj(q) && Array.isArray(q.pts) && q.pts.every((c) => Array.isArray(c) && c.length > 1 && c.every(Number.isFinite)))) return err;
       if (r.rover && (!obj(r.rover) || !num(r.rover, ['x', 'y', 'a', 'bat']) || !nums(r.rover.bag || {}))) return err; if (r.cave !== null && !CAVES[r.cave]) return err;
-      if (!radioOk(r.radio) || (r.seen !== null && !seenOk(r.seen)) || !flagOk(r.flag, r.big) || !seedsOk(r.seeds) || !regsOk(r.regs) || !ruinOk(r.ruin) || !Object.values(r.fed).every(nums)) return err;
+      if (!worksOk(r.jobs, r.wip) || !radioOk(r.radio) || (r.seen !== null && !seenOk(r.seen)) || !flagOk(r.flag, r.big) || !seedsOk(r.seeds) || !regsOk(r.regs) || !ruinOk(r.ruin) || !Object.values(r.fed).every(nums)) return err;
       return { state: r, feitos: obj(d.feitos) ? d.feitos : {} };
     } catch { return err; }
   },

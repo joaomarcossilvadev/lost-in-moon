@@ -29,7 +29,7 @@ const View = {
     const cp = launch ? null : cutPose(), hid = !!cp && cp.a <= 0.01;
     const lk = ride ? [((ride.vx || 0) - (ride.vy || 0)) * 13, ((ride.vx || 0) + (ride.vy || 0)) * 9] : [p.fx * 26, p.fy * 16]; // no carro, a câmera olha para onde ele vai, não para onde aponta
     const gx = launch ? 0 : cp ? isoX(p.x, p.y) : isoX(p.x, p.y) + lk[0], gy = launch ? isoY(MID, MID, T.h(MID, MID)) - 70 - lift * 0.55 : cp ? lerp(isoY(p.x, p.y, T.h(p.x, p.y)), cp.y, 0.55) - 22 : isoY(p.x, p.y, T.h(p.x, p.y)) - 22 + lk[1];
-    const f = 1 - Math.exp(-dt * 5); cam.x = lerp(cam.x, gx, f); cam.y = lerp(cam.y, gy, f);
+    const [mxo, myo] = Look.step(dt, w, h, Z, launch || !!cp || G.mode !== 'play'), f = 1 - Math.exp(-dt * 5); cam.x = lerp(cam.x, gx + mxo, f); cam.y = lerp(cam.y, gy + myo, f);
     const sx = (Math.random() - 0.5) * cam.shake, sy = (Math.random() - 0.5) * cam.shake;
     let ox = w / 2 - (cam.x + sx) * Z, oy = h / 2 - (cam.y + sy) * Z; if (Lite.on) { ox = Math.round(ox * this.dpr) / this.dpr; oy = Math.round(oy * this.dpr) / this.dpr; }
     this.ox = ox; this.oy = oy; const x0 = -ox / Z, y0 = -oy / Z, x1 = x0 + w / Z, y1 = y0 + h / Z;
@@ -71,6 +71,7 @@ const View = {
     for (const n of S.extra) push(n, ART.node[n.type][n.v % ART.node[n.type].length], 110);
     for (const s of S.structs) push(s, ART.struct[s.id], 190);
     if (ign()) for (const v of G.ign.v) push(v, ART.valve[v.leak], 110);
+    for (const w of S.wip) push(w, ART.struct[w.id], 190);
     push(SHIP_AT, ART.shipSprite(S.sys), 420);
     if (!cave && !launch) for (const d of G.drones) if (d.up) push(d, null, 330); if (!cave && !launch) for (const d of G.devils || []) push(d, null, 130); if (G.pet && !launch && !hid) push(G.pet, null, 200); if (cave && G.life) for (const c of G.life.bugs) push(c, null, 100); if (!cave && !launch) for (const c of [...stalkList(), ...bandList()]) push(c, null, 110);
     const dead = an.dead || 0;
@@ -84,7 +85,7 @@ const View = {
     for (const e of list) {
       if (e.o.devil || e.o.crawl || e.o.stalk || e.o.alien) continue; if (e.o.drone) { droneShadow(ctx, e.o, e.q[0], e.q[1], sun); continue; }
       let dx = 0, dy = 0; if (e.o === p) { if (cp && (cp.s < 0.95 || G.cut.ship && G.cut.u > 0.14)) continue; if (bp && bp.u > 0.25) continue; dx = p.z * 26; dy = p.z * 8; if (topple > 0.1) continue; } if (e.o === SHIP_AT) { dx = lift * 0.9; dy = lift * 0.25; }
-      blitShadow(ctx, e.sp, e.q[0] + dx, e.q[1] + dy, sun * (e.o === SHIP_AT ? Math.max(0, 1 - lift / 500) : 1), e.o.mark != null ? len * markRise(e.o) : len);
+      blitShadow(ctx, e.sp, e.q[0] + dx, e.q[1] + dy, sun * (e.o === SHIP_AT ? Math.max(0, 1 - lift / 500) : e.o.n && e.o.t != null && S.wip.includes(e.o) ? e.o.t / e.o.n : 1), e.o.mark != null ? len * markRise(e.o) : len);
     }
     // à noite a lanterna projeta sombras que giram com o jogador
     const lampOn = night > 0.05 && (p.en > 0 || ride) && !dead && !launch && !(cp && cp.a < 0.9) && !(S.fault === 'curto' && !ride && Math.sin(t * 23) + Math.sin(t * 7.3) > 1.1);
@@ -98,7 +99,7 @@ const View = {
     const pq = this.pq = cp ? [cp.x, cp.y] : at(p), ease = (map, o, to, r) => { const v = map.get(o) ?? to; const n = v + (to - v) * Math.min(1, dt * r); map.set(o, n); return n; };
     for (const e of list) {
       const [x, y] = e.q, o = e.o; ctx.imageSmoothingQuality = !Lite.on && (o === p || o === SHIP_AT || o === S.rover) ? 'medium' : 'low';
-      if (o.drone) { drawDrone(ctx, o, x, y); continue; } if (o.devil) { drawDevil(ctx, o, x, y, t); continue; } if (o.crawl) { drawCrawler(ctx, o, at); continue; } if (o.stalk) { drawStalker(ctx, o, x, y); continue; } if (o.alien) { drawAlien(ctx, o, x, y); continue; }
+      if (S.wip.includes(o)) { drawWip(ctx, e.sp, o, x, y); continue; } if (o.drone) { drawDrone(ctx, o, x, y); continue; } if (o.devil) { drawDevil(ctx, o, x, y, t); continue; } if (o.crawl) { drawCrawler(ctx, o, at); continue; } if (o.stalk) { drawStalker(ctx, o, x, y); continue; } if (o.alien) { drawAlien(ctx, o, x, y); continue; }
       if (o === p) {
         if (cp) { // subindo a escada ou passando pela porta
           if (hid) continue; ctx.save(); if (cp.clip) { ctx.beginPath(); ctx.roundRect(...cp.clip, 11); ctx.clip(); }
@@ -241,19 +242,19 @@ const View = {
       const a = at(f), x = a[0] * Z + ox, y = (a[1] - 70) * Z + oy - f.t * 34 - f.k * 21; ctx.globalAlpha = clamp((1.7 - f.t) * 2, 0, 1);
       ctx.font = '600 15px Bahnschrift, "DIN Alternate", "Segoe UI", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(6,7,11,.85)'; ctx.strokeText(f.txt, x, y); ctx.fillStyle = f.col; ctx.fillText(f.txt, x, y);
     }
-    ctx.globalAlpha = 1; if (G.mode !== 'play' || G.panel) return; packBars(ctx, ox, oy, Z, at, px, py); fuelGauge(ctx, ox, oy, Z, at); tutArrow(ctx, px, py, ox, oy, Z, at, this.w, this.h);
-    let txt = null, key = 'E'; if (G.S.riding && G.target) { txt = targetLabel(G.target); key = 'Espaço'; } else if (G.cut) txt = inside() && !G.cut.sleep ? (G.cut.ship ? 'Painel da nave (ande para sair)' : 'Sair do abrigo') : null; else if (G.S.riding) txt = (G.S.rover.v || 0) < 0.4 ? 'Sair do carro' : null; else if (G.place && !G.target) txt = 'Construir aqui (Esc cancela)'; else if (G.target && !(tutOn() && G.S.tut < 4 && G.target.kind === 'ship')) txt = targetLabel(G.target);
+    ctx.globalAlpha = 1; if (G.mode !== 'play' || G.panel) return; packBars(ctx, ox, oy, Z, at, px, py); wipBars(ctx, ox, oy, Z, at); fuelGauge(ctx, ox, oy, Z, at); tutArrow(ctx, px, py, ox, oy, Z, at, this.w, this.h);
+    let txt = null, key = 'E'; if (G.S.riding && G.target) { txt = targetLabel(G.target); key = 'Espaço'; } else if (G.cut) txt = inside() && !G.cut.sleep ? (G.cut.ship ? 'Painel da nave (ande para sair)' : 'Sair do abrigo') : null; else if (G.S.riding) txt = (G.S.rover.v || 0) < 0.4 ? 'Sair do carro' : null; else if (G.place && !G.target) txt = placeLabel(); else if (G.target && !(tutOn() && G.S.tut < 4 && G.target.kind === 'ship')) txt = targetLabel(G.target);
     const tc = Touch.on, fuel = !tc && canFuel(); if (!txt && !fuel) return; key = keyName(key); txt = txt && Pad.txt(txt); ctx.font = `600 ${tc ? 13 : 15}px Bahnschrift, "DIN Alternate", "Segoe UI", sans-serif`; ctx.textAlign = 'left';
     // no toque, o botão Ação já fica aceso: basta dizer o que ele faz
     if (tc && !G.S.riding) { const W = ctx.measureText(txt).width + 18, x = px - W / 2, y = py + 30 * Z; ctx.fillStyle = 'rgba(9,11,17,.7)'; ctx.beginPath(); ctx.roundRect(x, y - 12, W, 24, 4); ctx.fill(); ctx.fillStyle = '#f4f1ea'; ctx.fillText(txt, x + 9, y + 1); if (G.prog > 0) { ctx.fillStyle = '#ff7a2f'; ctx.fillRect(x, y + 9, W * Math.min(1, G.prog), 3); } return; }
     const chip = (key, txt, y, prog) => {
-      const K = key.length < 2 ? 22 : tc ? 50 : key.length < 4 ? 34 : 62, W = ctx.measureText(txt).width + 28 + K, x = px - W / 2;
+      const M = key === 'E' && mouseLive() ? 22 : 0, K = key.length < 2 ? 22 : tc ? 50 : key.length < 4 ? 34 : 62, W = ctx.measureText(txt).width + 28 + K + M, x = X0 - W / 2;
       ctx.fillStyle = 'rgba(9,11,17,.88)'; ctx.beginPath(); ctx.roundRect(x, y - 17, W, 34, 4); ctx.fill();
       ctx.fillStyle = '#f4f1ea'; ctx.beginPath(); ctx.roundRect(x + 7, y - 11, K, 22, 3); ctx.fill(); ctx.fillStyle = '#0b0d14'; ctx.textAlign = 'center'; ctx.fillText(key, x + 7 + K / 2, y + 1);
-      ctx.textAlign = 'left'; ctx.fillStyle = '#f4f1ea'; ctx.fillText(txt, x + 16 + K, y + 1);
+      ctx.textAlign = 'left'; ctx.fillStyle = '#f4f1ea'; ctx.fillText(txt, x + 16 + K + M, y + 1); if (M) drawMouseKey(ctx, x + 7 + K + 15, y);
       if (prog > 0) { ctx.fillStyle = '#ff7a2f'; ctx.fillRect(x, y + 14, W * Math.min(1, prog), 3); }
     };
-    const y = py + 30 * Z; if (txt) chip(key, txt, y, G.prog); if (fuel) chip(keyName('R'), 'Pôr bateria', y + (txt ? 38 : 0), 0);
+    let X0 = px, y = py + 30 * Z; if (G.place && !G.target && !G.cut && mouseLive()) { const s = placeSpot(), a = at(s); X0 = a[0] * Z + ox; y = a[1] * Z + oy + STRUCTS[G.place].r * 23 * Z + 26; } if (txt) chip(key, txt, y, G.prog); if (fuel) chip(keyName('R'), 'Pôr bateria', y + (txt ? 38 : 0), 0);
   },
 
   // radar: mesma orientação da tela, alcance de 30 tiles

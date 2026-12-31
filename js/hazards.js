@@ -27,7 +27,7 @@ function openCrack(cx, cy) {
     let a = Math.random() * TAU; const n = 6 + (Math.random() * 3 | 0), pts = [[0, 0]];
     for (let i = 0; i < n; i++) { const [x, y] = pts[i], b = a + (Math.random() - 0.5) * 1.3; pts.push([x + Math.cos(b) * 0.95, y + Math.sin(b) * 0.95]); a += (Math.random() - 0.5) * 0.3; }
     const m = pts[n >> 1], k = t < 12 ? 0 : (t - 12) * 0.2, ox = cx - m[0] + (Math.random() - 0.5) * k, oy = cy - m[1] + (Math.random() - 0.5) * k; for (const q of pts) { q[0] += ox; q[1] += oy; }
-    const ok = pts.every(([x, y]) => { const d = dist(x, y, MID, MID); return d > 5.8 && d < PLAY_R - 1 && solid.every((o) => dist(x, y, o.x, o.y) > o.r + 0.9) && S.structs.every((s) => dist(x, y, s.x, s.y) > STRUCTS[s.id].r + 1.2) && (!S.rover || S.riding || dist(x, y, S.rover.x, S.rover.y) > 1.6) && crackFree(x, y, 1.5); });
+    const ok = pts.every(([x, y]) => { const d = dist(x, y, MID, MID); return d > 5.8 && d < PLAY_R - 1 && solid.every((o) => dist(x, y, o.x, o.y) > o.r + 0.9) && blocks().every((s) => dist(x, y, s.x, s.y) > STRUCTS[s.id].r + 1.2) && (!S.rover || S.riding || dist(x, y, S.rover.x, S.rover.y) > 1.6) && crackFree(x, y, 1.5); });
     if (ok) { S.cracks.push({ pts: pts.map(([x, y]) => [+x.toFixed(2), +y.toFixed(2)]), born: S.time }); return true; }
   }
   return false;

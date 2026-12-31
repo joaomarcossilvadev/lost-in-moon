@@ -15,7 +15,7 @@ function enterRover() {
 function leaveRover(force) {
   const S = G.S, r = S.rover, p = S.p;
   if (!force && ((r.v || 0) > 3 || p.z > 0.2)) { UI.toast('Reduza a velocidade para sair.'); SFX.play('no'); return; }
-  const [wx, wy] = facing(), free = (x, y) => dist(x, y, MID, MID) > 1.8 && dist(x, y, MID, MID) < PLAY_R - 0.5 && [...G.W.nodes, ...S.extra].every((n) => !isUp(n) || dist(x, y, n.x, n.y) > n.r + 0.25) && S.structs.every((s) => dist(x, y, s.x, s.y) > STRUCTS[s.id].r + 0.25);
+  const [wx, wy] = facing(), free = (x, y) => dist(x, y, MID, MID) > 1.8 && dist(x, y, MID, MID) < PLAY_R - 0.5 && [...G.W.nodes, ...S.extra].every((n) => !isUp(n) || dist(x, y, n.x, n.y) > n.r + 0.25) && blocks().every((s) => dist(x, y, s.x, s.y) > STRUCTS[s.id].r + 0.25);
   const spots = [[-wy, wx], [wy, -wx], [-wx, -wy], [wx, wy]].map(([a, b]) => [r.x + a * 1.05, r.y + b * 1.05]), q = spots.find((s) => free(...s)) || spots[0];
   S.riding = 0; r.v = r.vx = r.vy = 0; p.x = q[0]; p.y = q[1]; p.z = p.vz = 0; dustUp(p.x, p.y, 5, { spd: 0.7, up: 0.4 }); SFX.play('step');
 }
@@ -76,7 +76,7 @@ function stepDrive(dt) {
       if (p.z < 0.25 && dist(n.x, n.y, p.x, p.y) < 0.62) { if (r.rock !== n.id) { r.rock = n.id; r.bv = (r.bv || 0) + 16 + sp * 5; r.v *= 0.97; dustUp(p.x, p.y, 4, { spd: 1 }); if (!r.quiet && sp > 4) { r.quiet = 0.8; SFX.play('land'); } } } else if (r.rock === n.id) r.rock = 0;
     } else if (n.tall || (p.z < 0.35 && !r.ghost)) hit(n.x, n.y, n.r + C.r, r.up.r_broca && !n.decor ? 0.6 : 0);
   }
-  for (const s of S.structs) hit(s.x, s.y, STRUCTS[s.id].r + C.r, 0.4); hit(MID, MID, 1.6 + C.r, 0.4); crackDrive(sp, hit);
+  for (const s of blocks()) hit(s.x, s.y, STRUCTS[s.id].r + C.r, 0.4); hit(MID, MID, 1.6 + C.r, 0.4); crackDrive(sp, hit);
   const dc = dist(p.x, p.y, MID, MID); if (dc > PLAY_R) { const nx = (p.x - MID) / dc, ny = (p.y - MID) / dc, out = r.vx * nx + r.vy * ny; p.x = MID + nx * PLAY_R; p.y = MID + ny * PLAY_R; if (out > 0) { r.vx -= nx * out; r.vy -= ny * out; r.v *= 0.96; } }
 
   // altura: o carro acompanha o chão e só decola nas bordas altas, em velocidade

@@ -61,11 +61,12 @@ const Pad = {
   },
 
   // ---------- painéis ----------
-  list: () => [...document.getElementById('modal').querySelectorAll('button:not(:disabled), input')],
+  list: () => [...document.getElementById('modal').querySelectorAll('button:not(:disabled), input')].filter((e) => e.getClientRects().length),
   tag: (e) => [e.dataset.act, e.dataset.id, e.dataset.vol].join('|'),
   focus(e) { if (this.el) this.el.classList.remove('sel'); this.el = e; if (!e) return; e.classList.add('sel'); this.key0 = this.tag(e); this.panel = G.panel; e.focus({ preventScroll: true }); e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(); this.at = [r.x + r.width / 2, r.y + r.height / 2]; },
   menus(dt, held, hit, L, R) {
     if (G.panel === 'map') { this.el = null; MapUI.pad(dt, held, hit, L); return; }
+    if (G.panel === 'craft' && (hit(4) || hit(5))) UI.flip(hit(4) ? -1 : 1);
     const all = this.list(), modal = document.getElementById('modal'); if (R) { const p = modal.querySelector('.panel'); if (p) p.scrollTop += R[1] * dt * 900; }
     // o painel é refeito a cada ação: volta ao mesmo botão ou, se ele sumiu, ao mais próximo
     if (!all.includes(this.el)) {

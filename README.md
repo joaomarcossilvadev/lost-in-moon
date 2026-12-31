@@ -34,12 +34,14 @@ Jogo de sobrevivência isométrico em 2D. Você é um astronauta preso na Lua: j
 | Ação | Teclado | Controle (Xbox) | Celular |
 |---|---|---|---|
 | Andar e dirigir | W A S D | Alavanca esquerda | Arrastar no lado esquerdo |
-| Interagir e minerar | E (segure para minerar) | X | Ação |
+| Olhar em volta e mover a câmera | Mouse | Automático | Automático |
+| Interagir e minerar | E ou botão direito do mouse (segure para minerar) | X | Ação |
 | Saltar, ou usar a broca do carro | Espaço | A | Saltar ou Broca |
-| Atirar com a pistola a laser | F, ou botão direito do mouse para mirar | RT | Laser |
+| Atirar com a pistola a laser | Botão esquerdo do mouse, ou F com mira automática | RT | Laser |
 | Consertar o traje | R (segure) | LB | Consertar |
 | Pôr bateria no carro | R, junto dele | LB | Pôr bateria |
-| Fabricar e construir | C | Y | Fabricar |
+| Fabricar | C | Y | Fabricar |
+| Pôr uma construção no chão | O mouse guia; clique ou E confirma, Esc cancela | X confirma, B cancela | Ação confirma, Cancelar desiste |
 | Usar suprimentos | 1 a 4 | Direcional | Tocar no item |
 | Acender sinalizador | 5 | Apertar a alavanca direita | Tocar no item |
 | Rádio | T | RB | Rádio |

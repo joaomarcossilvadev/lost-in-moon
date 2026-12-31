@@ -63,7 +63,7 @@ const bitBefore = (r) => { const i = BITS.findIndex((b) => b.id === r.id); retur
 function linkSpot(x, y) { let best = null, bd = BASE.link; for (const s of net().map.keys()) { const d = dist(x, y, s.x, s.y); if (d < bd) { bd = d; best = s; } } return best; }
 function baseRule(id, x, y) {
   if (id === 'rover') return canWork() ? '' : 'Monte o carro ao lado da oficina.';
-  if (id === 'central') return G.S.structs.some((s) => s.id === 'central' && dist(x, y, s.x, s.y) < 9) ? 'Já existe uma central aqui perto.' : '';
+  if (id === 'central') return blocks().some((s) => s.id === 'central' && dist(x, y, s.x, s.y) < 9) ? 'Já existe uma central aqui perto.' : '';
   return MODS.includes(id) && !linkSpot(x, y) ? 'Longe demais da base. O tubo não alcança.' : '';
 }
 
